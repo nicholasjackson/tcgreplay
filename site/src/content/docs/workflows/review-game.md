@@ -18,4 +18,6 @@ Go through an imported game with your assistant as a coach. The review is about 
 
 **It rates decisions, not outcomes.** A good play that lost to a bad draw is still a good play, and a lucky one is still a mistake. If the line you play in practice is as good as its own, it says so.
 
+**It remembers your past games.** Every finding is saved with the game, so the next review starts from a short summary of the mistakes you make most often and the principles you were left with. When a moment in this game repeats one of them, the assistant says so.
+
 The mistakes it finds become puzzles for the [replay drill](/docs/workflows/replay-drill).

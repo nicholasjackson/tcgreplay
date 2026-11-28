@@ -55,6 +55,9 @@ const (
 	ChangeCheckout = "checkout"
 	ChangeRewind   = "rewind"
 	ChangeUndo     = "undo"
+	// ChangeNote is a note added to an event: the board refreshes to
+	// show it, but nothing moved.
+	ChangeNote = "note"
 )
 
 // Game is one game: its event log and current state.
@@ -89,6 +92,12 @@ type Game struct {
 	// applies it). The presence sets and clears it with the wait session; a
 	// mode switch and a branch move clear it too.
 	handed state.Seat
+	// savedID is the id the game is saved under, set on its first save (or
+	// when it was opened from a saved game) so later saves update the same
+	// file; labels are the deck labels it was saved with, kept for later
+	// saves that give none.
+	savedID string
+	labels  map[state.Seat]string
 }
 
 // Options configure a new game.

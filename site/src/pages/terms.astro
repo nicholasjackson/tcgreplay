@@ -13,7 +13,7 @@ import Base from '../layouts/Base.astro';
 import { limits, site } from '../lib/facts';
 import { notice } from '../lib/notice';
 
-const updated = '24 November 2026';
+const updated = '28 November 2026';
 const host = site.publicURL.replace('https://', '');
 
 // The On this page card: each section's id and its heading, in page order.
@@ -69,9 +69,12 @@ const toc = [
     <section id="games" aria-labelledby="h-games">
       <h2 id="h-games">Your games</h2>
       <p>
-        Games are held in the playmat's memory only, and can be lost at any time: after a while without activity, when
-        your last sign-in ends, and whenever the playmat is updated or restarted. To keep a game, ask your assistant for
-        its record and save it yourself (see <a href="/docs/import#keeping-the-game">keeping the game</a>).
+        The game on the board is held in the playmat's memory and can be lost at any time: after a while without
+        activity, when your last sign-in ends, and whenever the playmat is updated or restarted. To keep a game, save it
+        through your assistant, or ask for its record and keep that yourself (see
+        <a href="/docs/import#keeping-the-game">keeping the game</a>). Saved games are kept as the
+        <a href="/privacy#saved-games">privacy page</a> describes and can be deleted at any time; they are not a backup,
+        so keep the record of any game you cannot afford to lose.
       </p>
     </section>
 

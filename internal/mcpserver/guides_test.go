@@ -227,6 +227,7 @@ func TestGuidesNameRealTools(t *testing.T) {
 		ReportImport: func(context.Context, *mcp.RequestExtra, ImportReport) (string, error) {
 			return "", nil
 		},
+		SavedGames: savedHook(newFakePlayer()),
 	})
 	known := playmatWords(t, cs)
 	// The check itself: a removed tool is flagged, a real one is not.

@@ -159,6 +159,10 @@ type ListPage struct {
 	// so it changes exactly when the bytes do. A key the listing gave no
 	// ETag for is absent.
 	ETags map[string]string
+	// Modified holds each listed key's last-modified time (S3's
+	// LastModified: when the object was last written). A key the listing
+	// gave no time for, or one that did not parse, is absent.
+	Modified map[string]time.Time
 }
 
 // List returns the page of keys under prefix that follows token ("" for
@@ -190,8 +194,9 @@ func (c *Client) List(ctx context.Context, prefix, token string) (ListPage, erro
 	}
 	var x struct {
 		Contents []struct {
-			Key  string `xml:"Key"`
-			ETag string `xml:"ETag"`
+			Key          string `xml:"Key"`
+			ETag         string `xml:"ETag"`
+			LastModified string `xml:"LastModified"`
 		} `xml:"Contents"`
 		IsTruncated           bool   `xml:"IsTruncated"`
 		NextContinuationToken string `xml:"NextContinuationToken"`
@@ -199,11 +204,14 @@ func (c *Client) List(ctx context.Context, prefix, token string) (ListPage, erro
 	if err := xml.NewDecoder(io.LimitReader(resp.Body, maxObject)).Decode(&x); err != nil {
 		return ListPage{}, fmt.Errorf("spaces: list %s: %w", prefix, err)
 	}
-	page := ListPage{Keys: make([]string, 0, len(x.Contents)), ETags: make(map[string]string, len(x.Contents))}
+	page := ListPage{Keys: make([]string, 0, len(x.Contents)), ETags: make(map[string]string, len(x.Contents)), Modified: make(map[string]time.Time, len(x.Contents))}
 	for _, o := range x.Contents {
 		page.Keys = append(page.Keys, o.Key)
 		if tag := strings.Trim(o.ETag, `"`); tag != "" {
 			page.ETags[o.Key] = tag
+		}
+		if at, err := time.Parse(time.RFC3339Nano, strings.TrimSpace(o.LastModified)); err == nil {
+			page.Modified[o.Key] = at.UTC()
 		}
 	}
 	if x.IsTruncated {

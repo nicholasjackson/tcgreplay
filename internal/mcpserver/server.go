@@ -11,7 +11,9 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/nicholasjackson/tcgreplay/internal/game"
+	"github.com/nicholasjackson/tcgreplay/internal/savedgames"
 	"github.com/nicholasjackson/tcgreplay/internal/state"
+	"github.com/nicholasjackson/tcgreplay/internal/store"
 )
 
 // Server binds MCP tools to a game manager.
@@ -46,6 +48,11 @@ type Server struct {
 	// import_log then says how to offer it. Nil (the desktop) means
 	// report_import is not offered.
 	ReportImport func(ctx context.Context, extra *mcp.RequestExtra, r ImportReport) (id string, err error)
+	// SavedGames, if set, returns the saved games of the player a request
+	// acts for (hosted: the signed-in account's; desktop: the local
+	// player's). When set, the saved-game tools are offered and recording
+	// a finding saves the game. Nil means no saved games.
+	SavedGames func(ctx context.Context, extra *mcp.RequestExtra) (savedgames.Player, error)
 }
 
 const actor = state.ActorClaude
@@ -78,6 +85,9 @@ func (s *Server) MCP() *mcp.Server {
 	}
 	if s.Account != nil {
 		s.registerAccount(srv)
+	}
+	if s.SavedGames != nil {
+		s.registerSaved(srv)
 	}
 	srv.AddReceivingMiddleware(explicitLabels())
 	return srv
@@ -132,6 +142,7 @@ type callKey struct{}
 type boundCall struct {
 	m     *game.Manager
 	board string
+	extra *mcp.RequestExtra
 }
 
 // bind finds the game manager and board link a tool call acts on (the
@@ -144,17 +155,17 @@ func (s *Server) bind(ctx context.Context, req *mcp.CallToolRequest) (context.Co
 // bindWith is bind with the given resolver (nil for the server's single
 // game manager).
 func (s *Server) bindWith(ctx context.Context, req *mcp.CallToolRequest, resolve func(context.Context, *mcp.RequestExtra) (*game.Manager, string, error)) (context.Context, error) {
-	c := boundCall{m: s.M, board: s.BoardURL}
+	var extra *mcp.RequestExtra
+	if req != nil {
+		extra = req.Extra
+	}
+	c := boundCall{m: s.M, board: s.BoardURL, extra: extra}
 	if resolve != nil {
-		var extra *mcp.RequestExtra
-		if req != nil {
-			extra = req.Extra
-		}
 		m, board, err := resolve(ctx, extra)
 		if err != nil {
 			return ctx, err
 		}
-		c = boundCall{m: m, board: board}
+		c = boundCall{m: m, board: board, extra: extra}
 		if req != nil && req.Session != nil {
 			if p := req.Session.InitializeParams(); p != nil && p.ClientInfo != nil {
 				m.SetAssistant(AssistantName(p.ClientInfo.Name))
@@ -490,8 +501,14 @@ type (
 		DrawsLikeMain *bool  `json:"draws_like_main,omitempty" jsonschema:"set whether this branch repeats main's draws; unchanged if omitted"`
 	}
 	Annotate struct {
-		EventID int    `json:"event_id" jsonschema:"id of the event the note belongs to, from get_log"`
-		Text    string `json:"text" jsonschema:"the coaching note, shown on the timeline and as a toast"`
+		EventID   int    `json:"event_id" jsonschema:"id of the event the note belongs to, from get_log"`
+		Text      string `json:"text" jsonschema:"the coaching note, shown on the timeline and as a toast; for a review finding, what happened in a sentence"`
+		Category  string `json:"category,omitempty" jsonschema:"makes the note a review finding: one of perception, arithmetic, sequencing, fetch, resource, prize-trade, engine, dealt, none"`
+		Verdict   string `json:"verdict,omitempty" jsonschema:"finding verdict: one of Strong play, Good, Reasonable, Worth examining, Mistake, Dealt"`
+		Decision  string `json:"decision,omitempty" jsonschema:"finding: was the decision good or poor"`
+		Outcome   string `json:"outcome,omitempty" jsonschema:"finding: did it turn out good or bad"`
+		Better    string `json:"better,omitempty" jsonschema:"finding: the better line, if there was one"`
+		Principle string `json:"principle,omitempty" jsonschema:"finding: one sentence for the player to remember"`
 	}
 )
 
@@ -937,16 +954,36 @@ func (s *Server) register(srv *mcp.Server) {
 	})
 
 	// Coaching.
-	add(s, srv, "annotate", "Add a coaching note", "Use this when you want to attach a coaching note to an event; it shows on the timeline and as a toast. Do not use it for card effects (add_effect).", func(ctx context.Context, in Annotate) (any, error) {
+	add(s, srv, "annotate", "Add a coaching note", "Use this when you want to attach a coaching note to an event; it shows on the timeline and as a toast. For a review finding, also give category, verdict, decision, outcome, better and principle: the playmat checks them and writes the note as \"Finding (...)\". Do not use it for card effects (add_effect).", func(ctx context.Context, in Annotate) (any, error) {
 		g, err := s.m(ctx).Current()
 		if err != nil {
 			return nil, err
 		}
-		if err := g.Annotate(in.EventID, string(actor), in.Text); err != nil {
+		f := in.finding()
+		if err := g.Annotate(in.EventID, string(actor), in.Text, f); err != nil {
 			return nil, err
 		}
-		return "noted", nil
+		if f == nil || s.SavedGames == nil {
+			return "noted", nil
+		}
+		// A finding saves the game, so a review is never lost; a failed
+		// save never fails the note.
+		e, err := s.save(ctx, g, nil)
+		if err != nil {
+			return "noted; the game could not be saved: " + err.Error(), nil
+		}
+		return "noted; game saved as " + e.ID, nil
 	})
+}
+
+// finding returns the note's review finding, or nil for a plain note: any
+// finding field makes it one, so a finding missing its category is refused
+// rather than quietly saved as a plain note.
+func (in Annotate) finding() *store.Finding {
+	if in.Category == "" && in.Verdict == "" && in.Decision == "" && in.Outcome == "" && in.Better == "" && in.Principle == "" {
+		return nil
+	}
+	return &store.Finding{Category: in.Category, Verdict: in.Verdict, Decision: in.Decision, Outcome: in.Outcome, Better: in.Better, Principle: in.Principle}
 }
 
 // handOffHint is added to a review-mode branch move that leaves a turn in

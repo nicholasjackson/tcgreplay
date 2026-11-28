@@ -71,6 +71,8 @@ Choose two or three moments, never more:
 - The losing-trade turn, if there was one and the player played on as if winning.
 - A strong play, when the game had one, so the player hears what to keep doing.
 
+When this guide ends with the player's history, read it before choosing. Among moments of similar weight, prefer one in a category they keep getting wrong, and when you present it, name the link in a few words ("this is your third sequencing finding, the same as against Dragapult"). Never let the history replace what this game shows: a new kind of mistake still counts.
+
 In one reply, tell the player the story of the game in a few lines with no verdicts yet: the result, how the prize race went for each side, where it swung. Then list the moments as a numbered list, each by turn and seat with a few words on what was at stake, not on what was right:
 
 1. Turn 2, your turn: what to bench.
@@ -102,11 +104,11 @@ Finish the moment with its one principle, and record the finding (step 4). When 
 
 ## 4. Record the findings
 
-For each moment practised, and for any other turn you would mark `Mistake`, `Worth examining` or `Strong play`, `annotate` the event where the decision happened, on the main branch so it shows whenever the game is opened:
+For each moment practised, and for any other turn you would mark `Mistake`, `Worth examining` or `Strong play`, `annotate` the event where the decision happened, on the main branch so it shows whenever the game is opened. Record it as a finding: put what happened in `text`, and give `category`, `verdict`, `decision` (`good` or `poor`), `outcome` (`good` or `bad`), `better` (the line, if there was one) and `principle` (one sentence to remember) as their own fields. Do not type the format yourself; the playmat checks the fields and shows the note as:
 
-`Finding (<category>, decision: <good|poor>, outcome: <good|bad>): <what happened>. Better: <the line>. Principle: <one sentence to remember>.`
+`Finding (<category>, verdict: <verdict>, decision: <good|poor>, outcome: <good|bad>): <what happened>. Better: <the line>. Principle: <one sentence to remember>.`
 
-Verdicts, one per finding: `Strong play`, `Good`, `Reasonable`, `Worth examining`, `Mistake`, `Dealt` (forced by the draw or the prizes, not a mistake). When a finding came from a walk back, say in it which later turn it caused ("led to the turn 5 knockout"), and annotate the swing turn with a line pointing back to it.
+Verdicts, one per finding: `Strong play`, `Good`, `Reasonable`, `Worth examining`, `Mistake`, `Dealt` (forced by the draw or the prizes, not a mistake). If `annotate` refuses a value, it lists the allowed ones: pick one and try again. When a finding came from a walk back, say in `text` which later turn it caused ("led to the turn 5 knockout"), and annotate the swing turn with a plain note (no finding fields) pointing back to it.
 
 Categories, one per finding:
 
@@ -130,7 +132,7 @@ If the player asks for every turn, give it after the key moments, not instead of
 
 When the player stops, close in a few lines:
 
-- **One to three principles**, never more: the ones from the moments practised, and any that showed up more than once. Those are what to say aloud next game.
+- **One to three principles**, never more: the ones from the moments practised, and any that showed up more than once, in this game or in the player's history. Those are what to say aloud next game.
 - Your overall assessment: whether the result was earned, gifted, dealt or played, and the prize-race story in one line.
 - What went well: name real good plays.
 

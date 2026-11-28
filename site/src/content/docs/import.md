@@ -39,10 +39,26 @@ Some chat apps shorten a long paste, showing something like "141 lines hidden" a
 
 ## Keeping the game
 
-Imported games don't last forever on the hosted playmat: a game is dropped after a while without activity, and whenever the playmat is updated or restarted. To keep one, ask:
+The game on the board doesn't last forever: on the hosted playmat it is dropped after a while without activity, and whenever the playmat is updated or restarted. Save it to come back to it later.
+
+A game is saved by itself as soon as a review records a finding, and you can save any game, imported or played, whenever you like:
+
+```prompt
+Save this game.
+```
+
+A saved game keeps everything: both hands, every move, the lines you practised and the review's notes and findings. In a later chat, ask for your saved games and open one to carry on exactly where you left off:
+
+```prompt
+Show my saved games and open the one against Dragapult.
+```
+
+Ask your assistant to delete a saved game, or all of them, at any time. On the hosted playmat saved games are kept privately for you for 12 months after you last opened them (see [privacy](/privacy#saved-games)); on your own computer they stay in the app's data folder.
+
+To share a game, or keep a copy outside the playmat, ask for its record:
 
 ```prompt
 Give me this game's record so I can keep it.
 ```
 
-Save the record somewhere safe, such as a note. Pasting it back later and asking to import it restores the same game.
+Save the record somewhere safe, such as a note. Pasting it back later and asking to import it restores the same game, without the practised lines and notes.

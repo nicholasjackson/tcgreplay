@@ -1,6 +1,7 @@
 // Package store holds one game's event tree in memory: events form a tree
 // through parent links, and branches are named pointers to head events.
-// Nothing is persisted; a game lasts only as long as the process. Nothing is
+// Nothing is persisted here; a game lasts only as long as the process unless
+// its Snapshot is saved elsewhere and rebuilt with FromSnapshot. Nothing is
 // ever deleted; rewinding just moves a branch pointer or creates a new one.
 package store
 
@@ -37,12 +38,28 @@ type Action struct {
 	Source state.IID   `json:"source,omitempty"`
 }
 
-// Annotation is a comment on an event. It never alters state.
+// Annotation is a comment on an event. It never alters state. Text is what
+// every view shows; when Finding is set, Text was derived from it.
 type Annotation struct {
-	Event  int       `json:"event"`
-	Author string    `json:"author"`
-	Text   string    `json:"text"`
-	Time   time.Time `json:"time"`
+	Event   int       `json:"event"`
+	Author  string    `json:"author"`
+	Text    string    `json:"text"`
+	Time    time.Time `json:"time"`
+	Finding *Finding  `json:"finding,omitempty"`
+}
+
+// Finding is a structured coaching finding carried on a note: the review
+// guide's category and verdict, whether the decision was good or poor and
+// the outcome good or bad, what happened, the better line and the
+// principle to remember. The game package validates it.
+type Finding struct {
+	Category  string `json:"category"`
+	Verdict   string `json:"verdict"`
+	Decision  string `json:"decision"`
+	Outcome   string `json:"outcome"`
+	What      string `json:"what"`
+	Better    string `json:"better,omitempty"`
+	Principle string `json:"principle"`
 }
 
 // Read audits a read of hidden information: which tool used which view.
@@ -142,6 +159,10 @@ func (l *Log) Annotate(a Annotation) error {
 	if l.Event(a.Event) == nil {
 		return fmt.Errorf("no event %d", a.Event)
 	}
+	if a.Finding != nil {
+		f := *a.Finding
+		a.Finding = &f
+	}
 	l.annotations = append(l.annotations, a)
 	return nil
 }
@@ -151,6 +172,10 @@ func (l *Log) Annotations(ids map[int]bool) []Annotation {
 	var out []Annotation
 	for _, a := range l.annotations {
 		if ids == nil || ids[a.Event] {
+			if a.Finding != nil {
+				f := *a.Finding
+				a.Finding = &f
+			}
 			out = append(out, a)
 		}
 	}
@@ -215,4 +240,96 @@ func (l *Log) OnPath(id, head int) bool {
 		cur = e.Parent
 	}
 	return false
+}
+
+// Snapshot is the portable form of a Log: everything needed to rebuild it
+// exactly. Events are in id order (ids 1..n) and actions in the order they
+// were first recorded.
+type Snapshot struct {
+	Header      Header         `json:"header"`
+	Events      []state.Event  `json:"events"`
+	Actions     []Action       `json:"actions,omitempty"`
+	Branches    map[string]int `json:"branches"`
+	Current     string         `json:"current"`
+	Annotations []Annotation   `json:"annotations,omitempty"`
+	Reads       []Read         `json:"reads,omitempty"`
+}
+
+// Snapshot returns a deep copy of the log as a Snapshot.
+func (l *Log) Snapshot() Snapshot {
+	s := Snapshot{
+		Header:      l.Header,
+		Events:      make([]state.Event, len(l.events)),
+		Branches:    l.Branches(),
+		Current:     l.current,
+		Annotations: l.Annotations(nil),
+		Reads:       l.Reads(),
+	}
+	for i, e := range l.events {
+		e.Payload = slices.Clone(e.Payload)
+		s.Events[i] = e
+	}
+	for _, id := range l.actionOrder {
+		s.Actions = append(s.Actions, *l.actions[id])
+	}
+	return s
+}
+
+// FromSnapshot rebuilds a Log from s. It refuses a snapshot whose tree is
+// not sound, saying what is wrong, rather than loading part of it: an
+// unsupported schema, event ids out of sequence, a parent that is not an
+// earlier event, a duplicate or unnamed action, a branch head or note on a
+// missing event, or a current branch that does not exist.
+func FromSnapshot(s Snapshot) (*Log, error) {
+	if s.Header.Schema < 1 || s.Header.Schema > Schema {
+		return nil, fmt.Errorf("snapshot schema %d is not supported (this playmat reads up to %d)", s.Header.Schema, Schema)
+	}
+	l := &Log{
+		Header:   s.Header,
+		events:   make([]state.Event, 0, len(s.Events)),
+		actions:  map[string]*Action{},
+		branches: map[string]int{},
+	}
+	for i, e := range s.Events {
+		if e.ID != i+1 {
+			return nil, fmt.Errorf("snapshot event %d has id %d: events must be numbered 1, 2, 3 ... in order", i+1, e.ID)
+		}
+		if e.Parent < 0 || e.Parent >= e.ID {
+			return nil, fmt.Errorf("snapshot event %d has parent %d, which is not an earlier event", e.ID, e.Parent)
+		}
+		e.Payload = slices.Clone(e.Payload)
+		l.events = append(l.events, e)
+	}
+	for _, a := range s.Actions {
+		if a.ID == "" {
+			return nil, errors.New("snapshot has an action without an id")
+		}
+		if _, dup := l.actions[a.ID]; dup {
+			return nil, fmt.Errorf("snapshot has action %q twice", a.ID)
+		}
+		l.addAction(&a)
+	}
+	if len(s.Branches) == 0 {
+		return nil, errors.New("snapshot has no branches")
+	}
+	for name, head := range s.Branches {
+		if name == "" {
+			return nil, errors.New("snapshot has a branch without a name")
+		}
+		if head != 0 && l.Event(head) == nil {
+			return nil, fmt.Errorf("snapshot branch %q points at event %d, which does not exist", name, head)
+		}
+		l.branches[name] = head
+	}
+	if _, ok := l.branches[s.Current]; !ok {
+		return nil, fmt.Errorf("snapshot's current branch %q does not exist", s.Current)
+	}
+	l.current = s.Current
+	for _, a := range s.Annotations {
+		if err := l.Annotate(a); err != nil {
+			return nil, fmt.Errorf("snapshot note on event %d: the event does not exist", a.Event)
+		}
+	}
+	l.reads = slices.Clone(s.Reads)
+	return l, nil
 }

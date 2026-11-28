@@ -71,8 +71,9 @@ func dirFiles(t *testing.T, dir string) map[string][]byte {
 }
 
 // TestNothingWritten drives a game through import, verbs, a branch, a note,
-// a rebuild with an opponent list and a new game, and checks the data
-// directory is byte for byte as it was: no file added, changed or removed.
+// saving and opening it again, a rebuild with an opponent list and a new
+// game, and checks the data directory is byte for byte as it was: no file
+// added, changed or removed.
 func TestNothingWritten(t *testing.T) {
 	deckText := corpusDeck(t)
 	logText := readText(t, donkLogPath)
@@ -114,10 +115,27 @@ func TestNothingWritten(t *testing.T) {
 	if _, err := g.Undo(1); err != nil {
 		t.Fatal(err)
 	}
-	if err := g.Annotate(20, "test", "a note"); err != nil {
+	if err := g.Annotate(20, "test", "a note", nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := g.Checkout("main"); err != nil {
+		t.Fatal(err)
+	}
+	// Saving and opening hand the file to the caller: the game package
+	// writes nothing itself.
+	sg, err := g.Saved(state.P1, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	file, err := sg.JSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := ParseSaved(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Open(parsed); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := m.Record(); err != nil {

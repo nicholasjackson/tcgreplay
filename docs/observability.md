@@ -48,6 +48,7 @@ field is left out.
 | `reason` | why a request was refused or an account removed |
 | `idle` | the idle time an expired game went past (`TCGREPLAY_IDLE_TIMEOUT`, in words, e.g. `60 minutes`) |
 | `report` | the ID of a saved import report (`ir-` and the date), on `import_reported` |
+| `game` | the ID of a saved game (`sg-` and the date), on `game_saved`, `game_opened` and `game_deleted` (`all` when every saved game was deleted) |
 
 Some example lines:
 
@@ -79,6 +80,10 @@ The events form a closed list:
 | `admin_refused` | `reason` (`not admin` or `not sent from the playmat`) | a non-admin reaches /admin, or an admin change comes from another site |
 | `admin_action` | `action` (`check`, `clear`, `lookup` or `report`) | an admin checks for card sets, clears images, looks up a player's ID or downloads an import report |
 | `import_reported` | `report`, `assistant` | the player agreed to send a battle log that failed to import, and it was saved (see [Import reports](#import-reports)) |
+| `game_saved` | `game` | a game was saved, on request or by a review finding (see [Saved games](#saved-games)) |
+| `game_opened` | `game` | a saved game was opened |
+| `game_deleted` | `game` (or `all`) | the player deleted one saved game, or all of them |
+| `history_read` | none | the player's findings across saved games were read |
 
 The playmat's other log lines name no player and stay plain text: start-up,
 card sets, card images, refused tokens and client registrations. They reach
@@ -175,7 +180,10 @@ is no need to compute an ID by hand.
   Platform control panel, and keep a copy in a password manager. Hosted mode
   will not start without it.
 - **Rotating the key** gives every player a new ID, so records written before
-  the change no longer match the same players. Rotate it only if it leaks.
+  the change no longer match the same players, and every player's saved
+  games (stored under `saved-games/<player ID>/`) are orphaned: no player can
+  reach them any more. Rotate it only if it leaks, and then move each
+  player's `saved-games/` prefix to their new ID first.
 
 ## Setting up Grafana Cloud
 
@@ -324,6 +332,38 @@ headers). It writes an `import_reported` record carrying the report's ID.
 - **Deleting:** an hourly sweep deletes reports saved on a UTC day that
   ended more than 14 days ago. A player can ask for theirs sooner by its
   ID: delete that object from the bucket.
+
+## Saved games
+
+A game is saved when the assistant records a review finding with
+`annotate`, and when the player asks (`save_game`). A **saved game** is one
+JSON file holding the whole game (both decks and hands, every move and
+practice branch, notes and findings, the game record), with the opponent's
+name replaced by `Opponent`. The player lists, opens and deletes their
+games through the assistant (`saved_games`, `open_saved_game`,
+`delete_saved_game`). Each save, open and delete writes a `game_saved`,
+`game_opened` or `game_deleted` record carrying only the player and game
+IDs; reading findings across games writes `history_read`.
+
+- **Where:** private objects at `saved-games/<player ID>/<id>.json` in the
+  shared store (the `TCGREPLAY_SPACES_*` bucket), with a small
+  `saved-games/<player ID>/index.json` that lists them. The index is
+  rebuilt from the game files if it is deleted or damaged. Without the
+  shared store, saved games are off, the tools are not offered, and the
+  start-up log says `saved games: off (no shared store)`.
+- **Who can read them:** only the player, through their assistant. The
+  admin page has no view of them; do not open them from the bucket.
+- **Deleting:** the player deletes one or all through the assistant. An
+  hourly sweep deletes games last saved or opened (the object's last
+  modified time) more than 12 months ago; an object the bucket lists without
+  a time is kept. A player who asks the maintainer to delete everything:
+  find their player ID with the admin lookup and delete the
+  `saved-games/<player ID>/` prefix.
+- **The player-ID key:** saved games are keyed by player ID, so rotating
+  `TCGREPLAY_PLAYER_ID_KEY` orphans them (see above).
+- **Desktop:** the desktop keeps saved games as files under
+  `<data dir>/saved-games/local/` on the player's computer, records
+  nothing and never deletes them.
 
 ## Traces
 
@@ -491,7 +531,7 @@ changing the size, because it changes the hosting cost.
 
 The privacy page quotes these figures, and the site's browser suite checks
 that each figure it shows appears in this section. Keep the wording exact
-("14 days", "six weeks", "7 days", "six months").
+("14 days", "six weeks", "7 days", "six months", "12 months").
 
 | kind | where it is kept | retention |
 |---|---|---|
@@ -500,6 +540,7 @@ that each figure it shows appears in this section. Keep the wording exact
 | Raw usage metrics (`tcgreplay_*_total`) | Grafana Cloud Mimir | **14 days**: the Free tier's metric retention |
 | Daily usage totals (`tcgreplay_usage_daily`, no player ID) | Grafana Cloud Mimir, carried by the playmat | **six weeks**: the playmat keeps re-sending the last 42 days |
 | Import reports (a failed battle log the player agreed to send, names replaced, by player ID) | DigitalOcean Spaces, private, `import-reports/` | **14 days**: the playmat's hourly sweep deletes them |
+| Saved games (the player's own games, opponent's name replaced, by player ID) | DigitalOcean Spaces, private, `saved-games/` | **12 months** after last use: the playmat's hourly sweep deletes games not saved or opened for 12 months; the player can delete them at any time |
 | Platform metrics (request rate, response time, status codes, CPU, memory, restarts) | App Platform metrics and Insights | **7 days**, provisional: the longest range the dashboards are relied on for. To be confirmed by the maintainer. |
 | Alert history | DigitalOcean Insights | 30 days, as documented by DigitalOcean (Insights limits page) |
 | Cloudflare's edge traces (only if turned on and persisted) | Cloudflare | 7 days on the Free plan; the playmat's setup turns persistence off |
@@ -524,8 +565,9 @@ that each figure it shows appears in this section. Keep the wording exact
   update the privacy page at the same time.
 - **App Platform's own Runtime Logs tab** keeps no history, so it holds no
   records.
-- **The playmat stores nothing of its own but import reports.** It keeps
-  today's set of seen player IDs and the daily table in memory only (the
-  table is read back from Grafana after a restart). The only thing it
-  writes is an import report, with the player's agreement, to the shared
-  store, deleted after 14 days.
+- **The playmat stores nothing of its own but saved games and import
+  reports.** It keeps today's set of seen player IDs and the daily table in
+  memory only (the table is read back from Grafana after a restart). It
+  writes only players' saved games, kept for 12 months after last use, and
+  an import report, with the player's agreement, deleted after 14 days,
+  both to the shared store.

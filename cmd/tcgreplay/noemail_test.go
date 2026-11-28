@@ -20,6 +20,7 @@ var hostedPackages = []string{
 	"../../internal/webui",
 	"../../internal/observe",
 	"../../internal/cards",
+	"../../internal/savedgames",
 }
 
 // emailLogCalls returns, as file:line, every logger call in src (log.Print*,

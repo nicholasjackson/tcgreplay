@@ -22,7 +22,7 @@ import (
 func TestToolAnnotations(t *testing.T) {
 	for _, tr := range transports {
 		t.Run(tr.name, func(t *testing.T) {
-			cs, _ := connectServer(t, tr, &Server{Version: "test", Account: fixedAccount("sub-1")})
+			cs, _ := connectServer(t, tr, &Server{Version: "test", Account: fixedAccount("sub-1"), SavedGames: savedHook(newFakePlayer())})
 			checkToolAnnotations(t, cs)
 		})
 	}
@@ -60,11 +60,11 @@ func checkToolAnnotations(t *testing.T, cs *mcp.ClientSession) {
 		if a.ReadOnlyHint {
 			t.Errorf("%s: write marked read-only", tool.Name)
 		}
-		if a.DestructiveHint == nil || *a.DestructiveHint != replacingTools[tool.Name] {
-			t.Errorf("%s: destructive hint %v, want %v", tool.Name, a.DestructiveHint, replacingTools[tool.Name])
+		if want := replacingTools[tool.Name] || deletingTools[tool.Name]; a.DestructiveHint == nil || *a.DestructiveHint != want {
+			t.Errorf("%s: destructive hint %v, want %v", tool.Name, a.DestructiveHint, want)
 		}
 	}
-	for _, set := range []map[string]bool{readOnlyTools, replacingTools} {
+	for _, set := range []map[string]bool{readOnlyTools, replacingTools, deletingTools} {
 		for name := range set {
 			if !seen[name] {
 				t.Errorf("%s is annotated but is not a tool", name)
@@ -159,7 +159,7 @@ func hostedServer(t *testing.T) *Server {
 	m := game.NewManager(t.TempDir(), nil)
 	return &Server{Version: "test", BoardURL: "https://playmat.example/board", Resolve: func(context.Context, *mcp.RequestExtra) (*game.Manager, string, error) {
 		return m, "https://playmat.example/board", nil
-	}, Account: fixedAccount("sub-1")}
+	}, Account: fixedAccount("sub-1"), SavedGames: savedHook(newFakePlayer())}
 }
 
 // TestToolLabelsExplicitOnTheWire: in the tool list a client receives, on
@@ -184,7 +184,7 @@ func TestToolLabelsExplicitOnTheWire(t *testing.T) {
 					}
 					want := map[string]bool{
 						"readOnlyHint":    readOnlyTools[n],
-						"destructiveHint": n == "new_game" || n == "import_log" || n == "set_opponent_deck",
+						"destructiveHint": n == "new_game" || n == "import_log" || n == "set_opponent_deck" || n == "open_saved_game" || n == "delete_saved_game",
 						"openWorldHint":   false,
 					}
 					for key, w := range want {

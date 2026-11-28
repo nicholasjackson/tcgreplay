@@ -274,6 +274,53 @@ func BuildCards(ctx context.Context, db cards.DB, lists map[state.Seat]string) (
 	return out, warnings, nil
 }
 
+// Open makes a saved game the current game, rebuilt from its own events
+// through Load exactly as an import makes a game current: the board, its
+// practice branches, notes, the import record, the branches that repeat
+// main's draws and the mode all come back. The importer is never run.
+func (m *Manager) Open(sg SavedGame) (*Game, error) {
+	if !ValidSavedID(sg.ID) {
+		return nil, ErrSavedDamaged
+	}
+	if sg.Mode != ModePlay && sg.Mode != ModeReview {
+		return nil, fmt.Errorf("saved game has unknown mode %q", sg.Mode)
+	}
+	l, err := store.FromSnapshot(sg.Log)
+	if err != nil {
+		return nil, fmt.Errorf("the saved game cannot be opened: %w", err)
+	}
+	if sg.Record != nil && sg.Record.Check != sg.Record.sum() {
+		return nil, ErrSavedDamaged
+	}
+	g, err := Load(l.Header.Game, l, m.snapshot(), m.rng())
+	if err != nil {
+		return nil, err
+	}
+	// g is not shared yet, so its fields need no lock.
+	g.mode = sg.Mode
+	if sg.Record != nil {
+		r := *sg.Record
+		g.record = &r
+	}
+	branches := l.Branches()
+	for _, b := range sg.LikeMain {
+		if _, ok := branches[b]; !ok || b == store.MainBranch {
+			return nil, fmt.Errorf("the saved game cannot be opened: branch %q repeats main's draws but does not exist", b)
+		}
+		if g.likeMain == nil {
+			g.likeMain = map[string]bool{}
+		}
+		g.likeMain[b] = true
+	}
+	g.savedID = sg.ID
+	g.labels = map[state.Seat]string{}
+	for seat, label := range sg.Labels {
+		g.labels[seat] = label
+	}
+	m.setCurrent(g)
+	return g, nil
+}
+
 // New creates a game from two decklists, sets it up and makes it current.
 func (m *Manager) New(ctx context.Context, req NewGameRequest) (*Game, *Result, error) {
 	// One snapshot resolves the decklists and is the game's card database.

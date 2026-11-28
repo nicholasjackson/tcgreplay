@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/nicholasjackson/tcgreplay/internal/importreports"
+	"github.com/nicholasjackson/tcgreplay/internal/savedgames"
 	"io"
 	"log"
 	"net"
@@ -348,6 +349,15 @@ func newHosted(c config, src game.CardSource, images *cards.ImageCache, public *
 	} else {
 		log.Printf("import reports: off (no shared store)")
 	}
+	// Saved games are kept privately per player in the shared store, so
+	// only with it.
+	var saved *savedgames.Service
+	if images != nil && images.Spaces != nil {
+		saved = &savedgames.Service{Store: images.Spaces, Now: c.now}
+		log.Printf("saved games: kept privately per player in the shared store under %s for 12 months after last use", savedgames.Prefix)
+	} else {
+		log.Printf("saved games: off (no shared store)")
+	}
 	reg = usergames.New(usergames.Config{
 		NewManager: func() *game.Manager {
 			m := game.NewManager(c.dataDir, src)
@@ -370,6 +380,7 @@ func newHosted(c config, src game.CardSource, images *cards.ImageCache, public *
 		Now:      c.now,
 		Recorder: rec,
 		Reports:  reports,
+		Saved:    saved,
 	})
 	a, err = hostedAuth(c, public, google, reg, rec, tel)
 	if err != nil {
@@ -380,6 +391,9 @@ func newHosted(c config, src game.CardSource, images *cards.ImageCache, public *
 	ms := &mcpserver.Server{ClaudeSeat: state.Seat(c.seat), Version: version, BoardURL: public.String() + "/board", Resolve: reg.ResolveMCP, ResolveQuiet: reg.ResolveMCPQuiet, Account: reg.AccountID}
 	if reports != nil {
 		ms.ReportImport = reg.ReportImport
+	}
+	if saved != nil {
+		ms.SavedGames = reg.SavedGames
 	}
 	srv := ms.MCP()
 	// One call, so tracing is outermost (the limit, the recorder and the
@@ -618,6 +632,9 @@ func runHosted(ctx context.Context, c config) error {
 	if r := reg.Reports(); r != nil {
 		admin.Reports = r
 		go r.Run(ctx)
+	}
+	if sv := reg.Saved(); sv != nil {
+		go sv.Run(ctx)
 	}
 	go admin.Run(ctx)
 
