@@ -226,10 +226,11 @@ func TestGuidesKeepTheirRules(t *testing.T) {
 	anchors := map[string][]string{
 		"play-game": {"A `decide` outcome means your seat must act now",
 			"The playmat carries out your side of shuffle-hand-and-draw cards the player uses"},
-		"import-game": {"Read the log first", "Triage", "Analyse this game turn by turn",
+		"import-game": {"Read the log first", "Triage", "Review the key decisions",
 			"Practise a critical decision", "wait for the player to pick"},
 		"opponent-deck": {"Name the archetype"},
-		"review-game": {"Rate decisions, not outcomes", "Put the board where you are talking", "Test the alternative",
+		"review-game": {"Rate decisions, not outcomes", "Ask before you tell", "Put the board where you are talking", "Test the alternative",
+			"Map the prize race", "Walk back from each swing", "Look at the opening", "two or three moments, never more", "One to three principles",
 			"In one reply, go through every one of the player's turns in game order",
 			"ask which they would like to practise", "do not start practising until they pick",
 			"in that same reply, call `wait_for_turn` with their seat straight away",
@@ -244,7 +245,7 @@ func TestGuidesKeepTheirRules(t *testing.T) {
 			"A move on the board that does not end the turn is not a cue to post: keep waiting. Never ask them to say they are done or to end their turn.",
 			"acting on any `decide` outcome",
 			"lists them in `applied`: do not do them again"},
-		"before-you-move": {"The three questions"},
+		"before-you-move": {"First, the race", "The three questions"},
 		"numbers-drill":   {"Damage order"},
 	}
 	for name, phrases := range anchors {

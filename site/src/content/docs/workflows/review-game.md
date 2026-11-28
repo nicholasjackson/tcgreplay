@@ -8,11 +8,13 @@ prompts:
   - "Let's practise my turn 4. I want to try a different line."
 ---
 
-Go through an imported game with your assistant as a coach. A review has two parts.
+Go through an imported game with your assistant as a coach. The review is about the few decisions that decided the game, not a verdict on every turn.
 
-**First, a turn-by-turn analysis.** The assistant goes through every one of your turns: what you did, what it would have done instead and why, and a verdict from strong play to mistake. It ends with an overall assessment and what you did well, and records each finding on the game's timeline.
+**First, the story of the game.** The assistant reads the whole game, maps the prize race for both sides, and traces each swing back to the decision that caused it, which is often a quiet play several turns earlier. It tells you how the race went, with no verdicts yet, and names two or three key moments.
 
-**Then, practice you choose.** The analysis ends with a short list of the turns worth practising. Pick one and the assistant puts the board at the start of that turn on its own branch, so you see the position as you did, and asks you to play it again on the board. It then plays out the better line and the opponent's likely replies so you can watch the scenarios, and leaves you with one principle for that turn.
+**Then, you play the key moments.** Pick one and the assistant puts the board at the start of that turn on its own branch. It asks what your opponent threatens and what you would play, before saying anything about what you did. Play it on the board or say it in chat. Only then does it compare your answer with the game and with its own line, play out the better line and the opponent's likely replies so you can watch them, and leave you with one principle for that moment.
+
+**It ends with one to three principles** to take into your next games, what went well, and whether the result was earned, gifted or dealt. If you want every turn covered, ask for the full turn-by-turn analysis.
 
 **It rates decisions, not outcomes.** A good play that lost to a bad draw is still a good play, and a lucky one is still a mistake. If the line you play in practice is as good as its own, it says so.
 

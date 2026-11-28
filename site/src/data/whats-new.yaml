@@ -15,6 +15,14 @@
 # move note may), and never say TCG Replay is in ChatGPT's directory while
 # site/src/lib/listing.ts says it is not listed.
 
+- date: 2026-11-28
+  title: Reviews that ask before they tell
+  refresh: true
+  changes:
+    - "A [review](/docs/workflows/review-game) now centres on the two or three moments that decided the game. At each one the assistant asks for your play before giving its view, and the review ends with one to three principles. The full turn-by-turn analysis is still there if you ask for it."
+    - "Reviews map the prize race for both sides and trace each swing back to the decision that caused it, often a quiet play several turns earlier. Opening choices, such as what you benched, are reviewed too."
+    - "The [before you move](/docs/workflows/before-you-move) drill starts each position with the prize race: how many prizes each side needs, and what line can still win when you are behind."
+
 - date: 2026-11-24
   title: A TCG Replay sign-in page
   refresh: false

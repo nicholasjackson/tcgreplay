@@ -5,12 +5,16 @@ description: Use when the player asks to practise their pre-move checklist or tu
 
 # Before you move
 
-Most lost games contain a turn where the player acted before answering three questions. This guide practises asking them, in order, on a real board, until it is a habit. It checks answers; it does not hand them out.
+Most lost games contain a turn where the player acted before checking the prize race and answering three questions. This guide practises asking them, in order, on a real board, until it is a habit. It checks answers; it does not hand them out.
 
 ## Choose a position
 
 - Use the game open on the playmat: its current head, or ask which turn. Turns where the player was about to act with several options are best; turns with a recorded `Finding (` are good choices. If no game is open, ask the player to import one (a battle log, or a game record they saved) and stop.
 - `rewind` to the start of that turn on a branch named `bym-t<N>-<seat>` (the turn and the player whose turn it is, e.g. `bym-t3-p1`). Name the turn as the timeline does, counting both players: "turn 3, your turn". Describe the position from the player's side (view `coach`): both boards with HP and damage, Tools, Energy, the player's hand, prizes each side, the Stadium.
+
+## First, the race
+
+Before the three questions, ask once for the position: "How many prizes does each side still need, and how many turns will each take, if both draw well?" The player names each side's remaining knockouts (a Mega Evolution Pokémon ex gives 3, any other Pokémon ex 2, most others 1), with the opponent at their best case. If the player is behind, the question for this turn is what line can still win, even an unlikely one, not just the best-looking attack.
 
 ## The three questions
 
@@ -33,4 +37,4 @@ Then: **spend last.** Gusts, boosts and hand-shuffling Supporters wait until all
 
 ## Session shape
 
-Three to five positions, varied: at least one where the right answer is "setup turn", and one where the opponent's reply is the deciding factor. End with which question the player answered wrong most; that is the one to say aloud every turn in their next games.
+Three to five positions, varied: at least one where the right answer is "setup turn", one where the opponent's reply is the deciding factor, and one where the player is losing the race and has to find an out. End with which question the player answered wrong most; that is the one to say aloud every turn in their next games.

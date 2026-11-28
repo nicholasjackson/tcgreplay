@@ -51,13 +51,13 @@ Give the player a short summary:
 
 - Result, opponent, archetype, turns, prizes taken each way.
 - The opponent list you assumed: archetype and confidence, and that unseen cards are dealt from it.
-- **Worth reviewing?** Games with few real decisions where the loss traces to the opening hand (a lone Basic, no Supporter, a dead draw) belong in the deck-building bucket, not the review queue: say so and why. Otherwise name the two or three decision points that look most worth a rewind (for example the turn a prize race swung).
+- **Worth reviewing?** A loss that traces only to the draw (a lone Basic, no Supporter, a dead draw) is a deck-building question, not a review: say so and why. But opening decisions still count: which Basic went Active, what was benched, what an early search discarded. Otherwise name the two or three decision points that look most worth a rewind (for example the turn a prize race swung, or the earlier play that set it up).
 - The game id, and that it is on the playmat with its timeline.
 - The game record from the result (`record`), in a code block, exactly as returned (after a `set_opponent_deck` fix, the updated one). The playmat keeps nothing after this session: if something keeps the player's records (step 0), save the record there with the game; otherwise the player can keep it in their notes. Either way it can be pasted back later to bring this exact game back. Branches and notes made during the review are not in it and last only for this session. `get_record` returns it again at any time.
 
 End with a short numbered choice of what to do next, and wait for the player to pick:
 
-1. **Analyse this game turn by turn**: follow the `review-game` guide from the start.
+1. **Review the key decisions**: follow the `review-game` guide from the start. It takes the player through the two or three moments that decided the game, asking for their play before giving a verdict; a full turn-by-turn analysis is there on request.
 2. **Practise a critical decision**: name the decision point you would start with ("turn 4, your turn: the Ultra Ball target"). If they pick it, or another turn, follow the `review-game` guide's "Practise a turn" step for that turn, without the full analysis first.
 3. **Stop here**: the record above brings the game back later.
 

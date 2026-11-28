@@ -7,7 +7,11 @@ prompts:
   - "Quiz me on this position before I make my move."
 ---
 
-Most lost games have a turn where the player acted before asking three questions. This drill practises asking them, in order, on a real position from your game, until it is a habit:
+Most lost games have a turn where the player acted before asking three questions. This drill practises asking them, in order, on a real position from your game, until it is a habit.
+
+It starts with **the race**: how many prizes each side still needs, and how many turns each will take if both draw well. If you are behind, the question becomes what line can still win.
+
+Then the three questions:
 
 1. **Their turn:** what will the opponent knock out next turn, and for how many prizes?
 2. **My knockout:** what can I knock out this turn, and does the damage really reach?
