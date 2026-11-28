@@ -50,6 +50,15 @@ const (
 	// ImportReported: the player agreed to send a battle log that failed
 	// to import, and it was saved (Report, Assistant).
 	ImportReported = "import_reported"
+	// GameSaved: a game is saved, on request or by a review finding
+	// (Game).
+	GameSaved = "game_saved"
+	// GameOpened: a saved game is opened (Game).
+	GameOpened = "game_opened"
+	// GameDeleted: saved games are deleted (Game, or "all").
+	GameDeleted = "game_deleted"
+	// HistoryRead: the player's findings across saved games are read.
+	HistoryRead = "history_read"
 )
 
 // Event is one record to write. Callers hand over the player's email,
@@ -66,6 +75,7 @@ type Event struct {
 	Idle      string
 	Provider  string // the sign-in provider ("google" or "password"), on sign_in and a refused password attempt
 	Report    string // the saved import report's ID, on import_reported
+	Game      string // the saved game's ID, on game_saved, game_opened and game_deleted
 }
 
 // line is the record as written, in its fixed field order.
@@ -82,6 +92,7 @@ type line struct {
 	Reason    string `json:"reason,omitempty"`
 	Idle      string `json:"idle,omitempty"`
 	Report    string `json:"report,omitempty"`
+	Game      string `json:"game,omitempty"`
 }
 
 // Line is a record as it was written, handed to the recorder's sink: its
@@ -90,7 +101,7 @@ type line struct {
 type Line struct {
 	Time                                                   time.Time
 	Level, Event, Player, Tool, Action, Assistant, Message string
-	Reason, Idle, Provider, Report                         string
+	Reason, Idle, Provider, Report, Game                   string
 	JSON                                                   []byte
 }
 
@@ -175,6 +186,7 @@ func (r *Recorder) RecordContext(ctx context.Context, e Event) {
 		Reason:    cut(e.Reason, e.Email),
 		Idle:      e.Idle,
 		Report:    e.Report,
+		Game:      e.Game,
 	}
 	b, err := json.Marshal(l)
 	if err != nil {
@@ -189,7 +201,7 @@ func (r *Recorder) RecordContext(ctx context.Context, e Event) {
 	if sink != nil {
 		sink.Emit(ctx, Line{
 			Time: now, Level: l.Level, Event: l.Event, Player: l.Player, Tool: l.Tool, Action: l.Action,
-			Assistant: l.Assistant, Message: l.Message, Reason: l.Reason, Idle: l.Idle, Provider: l.Provider, Report: l.Report,
+			Assistant: l.Assistant, Message: l.Message, Reason: l.Reason, Idle: l.Idle, Provider: l.Provider, Report: l.Report, Game: l.Game,
 			JSON: b,
 		})
 	}

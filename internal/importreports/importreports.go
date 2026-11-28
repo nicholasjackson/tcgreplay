@@ -19,10 +19,9 @@ import (
 	"sort"
 	"strings"
 	"time"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/nicholasjackson/tcgreplay/internal/importer"
+	"github.com/nicholasjackson/tcgreplay/internal/names"
 	"github.com/nicholasjackson/tcgreplay/internal/spaces"
 )
 
@@ -272,50 +271,10 @@ func (s *Service) Run(ctx context.Context) {
 // names, wherever it stands as a whole word (a possessive "'s" still
 // matches). Longer names are replaced first, so a name inside another is
 // never split.
-func Hide(text string, names []string) string {
-	if text == "" || len(names) == 0 {
-		return text
+func Hide(text string, list []string) string {
+	rs := make([]names.Replacement, len(list))
+	for i, n := range list {
+		rs[i] = names.Replacement{Name: n, With: fmt.Sprintf("Player %d", i+1)}
 	}
-	order := make([]int, len(names))
-	for i := range order {
-		order[i] = i
-	}
-	sort.SliceStable(order, func(a, b int) bool { return len(names[order[a]]) > len(names[order[b]]) })
-	// Placeholders first, so a later name cannot match inside "Player 1".
-	marks := make([]string, len(names))
-	for _, i := range order {
-		marks[i] = fmt.Sprintf("\x00%d\x00", i)
-		text = replaceWord(text, names[i], marks[i])
-	}
-	for i := range names {
-		text = strings.ReplaceAll(text, marks[i], fmt.Sprintf("Player %d", i+1))
-	}
-	return text
+	return names.Replace(text, rs)
 }
-
-// replaceWord replaces every whole-word occurrence of word in text.
-func replaceWord(text, word, with string) string {
-	if word == "" {
-		return text
-	}
-	var b strings.Builder
-	for {
-		i := strings.Index(text, word)
-		if i < 0 {
-			b.WriteString(text)
-			return b.String()
-		}
-		end := i + len(word)
-		before, _ := utf8.DecodeLastRuneInString(text[:i])
-		after, _ := utf8.DecodeRuneInString(text[end:])
-		if (i == 0 || !wordRune(before)) && (end == len(text) || !wordRune(after)) {
-			b.WriteString(text[:i])
-			b.WriteString(with)
-		} else {
-			b.WriteString(text[:end])
-		}
-		text = text[end:]
-	}
-}
-
-func wordRune(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_' }

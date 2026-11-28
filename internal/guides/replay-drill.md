@@ -9,10 +9,10 @@ Past mistakes make the best puzzles: the position is real, the player has been t
 
 ## 1. Find a puzzle
 
-- Use the game open on the playmat. If no game is open, ask the player to import one (a battle log, or a game record they saved) and stop.
-- `get_log` (view `reveal`) and look for annotations beginning `Finding (`. Those come from the `review-game` guide; they name a category, the event, the better line and a principle. Findings last only for the session: a game just restored from its record has none until it is reviewed again.
-- Prefer findings with `decision: poor` (real mistakes) over `dealt`. If the player names a category to practise ("sequencing"), pick findings with it. Avoid repeating a puzzle from the same session.
-- If the open game has no findings yet, say so and offer to review it first with the `review-game` guide.
+- **From the player's history.** When the playmat offers `get_history`, start there: it lists the findings recorded in every saved game, each with its saved game's id and the event it is on. If the guide ends with the player's history, its most frequent categories are what to drill. Pick a finding, `open_saved_game` with its game's id (this replaces the game on the board; if the open game has unsaved work, offer `save_game` first), and set the puzzle up at its event.
+- **From the open game.** Otherwise, or if the player wants this game, `get_log` (view `reveal`) and look for annotations beginning `Finding (`. Those come from the `review-game` guide; they name a category, a verdict, the event, the better line and a principle. A game just restored from its record has none until it is reviewed again; a saved game keeps them.
+- Prefer findings with `decision: poor` (real mistakes) over `dealt`, and mix categories unless the player names one to practise ("sequencing"), then filter by it (`get_history` with `category`). Avoid repeating a puzzle from the same session.
+- If there are no findings anywhere, say so and offer to review a game first with the `review-game` guide. If no game is open and none is saved, ask the player to import one (a battle log, or a game record they saved) and stop.
 
 ## 2. Set it up without the answer
 
@@ -33,10 +33,10 @@ Past mistakes make the best puzzles: the position is real, the player has been t
 - If you play the opponent's side on, follow their real moves while the position matches the game, and their best line once it diverges, as in the `review-game` guide.
 - Then compare with the finding's better line. Three outcomes:
   - **Found it:** same idea (it need not be move for move). Say so, and give the principle.
-  - **Different but sound:** argue it honestly. If their line is as good or better, say so, and offer to update the finding with `annotate`.
+  - **Different but sound:** argue it honestly. If their line is as good or better, say so, and offer to record a new finding on the same event with `annotate` and its finding fields (the playmat saves the game with it).
   - **Missed it:** show the better line on a fresh branch so they can press Play and watch it, then give the principle.
 - If the answer depends on hidden cards, test it with `sample_hidden` on a couple of branches rather than asserting.
 
 ## 4. Keep score
 
-At the end of a session, give a short tally: puzzles tried, found, missed, and the categories missed most. That category is what to drill next. Leave the drill branches in place; they are cheap and the player may want to revisit them.
+At the end of a session, give a short tally: puzzles tried, found, missed, and the categories missed most. That category is what to drill next; with the player's history, say whether it is the same one their summary names most. Leave the drill branches in place; they are cheap and the player may want to revisit them.

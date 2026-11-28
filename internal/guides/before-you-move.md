@@ -9,7 +9,7 @@ Most lost games contain a turn where the player acted before checking the prize 
 
 ## Choose a position
 
-- Use the game open on the playmat: its current head, or ask which turn. Turns where the player was about to act with several options are best; turns with a recorded `Finding (` are good choices. If no game is open, ask the player to import one (a battle log, or a game record they saved) and stop.
+- Use the game open on the playmat: its current head, or ask which turn. Turns where the player was about to act with several options are best; turns with a recorded `Finding (` are good choices. When this guide ends with the player's history, prefer positions where their most frequent category was the mistake: `get_history` with that category finds them in saved games, and `open_saved_game` opens one. If no game is open and none is saved, ask the player to import one (a battle log, or a game record they saved) and stop.
 - `rewind` to the start of that turn on a branch named `bym-t<N>-<seat>` (the turn and the player whose turn it is, e.g. `bym-t3-p1`). Name the turn as the timeline does, counting both players: "turn 3, your turn". Describe the position from the player's side (view `coach`): both boards with HP and damage, Tools, Energy, the player's hand, prizes each side, the Stadium.
 
 ## First, the race
@@ -37,4 +37,4 @@ Then: **spend last.** Gusts, boosts and hand-shuffling Supporters wait until all
 
 ## Session shape
 
-Three to five positions, varied: at least one where the right answer is "setup turn", one where the opponent's reply is the deciding factor, and one where the player is losing the race and has to find an out. End with which question the player answered wrong most; that is the one to say aloud every turn in their next games.
+Three to five positions, varied: at least one where the right answer is "setup turn", one where the opponent's reply is the deciding factor, and one where the player is losing the race and has to find an out. End with which question the player answered wrong most; that is the one to say aloud every turn in their next games. With the player's history, say how it lines up with the category their summary names most.

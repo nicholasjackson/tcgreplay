@@ -26,6 +26,8 @@ var readOnlyTools = map[string]bool{
 	"get_profile":   true,
 	"guide":         true,
 	"get_account":   true,
+	"saved_games":   true,
+	"get_history":   true,
 }
 
 // replacingTools replace the account's current game, losing anything not
@@ -35,6 +37,12 @@ var replacingTools = map[string]bool{
 	"new_game":          true,
 	"import_log":        true,
 	"set_opponent_deck": true,
+	"open_saved_game":   true,
+}
+
+// deletingTools delete something that cannot be brought back.
+var deletingTools = map[string]bool{
+	"delete_saved_game": true,
 }
 
 // annotations are the MCP behaviour hints for the tool called name. No tool
@@ -42,7 +50,7 @@ var replacingTools = map[string]bool{
 // a write cannot be sent as false through these (see explicitLabels).
 func annotations(name string) *mcp.ToolAnnotations {
 	closed := false
-	destructive := replacingTools[name]
+	destructive := replacingTools[name] || deletingTools[name]
 	if readOnlyTools[name] {
 		return &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, DestructiveHint: &destructive, OpenWorldHint: &closed}
 	}

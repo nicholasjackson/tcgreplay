@@ -39,8 +39,9 @@ test('it says what is collected at sign-in, kept while playing, for how long, by
   await expect(signIn).toContainText('verified');
   await expect(signIn).toContainText('tcgreplay_session');
   const playing = section('While you play');
-  await expect(playing).toContainText('memory only');
-  await expect(playing).toContainText('never written to disk');
+  await expect(playing).toContainText("held in the playmat's memory");
+  await expect(playing).toContainText('saved games');
+  await expect(playing).not.toContainText('never written to disk');
   const howLong = section('How long it is kept');
   await expect(howLong).toContainText('30 days');
   await expect(howLong).toContainText('updated or restarted');
@@ -106,6 +107,20 @@ test('it describes import reports: sent only with agreement, names replaced, pri
   await expect(page.getByRole('region', { name: 'While you play' })).toContainText('import reports');
 });
 
+test('it describes saved games: what is kept, when, private to the player, 12 months, how to delete, the desktop', async ({ page }) => {
+  await page.goto('/privacy');
+  const saved = page.getByRole('region', { name: 'Saved games' });
+  for (const words of ['records a finding', 'ask it to save', 'both decklists and hands', 'practice lines', 'findings', '"Opponent"', 'no email', 'privately', 'player ID', 'Only you can open them', 'admin page has no view', 'delete', 'all of them', 'own computer', 'never deleted automatically']) {
+    await expect(saved, words).toContainText(words);
+  }
+  await expect(saved.locator('[data-retention="saved"]')).toHaveText('12 months');
+  await expect(page.getByRole('region', { name: 'How long it is kept' })).toContainText('Saved games');
+  await expect(page.getByRole('region', { name: 'Outside services' }).locator('li', { hasText: 'hosts the playmat' })).toContainText('saved games');
+  await expect(page.getByRole('region', { name: 'Removing your data' })).toContainText('delete your saved games');
+  await expect(page.locator('main')).not.toContainText('nothing is kept beyond your sign-ins');
+  await expect(page.locator('main')).not.toContainText('ask your assistant for its record and save it yourself');
+});
+
 test('its outside services name Grafana Cloud for diagnostics and DigitalOcean for hosting', async ({ page }) => {
   await page.goto('/privacy');
   const services = page.getByRole('region', { name: 'Outside services' });
@@ -135,7 +150,7 @@ test('its retention figures appear in the observability runbook\'s Retention sec
   const section = retentionSection();
   await page.goto('/privacy');
   const kinds = await page.locator('[data-retention]').evaluateAll((els) => els.map((el) => el.getAttribute('data-retention')));
-  expect(kinds.sort(), 'every retention figure on the page is checked').toEqual(['logs', 'metrics', 'reports', 'totals', 'traces', 'visits']);
+  expect(kinds.sort(), 'every retention figure on the page is checked').toEqual(['logs', 'metrics', 'reports', 'saved', 'totals', 'traces', 'visits']);
   for (const kind of kinds) {
     const figure = (await page.locator(`[data-retention="${kind}"]`).textContent()).trim();
     expect(figure, `${kind} retention`).not.toBe('');
@@ -218,7 +233,7 @@ test('it keeps the space before its inline code and figures', async ({ page }) =
 });
 
 test('an On this page card lists every section, in order, linking to it', async ({ page }) => {
-  const sections = ['When you sign in', 'While you play', 'Visitor counting', 'Diagnostics', 'How long it is kept', 'Outside services', 'What it never collects', 'Removing your data', 'Questions'];
+  const sections = ['When you sign in', 'While you play', 'Saved games', 'Visitor counting', 'Diagnostics', 'How long it is kept', 'Outside services', 'What it never collects', 'Removing your data', 'Questions'];
   await page.goto('/privacy');
   const toc = page.getByRole('navigation', { name: 'On this page' });
   await expect(toc).toBeVisible();

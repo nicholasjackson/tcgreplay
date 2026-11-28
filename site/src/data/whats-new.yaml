@@ -16,12 +16,15 @@
 # site/src/lib/listing.ts says it is not listed.
 
 - date: 2026-11-28
-  title: Reviews that ask before they tell
+  title: Reviews that ask before they tell, and saved games
   refresh: true
   changes:
     - "A [review](/docs/workflows/review-game) now centres on the two or three moments that decided the game. At each one the assistant asks for your play before giving its view, and the review ends with one to three principles. The full turn-by-turn analysis is still there if you ask for it."
     - "Reviews map the prize race for both sides and trace each swing back to the decision that caused it, often a quiet play several turns earlier. Opening choices, such as what you benched, are reviewed too."
     - "The [before you move](/docs/workflows/before-you-move) drill starts each position with the prize race: how many prizes each side needs, and what line can still win when you are behind."
+    - "The findings a review leaves on the timeline are now recorded the same way every time, with the verdict, the better line and the principle to remember, and the board shows each one as soon as it is added. Refresh your assistant's connection to TCG Replay to pick up the change."
+    - "Your games can now be saved: a game is saved by itself as soon as a review records a finding, or whenever you ask. Ask your assistant for your saved games in any later chat to reopen one exactly as you left it, with every practised line and note, or to delete one or all of them. On the hosted playmat they are kept privately for you for 12 months after you last opened them ([privacy](/privacy#saved-games)); on your own computer they stay in the app's data folder. [Keeping the game](/docs/import#keeping-the-game) says more."
+    - "Coaching now remembers: a review, a [replay drill](/docs/workflows/replay-drill) or a [before you move](/docs/workflows/before-you-move) session starts from a short summary of the mistakes you make most often and your recent principles, and replay drills pick puzzles from all your saved games."
 
 - date: 2026-11-24
   title: A TCG Replay sign-in page

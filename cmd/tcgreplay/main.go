@@ -43,6 +43,7 @@ import (
 	"github.com/nicholasjackson/tcgreplay/internal/game"
 	"github.com/nicholasjackson/tcgreplay/internal/mcpserver"
 	"github.com/nicholasjackson/tcgreplay/internal/observe"
+	"github.com/nicholasjackson/tcgreplay/internal/savedgames"
 	"github.com/nicholasjackson/tcgreplay/internal/state"
 	"github.com/nicholasjackson/tcgreplay/internal/webui"
 )
@@ -297,12 +298,23 @@ func main() {
 // newServer builds the game manager and MCP server over the card source
 // src (nil: no card data). boardURL is the board link added to
 // game-opening results in hosted mode; the desktop passes "".
+//
+// Saved games are kept in the data directory, under saved-games/local/, on
+// the player's own computer for its single local player: nothing is sent
+// anywhere, nothing is recorded, and nothing expires.
 func newServer(c config, boardURL string, src game.CardSource) (*game.Manager, *mcp.Server) {
 	m := game.NewManager(c.dataDir, src)
 	m.Timing = c.timing
 	claude := state.Seat(c.seat)
-	return m, (&mcpserver.Server{M: m, ClaudeSeat: claude, Version: version, BoardURL: boardURL}).MCP()
+	saved := &savedgames.Service{Store: savedgames.DirStore{Root: c.dataDir}}
+	s := &mcpserver.Server{M: m, ClaudeSeat: claude, Version: version, BoardURL: boardURL,
+		SavedGames: func(context.Context, *mcp.RequestExtra) (savedgames.Player, error) { return saved.For(localPlayer) },
+	}
+	return m, s.MCP()
 }
+
+// localPlayer is the desktop's one player, as saved games are keyed.
+const localPlayer = "local"
 
 // defaultCardsetsURL is where the project publishes card sets: the
 // manifest and set files in the playmat's Spaces bucket, through its CDN.

@@ -294,6 +294,11 @@ func (p *presence) cleared() {
 // branch, rewind, undo) also releases any hold; open boards refresh
 // on the game's own notice.
 func (p *presence) gameUpdate(g *Game, u Update) {
+	if u.Change == ChangeNote {
+		// A note moves nothing: it neither releases a hold nor wakes
+		// the waiting calls.
+		return
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if u.Change != "" && p.game == g {

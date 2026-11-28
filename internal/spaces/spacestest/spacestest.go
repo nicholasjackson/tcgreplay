@@ -17,6 +17,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/nicholasjackson/tcgreplay/internal/spaces"
 )
@@ -30,15 +31,16 @@ const (
 )
 
 type object struct {
-	body   []byte
-	header http.Header
-	etag   string // hex MD5 of body, as S3 reports a single-part upload
+	body     []byte
+	header   http.Header
+	etag     string    // hex MD5 of body, as S3 reports a single-part upload
+	modified time.Time // when it was last written, as listings report
 }
 
-// newObject stores body with its ETag.
+// newObject stores body with its ETag, written now.
 func newObject(body []byte, h http.Header) object {
 	sum := md5.Sum(body)
-	return object{body: body, header: h, etag: hex.EncodeToString(sum[:])}
+	return object{body: body, header: h, etag: hex.EncodeToString(sum[:]), modified: time.Now().UTC()}
 }
 
 // Server is a stand-in for the Spaces S3 API: GET and PUT of whole
@@ -65,6 +67,7 @@ type Server struct {
 
 	denyDelete map[string]bool // keys DeleteObjects refuses one by one
 	noETag     map[string]bool // keys listed without an ETag
+	noModified map[string]bool // keys listed without a LastModified
 	badMD5     bool            // check Content-MD5 against altered bytes
 }
 
@@ -220,10 +223,11 @@ type listResult struct {
 }
 
 type listObject struct {
-	XMLName xml.Name `xml:"Contents"`
-	Key     string   `xml:"Key"`
-	ETag    string   `xml:"ETag,omitempty"`
-	Size    int      `xml:"Size"`
+	XMLName      xml.Name `xml:"Contents"`
+	Key          string   `xml:"Key"`
+	LastModified string   `xml:"LastModified,omitempty"`
+	ETag         string   `xml:"ETag,omitempty"`
+	Size         int      `xml:"Size"`
 }
 
 // serveList answers ListObjectsV2: the keys under prefix in key order,
@@ -237,12 +241,17 @@ func (s *Server) serveList(w http.ResponseWriter, r *http.Request) {
 	var keys []string
 	sizes := map[string]int{}
 	etags := map[string]string{}
+	modified := map[string]string{}
 	for k, o := range s.objects {
 		if strings.HasPrefix(k, prefix) && k > token {
 			keys = append(keys, k)
 			sizes[k] = len(o.body)
 			if !s.noETag[k] {
 				etags[k] = `"` + o.etag + `"`
+			}
+			if !s.noModified[k] {
+				// S3's form: UTC with milliseconds.
+				modified[k] = o.modified.UTC().Format("2006-01-02T15:04:05.000Z")
 			}
 		}
 	}
@@ -262,7 +271,7 @@ func (s *Server) serveList(w http.ResponseWriter, r *http.Request) {
 	}
 	res.KeyCount = len(keys)
 	for _, k := range keys {
-		res.Contents = append(res.Contents, listObject{Key: k, ETag: etags[k], Size: sizes[k]})
+		res.Contents = append(res.Contents, listObject{Key: k, LastModified: modified[k], ETag: etags[k], Size: sizes[k]})
 	}
 	w.Header().Set("Content-Type", "application/xml")
 	io.WriteString(w, xml.Header)
@@ -352,6 +361,36 @@ func (s *Server) SetObject(key string, body []byte) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.objects[key] = newObject(append([]byte(nil), body...), http.Header{})
+}
+
+// SetModified sets the last-modified time listings report for the object
+// under key, as if it had been written at t.
+func (s *Server) SetModified(key string, t time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if o, ok := s.objects[key]; ok {
+		o.modified = t.UTC()
+		s.objects[key] = o
+	}
+}
+
+// Modified is the last-modified time listings report for the object under
+// key.
+func (s *Server) Modified(key string) time.Time {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.objects[key].modified
+}
+
+// OmitModified makes listings leave out the LastModified of keys. With no
+// keys it clears the list.
+func (s *Server) OmitModified(keys ...string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.noModified = map[string]bool{}
+	for _, k := range keys {
+		s.noModified[k] = true
+	}
 }
 
 // Keys returns the keys of the objects stored under prefix, sorted.

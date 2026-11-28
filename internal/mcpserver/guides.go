@@ -27,7 +27,7 @@ type guideEntry struct {
 // game, and in hosted mode must not take a place or be refused as busy (see
 // bind).
 func (s *Server) registerGuides(srv *mcp.Server) {
-	mcp.AddTool(srv, s.tool("guide", "Read a coaching guide", guideToolDescription()), func(_ context.Context, _ *mcp.CallToolRequest, in GuideArg) (*mcp.CallToolResult, any, error) {
+	mcp.AddTool(srv, s.tool("guide", "Read a coaching guide", guideToolDescription()), func(ctx context.Context, req *mcp.CallToolRequest, in GuideArg) (*mcp.CallToolResult, any, error) {
 		if in.Name == "" {
 			var list []guideEntry
 			for _, g := range guides.List() {
@@ -39,7 +39,7 @@ func (s *Server) registerGuides(srv *mcp.Server) {
 		if err != nil {
 			return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}}}, nil, nil
 		}
-		return out(g.Text)
+		return out(g.Text + s.historyFor(ctx, req, g.Name))
 	})
 	// Each guide is also a prompt, for clients that offer server prompts as
 	// commands. Choosing one gives exactly the text the guide tool returns.
@@ -75,4 +75,35 @@ func guideInstructions() string {
 		b.WriteString("\n  - " + g.Name + ": " + g.Description)
 	}
 	return b.String()
+}
+
+// summaryGuides are the guides that end with the player's history: the
+// review and the drills built on past mistakes.
+var summaryGuides = map[string]bool{"review-game": true, "replay-drill": true, "before-you-move": true}
+
+// historyHeading opens the player's history at the end of a guide.
+const historyHeading = "\n\n## This player's history\n\n"
+
+// historyFor is what follows guide name's text for the player req acts
+// for: their summary under historyHeading, or "" when the guide takes
+// none, there are no saved games, the player has no findings, or the
+// summary cannot be read (the guide alone is still useful). The static
+// prompts never call it.
+func (s *Server) historyFor(ctx context.Context, req *mcp.CallToolRequest, name string) string {
+	if s.SavedGames == nil || !summaryGuides[name] {
+		return ""
+	}
+	var extra *mcp.RequestExtra
+	if req != nil {
+		extra = req.Extra
+	}
+	p, err := s.SavedGames(ctx, extra)
+	if err != nil {
+		return ""
+	}
+	sum, err := p.Summary(ctx)
+	if err != nil || sum == "" {
+		return ""
+	}
+	return historyHeading + sum
 }

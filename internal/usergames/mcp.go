@@ -10,6 +10,7 @@ import (
 	"github.com/nicholasjackson/tcgreplay/internal/hostauth"
 	"github.com/nicholasjackson/tcgreplay/internal/importreports"
 	"github.com/nicholasjackson/tcgreplay/internal/mcpserver"
+	"github.com/nicholasjackson/tcgreplay/internal/savedgames"
 	"github.com/nicholasjackson/tcgreplay/internal/telemetry"
 )
 
@@ -69,6 +70,10 @@ func (r *Registry) AccountID(_ context.Context, extra *mcp.RequestExtra) (string
 // Reports is the service keeping failed imports, or nil when none are
 // kept (the MCP server's ReportImport hook is set only when it is not).
 func (r *Registry) Reports() *importreports.Service { return r.cfg.Reports }
+
+// Saved returns the saved-games service, or nil when saved games are not
+// kept (the MCP server's SavedGames hook is set only when they are).
+func (r *Registry) Saved() *savedgames.Service { return r.cfg.Saved }
 
 // ReportImport is the MCP tool server's ReportImport hook: it saves the
 // battle log that failed to import, which the player agreed to send, under

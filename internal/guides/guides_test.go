@@ -63,11 +63,12 @@ func TestGuidesFollowTheFormat(t *testing.T) {
 }
 
 // The guides must not send the assistant to tools or arguments the playmat
-// no longer has: games are not stored, so none can be listed or loaded, and
-// set_opponent_deck cannot build a separate game.
+// no longer has (the old list_games and load_game: saved games use
+// saved_games and open_saved_game), set_opponent_deck cannot build a
+// separate game, and findings no longer last only for the session.
 func TestGuidesUseCurrentTools(t *testing.T) {
 	for file, text := range rawGuides(t) {
-		for _, word := range []string{"list_games", "load_game", "new_id"} {
+		for _, word := range []string{"list_games", "load_game", "new_id", "last only for the session", "last only for this session"} {
 			if strings.Contains(text, word) {
 				t.Errorf("%s mentions the removed %q", file, word)
 			}
@@ -233,19 +234,20 @@ func TestGuidesKeepTheirRules(t *testing.T) {
 			"Map the prize race", "Walk back from each swing", "Look at the opening", "two or three moments, never more", "One to three principles",
 			"In one reply, go through every one of the player's turns in game order",
 			"ask which they would like to practise", "do not start practising until they pick",
+			"When this guide ends with the player's history",
 			"in that same reply, call `wait_for_turn` with their seat straight away",
 			"until it reports the turn ended, then read their moves from the result",
 			"Never ask them to say they are done or to end their turn.",
 			"acting on any `decide` outcome",
 			"lists them in `applied`: do not do them again",
 			"after each `end_turn`, call `wait_for_turn` on the player's seat; reply when it reports their turn ended"},
-		"replay-drill": {"Set it up without the answer",
+		"replay-drill": {"Set it up without the answer", "From the player's history", "`get_history`", "`open_saved_game`",
 			"Then, in the same reply, call `wait_for_turn` with their seat straight away. Do not end your reply to wait for an answer first.",
 			"keep calling `wait_for_turn` until it reports the turn ended; then go straight to Compare",
 			"A move on the board that does not end the turn is not a cue to post: keep waiting. Never ask them to say they are done or to end their turn.",
 			"acting on any `decide` outcome",
 			"lists them in `applied`: do not do them again"},
-		"before-you-move": {"First, the race", "The three questions"},
+		"before-you-move": {"First, the race", "The three questions", "When this guide ends with the player's history"},
 		"numbers-drill":   {"Damage order"},
 	}
 	for name, phrases := range anchors {

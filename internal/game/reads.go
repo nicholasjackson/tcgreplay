@@ -832,11 +832,31 @@ func (g *Game) checkoutLocked(name, change string) error {
 	return nil
 }
 
-// Annotate attaches a comment to an event.
-func (g *Game) Annotate(eventID int, author, text string) error {
+// Annotate attaches a comment to an event. With a finding, text is what
+// happened: the finding is validated (see CheckFinding) and the note's text
+// is derived from it with FormatFinding. Open boards refresh straight away.
+func (g *Game) Annotate(eventID int, author, text string, f *store.Finding) error {
+	a := store.Annotation{Event: eventID, Author: author, Text: text, Time: time.Now().UTC()}
+	if f != nil {
+		in := *f
+		in.What = text
+		checked, err := CheckFinding(in)
+		if err != nil {
+			return err
+		}
+		a.Finding = &checked
+		a.Text = FormatFinding(checked)
+	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	return g.log.Annotate(store.Annotation{Event: eventID, Author: author, Text: text, Time: time.Now().UTC()})
+	if err := g.log.Annotate(a); err != nil {
+		return err
+	}
+	u := Update{Head: g.log.Head(), Branch: g.log.Current(), Change: ChangeNote}
+	for _, fn := range g.listeners {
+		fn(u)
+	}
+	return nil
 }
 
 // Head returns the current head event id.

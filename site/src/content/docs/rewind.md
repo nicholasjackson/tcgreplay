@@ -32,4 +32,4 @@ Try that line against a few different opponent hands. Does it still work?
 
 ## Compare and keep
 
-Ask to compare the boards at the end of each line, or switch between branches on the timeline yourself. The branches last for the session; to keep the game itself, ask for its record (see [keeping the game](/docs/import#keeping-the-game)).
+Ask to compare the boards at the end of each line, or switch between branches on the timeline yourself. Save the game to keep its branches: a saved game reopens later with every line you tried (see [keeping the game](/docs/import#keeping-the-game)).

@@ -159,7 +159,10 @@ func TestToolGapsNamesWhatIsMissing(t *testing.T) {
 // stop the list growing silently, since every byte is sent to the model on
 // every connection (OpenAI recommends keeping tool definitions small).
 // Raise it deliberately, with a new measurement, if a change needs to.
-const toolListCeiling = 41000
+// Raised on 2026-11-28 for saved games: 51 tools, 43,668 bytes hosted
+// (the five saved-game tools, get_history among them, and annotate's
+// finding fields).
+const toolListCeiling = 48000
 
 // TestToolListSize: the hosted tools/list result, as the server encodes
 // it, stays under toolListCeiling bytes over both transports; the size and

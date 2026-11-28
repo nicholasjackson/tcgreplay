@@ -12,6 +12,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"github.com/nicholasjackson/tcgreplay/internal/importreports"
+	"github.com/nicholasjackson/tcgreplay/internal/savedgames"
 	"log"
 	"net/http"
 	"net/url"
@@ -52,6 +53,9 @@ type Config struct {
 	// player's agreement; nil means none are kept (report_import is not
 	// offered).
 	Reports *importreports.Service
+	// Saved keeps each player's saved games under their player ID; nil
+	// means none are kept (the saved-game tools are not offered).
+	Saved *savedgames.Service
 }
 
 // purgeAfter is how long an entry that holds no place is kept without
@@ -226,6 +230,9 @@ func (r *Registry) expireIfIdle(e *Entry, now time.Time) bool {
 
 // notice is what an expired game's account is told.
 func (r *Registry) notice() string {
+	if r.cfg.Saved != nil {
+		return fmt.Sprintf("Your game expired after %s without activity and was cleared. If it was saved, open it again with open_saved_game (saved_games lists your saved games); otherwise import its game record again (import_log with the record) to carry on.", humanDuration(r.cfg.Idle))
+	}
 	return fmt.Sprintf("Your game expired after %s without activity and was cleared. Import its saved game record again (import_log with the record) to carry on.", humanDuration(r.cfg.Idle))
 }
 

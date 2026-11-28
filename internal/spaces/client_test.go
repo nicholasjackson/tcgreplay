@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -346,5 +348,57 @@ func TestListErrorsAreTyped(t *testing.T) {
 	var e *spaces.Error
 	if err == nil || errors.As(err, &e) || !strings.Contains(err.Error(), "spaces: list images/") {
 		t.Errorf("closed server: err = %v, want a transport error naming the listing", err)
+	}
+}
+
+func TestListReportsModifiedTimes(t *testing.T) {
+	s := spacestest.New(t)
+	before := time.Now().UTC().Add(-time.Second)
+	s.SetObject("saved-games/p/a.json", []byte("a"))
+	s.SetObject("saved-games/p/b.json", []byte("b"))
+	s.SetObject("saved-games/p/c.json", []byte("c"))
+	old := time.Date(2025, 1, 2, 3, 4, 5, 678e6, time.UTC)
+	s.SetModified("saved-games/p/a.json", old)
+	s.OmitModified("saved-games/p/c.json")
+	page, err := s.Client(t).List(context.Background(), "saved-games/", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := page.Modified["saved-games/p/a.json"]; !got.Equal(old) {
+		t.Errorf("a modified %v, want %v", got, old)
+	}
+	if got := page.Modified["saved-games/p/b.json"]; got.Before(before) || got.After(time.Now().UTC().Add(time.Second)) {
+		t.Errorf("b modified %v, want about now", got)
+	}
+	if got, ok := page.Modified["saved-games/p/c.json"]; ok {
+		t.Errorf("c listed without a time but Modified has %v", got)
+	}
+	// Keys and ETags are unchanged by the times.
+	if len(page.Keys) != 3 || page.ETags["saved-games/p/a.json"] != s.ETag("saved-games/p/a.json") {
+		t.Errorf("listing = %+v", page)
+	}
+}
+
+func TestListParsesSpacesTimeForm(t *testing.T) {
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `<?xml version="1.0" encoding="UTF-8"?><ListBucketResult><Contents><Key>k1</Key><LastModified>2017-06-23T18:37:48.157Z</LastModified><Size>1</Size></Contents><Contents><Key>k2</Key><LastModified>yesterday</LastModified><Size>1</Size></Contents><IsTruncated>false</IsTruncated></ListBucketResult>`)
+	}))
+	defer ts.Close()
+	cfg := spacestest.New(t).Config()
+	cfg.Endpoint = ts.URL
+	c, err := spaces.New(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, err := c.List(context.Background(), "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := time.Date(2017, 6, 23, 18, 37, 48, 157e6, time.UTC)
+	if got := page.Modified["k1"]; !got.Equal(want) {
+		t.Errorf("k1 modified %v, want %v", got, want)
+	}
+	if _, ok := page.Modified["k2"]; ok {
+		t.Error("an unparsable LastModified was reported")
 	}
 }

@@ -15,7 +15,8 @@
 //   it changes, change the data-retention figures here too. The browser
 //   suite checks every data-retention figure on this page ("logs",
 //   "traces", "totals", "metrics" and the visitor counts' "visits")
-//   against it;
+//   against it, as it does the saved games' "saved" (12 months after last
+//   use) and the import reports' "reports" (14 days);
 // - visitor counting from Cloudflare Web Analytics' documentation, checked
 //   13 November 2026: developers.cloudflare.com/web-analytics/data-metrics/dimensions/
 //   (country, host, path, referrer, device type, browser, operating system),
@@ -30,12 +31,13 @@ import Base from '../layouts/Base.astro';
 import { limits, site } from '../lib/facts';
 import { notice } from '../lib/notice';
 
-const updated = '25 November 2026';
+const updated = '28 November 2026';
 
 // The On this page card: each section's id and its heading, in page order.
 const toc = [
   { id: 'sign-in', label: 'When you sign in' },
   { id: 'while-playing', label: 'While you play' },
+  { id: 'saved-games', label: 'Saved games' },
   { id: 'visitor-counting', label: 'Visitor counting' },
   { id: 'diagnostics', label: 'Diagnostics' },
   { id: 'how-long', label: 'How long it is kept' },
@@ -116,9 +118,30 @@ const toc = [
         and only that account can open its board.
       </p>
       <p>
-        All of it is held in memory only. It is never written to disk or to any storage service, and it is gone when
-        the playmat restarts. The one exception is a battle log that fails to import, and only if you agree to send it:
-        see <a href="#import-reports">import reports</a>.
+        While you play, the game is held in the playmat's memory. Two things are kept beyond that: your
+        <a href="#saved-games">saved games</a>, and a battle log that fails to import, only if you agree to send it
+        (see <a href="#import-reports">import reports</a>). Anything else is gone when the playmat restarts.
+      </p>
+    </section>
+
+    <section id="saved-games" aria-labelledby="h-saved-games">
+      <h2 id="h-saved-games">Saved games</h2>
+      <p>
+        So your coaching can build on past games, the playmat saves a game when your assistant records a finding
+        during a review, and whenever you ask it to save one. A <strong>saved game</strong> is the complete game: both
+        decklists and hands, every move, the practice lines you tried, the assistant's coaching notes and findings, and
+        the game record. Your opponent's name is replaced with "Opponent" before it is stored. It holds no email
+        address.
+      </p>
+      <p>
+        Saved games are stored privately on DigitalOcean Spaces under your player ID. Only you can open them, through
+        your assistant; the maintainer's admin page has no view of them. Each is deleted
+        <span data-retention="saved">12 months</span> after you last saved or opened it. Ask your assistant to delete
+        one saved game, or all of them, at any time: they are deleted straight away.
+      </p>
+      <p>
+        If you run tcgreplay on your own computer, saved games are files in its data folder on that computer. They
+        never leave it and are never deleted automatically.
       </p>
     </section>
 
@@ -212,8 +235,7 @@ const toc = [
       <ul>
         <li>
           <strong>Your game</strong> is dropped after <span data-idle>{limits.idleTimeout}</span> without activity, when
-          your last sign-in ends, and whenever the playmat is updated or restarted. To keep a game, ask your assistant for
-          its record and save it yourself.
+          your last sign-in ends, and whenever the playmat is updated or restarted. A saved game can be opened again.
         </li>
         <li>
           <strong>Your account details</strong> (ID, email, verified flag) are kept with your sign-ins and dropped
@@ -225,6 +247,10 @@ const toc = [
           <strong>Board sign-in</strong> lasts up to 30 days. <strong>Your assistant's connection</strong> lasts up to
           30 days and is renewed while you use it; each access it is given lasts one hour. A Google sign-in in progress
           lasts up to 10 minutes.
+        </li>
+        <li>
+          <strong>Saved games</strong> are deleted 12 months after you last saved or opened them, or straight away when
+          you ask your assistant to delete them (see <a href="#saved-games">saved games</a>).
         </li>
         <li>
           <strong>Import reports</strong>, sent only with your agreement, are deleted 14 days after they were sent
@@ -259,7 +285,7 @@ const toc = [
         </li>
         <li>
           <strong>DigitalOcean</strong> hosts the playmat, stores the card data and images (DigitalOcean Spaces), stores
-          the import reports you agree to send, privately, and keeps its own request and performance metrics.
+          your saved games and the import reports you agree to send, privately, and keeps its own request and performance metrics.
         </li>
         <li>
           <strong>Grafana Cloud</strong> (Grafana Labs) stores the playmat's usage and error records, request traces and
@@ -292,9 +318,10 @@ const toc = [
       <h2 id="h-removing">Removing your data</h2>
       <p>
         Sign out from the board's menu to end the board's sign-in. Disconnect tcgreplay in your assistant's connector
-        settings to stop it using the playmat; the playmat's record of that connection runs out within 30 days. There
-        is no stored account to delete: nothing is kept beyond your sign-ins, and the diagnostic records name you only
-        by your player ID and run out after the periods above.
+        settings to stop it using the playmat; the playmat's record of that connection runs out within 30 days. Ask your
+        assistant to delete your saved games, one or all of them; they are deleted straight away. There is no other
+        stored account to delete: beyond your sign-ins and saved games, only an import report you chose to send is
+        kept, and the diagnostic records name you only by your player ID and run out after the periods above.
       </p>
     </section>
 
