@@ -1,6 +1,6 @@
 // The landscape mat on a big monitor: both Active Pokémon side by side in
 // the middle row between the Stadium and the turn controls, each player's
-// prize fan, bench and piles in one mirrored row, the opponent's hand a
+// prize pips, bench and piles in one mirrored row, the opponent's hand a
 // straight row cropped at the top edge with their name in the corner, cards sized
 // from the board area so it fits without scrolling, and every pile, prize,
 // drop target, action sheet and turn control working as on today's mat.
@@ -96,67 +96,46 @@ test('each player\'s prizes, bench and piles share one row, mirrored for the opp
   expect(p2.piles.x).toBeLessThan(p1.piles.x);
 });
 
-// uncovered is the middle of the strip of a fanned prize that the next
-// prize does not cover, relative to the prize, where a click lands on it.
-async function uncovered(prizes, i) {
-  const b = await box(prizes.nth(i));
-  const right = i + 1 < (await prizes.count()) ? (await box(prizes.nth(i + 1))).x : b.right;
-  return { x: (right - b.x) / 2, y: b.height / 2 };
-}
-
-// clickPrize clicks a fanned prize where it shows.
-async function clickPrize(prizes, i) {
-  await prizes.nth(i).click({ position: await uncovered(prizes, i) });
-}
-
-// expectFan checks a seat's prize fan shows `left` prizes, all on screen,
-// in one row, each overlapping the next and each showing enough to click.
-async function expectFan(page, seat, left) {
-  const prizes = side(page, seat).locator('.prizes .prize');
-  await expect(prizes).toHaveCount(left);
+// expectPips checks a seat's prize row on the landscape mat: six pips in
+// one row, all on screen, `left` of them filled, and the count.
+async function expectPips(page, seat, left) {
+  const row = side(page, seat).locator('.prizes');
+  const pips = row.locator('.prize');
+  await expect(pips).toHaveCount(6);
+  await expect(row.locator('.prize:not(.taken)')).toHaveCount(left);
   const boxes = [];
-  for (let i = 0; i < left; i++) {
-    await expect(prizes.nth(i)).toBeInViewport({ ratio: 1 });
-    boxes.push(await box(prizes.nth(i)));
+  for (let i = 0; i < 6; i++) {
+    await expect(pips.nth(i)).toBeInViewport({ ratio: 1 });
+    boxes.push(await box(pips.nth(i)));
   }
-  for (let i = 1; i < left; i++) {
-    expect(Math.abs(boxes[i].y - boxes[0].y), `${seat} prize ${i + 1} in the row`).toBeLessThanOrEqual(1);
-    expect(boxes[i].x, `${seat} prize ${i + 1} overlaps the one before`).toBeLessThan(boxes[i - 1].right);
-    expect(boxes[i].x, `${seat} prize ${i + 1} after the one before`).toBeGreaterThan(boxes[i - 1].x);
+  for (let i = 1; i < 6; i++) {
+    expect(Math.abs(boxes[i].y - boxes[0].y), `${seat} pip ${i + 1} in the row`).toBeLessThanOrEqual(1);
+    expect(boxes[i].x, `${seat} pip ${i + 1} beside the one before`).toBeGreaterThanOrEqual(boxes[i - 1].right);
   }
-  for (let i = 0; i < left; i++) {
-    const at = await uncovered(prizes, i);
-    const hit = await prizes.nth(i).evaluate((el, at) => {
-      const r = el.getBoundingClientRect();
-      return document.elementFromPoint(r.left + at.x, r.top + at.y)?.closest('.prize') === el;
-    }, at);
-    expect(hit, `${seat} prize ${i + 1} of ${left} can be clicked`).toBe(true);
-  }
+  await expect(row.locator('.count')).toHaveText(`${left}`, { useInnerText: true });
 }
 
-test('with 6, 3 and 1 prizes left every remaining prize shows in one overlapping row and can be taken', async ({ page }, testInfo) => {
+test('the prizes are a row of six pips and a count, as on today\'s mat, and a pip takes its prize', async ({ page }, testInfo) => {
   test.skip(!isWide(testInfo), 'the landscape mat');
   for (const seat of ['p1', 'p2']) {
     const args = seat === 'p1' ? {} : { seat: 'p2' };
-    await expectFan(page, seat, 6);
+    await expectPips(page, seat, 6);
     for (const slot of [0, 1, 2]) await act(page, 'take_prize', { slot, ...args });
-    await expectFan(page, seat, 3);
-    // A click on the middle one of three takes it (slot 4), in review mode
-    // for either seat.
-    const prizes = side(page, seat).locator('.prizes .prize');
-    await clickPrize(prizes, 1);
-    await expect(prizes).toHaveCount(2);
+    await expectPips(page, seat, 3);
+    // A click on a filled pip takes a prize, in review mode for either seat.
+    await side(page, seat).getByRole('button', { name: 'Take prize 5' }).click();
+    await expectPips(page, seat, 2);
     await act(page, 'take_prize', { slot: 3, ...args });
-    await expectFan(page, seat, 1);
-    await expect(side(page, seat).locator('.prizes .count')).toHaveText('1');
-
-    await clickPrize(prizes, 0);
-    await expect(prizes).toHaveCount(0);
-    await expect(side(page, seat).locator('.prizes .count')).toHaveText('0');
+    await expectPips(page, seat, 1);
+    await side(page, seat).getByRole('button', { name: 'Take prize 6' }).click();
+    await expectPips(page, seat, 0);
   }
   // Each prize went to its player's hand.
   await expect(hand(page).locator('.count')).toHaveText('14 in hand');
   await expect(page.getByRole('list', { name: 'p2 hand' }).locator('.count')).toHaveText('12 in hand');
+  // The count opens the prize cards.
+  await side(page, 'p1').getByRole('button', { name: 'Open the prizes: 0 left' }).click();
+  await expect(page.getByRole('dialog')).toContainText('p1 prizes');
 });
 
 test('a benched card is at least 1.5 times its width on today\'s mat at 2560×1440', async ({ page }, testInfo) => {
@@ -231,13 +210,11 @@ test('each pile opens on the landscape mat: the deck\'s actions, the discard and
   }
 });
 
-test('a prize is taken by clicking it on the landscape mat', async ({ page }, testInfo) => {
+test('a prize is taken by clicking its pip on the landscape mat', async ({ page }, testInfo) => {
   test.skip(!isWide(testInfo), 'the landscape mat');
-  const prizes = side(page, 'p1').locator('.prizes .prize');
-  await expect(prizes).toHaveCount(6);
-  await clickPrize(prizes, 2);
-  await expect(prizes).toHaveCount(5);
-  await expect(side(page, 'p1').locator('.prizes .count')).toHaveText('5');
+  await expectPips(page, 'p1', 6);
+  await side(page, 'p1').getByRole('button', { name: 'Take prize 3' }).click();
+  await expectPips(page, 'p1', 5);
   await expect(hand(page).locator('.count')).toHaveText('9 in hand');
 });
 

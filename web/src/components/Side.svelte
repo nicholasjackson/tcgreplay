@@ -114,6 +114,28 @@
   </div>
 {/snippet}
 
+{#snippet prizeRow()}
+  <!-- Six pips, filled for the prizes still to take: with a mouse,
+       clicking one takes that prize, as clicking its card did; the count
+       opens the prize cards. On a touch screen six pips are too narrow
+       to tap one reliably (and which prize matters once they are
+       revealed), so the row is one fingertip-sized button that opens
+       the prize cards, each a full card to tap. -->
+  <div class="prizes" role="group" title="{side.prizes_left} prizes left" aria-label="Prizes: {side.prizes_left} left">
+    <span class="what">Prizes</span>
+    {#if app.layout === 'tablet'}
+      <button class="pips" aria-label="Open the prizes: {side.prizes_left} left" onclick={openPrizes}>
+        {#each pips as p (p.slot)}<span class="pip"><span class="prize" class:taken={!p.card}></span></span>{/each}
+      </button>
+    {:else}
+      <span class="pips">
+        {#each pips as p (p.slot)}<button class="pip" disabled={!p.card || !mine} aria-label={p.card ? `Take prize ${p.slot + 1}` : `Prize ${p.slot + 1} taken`} onclick={() => prize(p)}><span class="prize" class:taken={!p.card}></span></button>{/each}
+      </span>
+    {/if}
+    <button class="count" aria-label="Open the prizes: {side.prizes_left} left" onclick={openPrizes}>{side.prizes_left}<span class="unit">{' prizes'}</span></button>
+  </div>
+{/snippet}
+
 {#if app.layout === 'phone'}
   <!-- The phone board: counters for the piles and prizes, a Bench row
        that scrolls sideways, and the Active panel. -->
@@ -132,18 +154,11 @@
     </div>
   </section>
 {:else if app.wide}
-  <!-- The landscape mat: one row of the prize fan, the bench and the
+  <!-- The landscape mat: one row of the prize pips, the bench and the
        piles; the opponent's row runs the other way, as across a table. The
-       fan shows only the prizes left, so it closes up as they are taken. -->
+       prizes are today's mat's row of pips and a count. -->
   <section class="side wide" class:mirrored aria-label="{seat} side">
-    <div class="prizes fan" title="{side.prizes_left} prizes left">
-      {#each side.prizes.filter((p) => p.card) as p (p.slot)}
-        <div class="prize">
-          <Card card={p.card} size="sm" draggable={false} onclick={() => prize(p)} />
-        </div>
-      {/each}
-      <span class="count">{side.prizes_left}</span>
-    </div>
+    {@render prizeRow()}
     <div class="row bench zone">
       {#each slots as b, i (i)}
         <Stack {seat} slot="bench:{i}" stack={b} label="{seat} bench {i + 1}" reserve={tucks} />
@@ -168,25 +183,7 @@
       <div class="seat-name">
         {#if mirrored}<span class="seat-dot" aria-hidden="true"></span><strong>{name}</strong>{#if status}<span class="status {app.opponent}">{status}</span>{/if}{:else}<span class="you">you</span><strong>{name}</strong><span class="seat-dot" aria-hidden="true"></span>{/if}
       </div>
-      <!-- Six pips, filled for the prizes still to take: with a mouse,
-           clicking one takes that prize, as clicking its card did; the count
-           opens the prize cards. On a touch screen six pips are too narrow
-           to tap one reliably (and which prize matters once they are
-           revealed), so the row is one fingertip-sized button that opens
-           the prize cards, each a full card to tap. -->
-      <div class="prizes" role="group" title="{side.prizes_left} prizes left" aria-label="Prizes: {side.prizes_left} left">
-        <span class="what">Prizes</span>
-        {#if app.layout === 'tablet'}
-          <button class="pips" aria-label="Open the prizes: {side.prizes_left} left" onclick={openPrizes}>
-            {#each pips as p (p.slot)}<span class="pip"><span class="prize" class:taken={!p.card}></span></span>{/each}
-          </button>
-        {:else}
-          <span class="pips">
-            {#each pips as p (p.slot)}<button class="pip" disabled={!p.card || !mine} aria-label={p.card ? `Take prize ${p.slot + 1}` : `Prize ${p.slot + 1} taken`} onclick={() => prize(p)}><span class="prize" class:taken={!p.card}></span></button>{/each}
-          </span>
-        {/if}
-        <button class="count" aria-label="Open the prizes: {side.prizes_left} left" onclick={openPrizes}>{side.prizes_left}<span class="unit">{' prizes'}</span></button>
-      </div>
+      {@render prizeRow()}
       <!-- Pile chips: the opponent's hand (it opens the hand view), then the
            deck, the discard and the Lost Zone, each with its count; each
            pile takes a dropped card. Your hand is on the mat. -->
@@ -311,7 +308,7 @@
      still to take, with the count on their inner side and the label
      "Prizes" outside them. Each pip is a button a little larger than the
      pip it draws. */
-  .mat .prizes {
+  :is(.mat, .wide) .prizes {
     --seat-c: var(--seat-p1-mat);
     display: flex;
     flex-direction: row-reverse;
@@ -319,8 +316,8 @@
     gap: var(--space-1);
     color: var(--mat-ink);
   }
-  .mat.mirrored .prizes { --seat-c: var(--seat-p2-mat); flex-direction: row; }
-  .mat .prizes .what { min-width: 3.8em; font-size: max(var(--fs-ui-s), 0.85em); color: var(--mat-muted); }
+  :is(.mat, .wide).mirrored .prizes { --seat-c: var(--seat-p2-mat); flex-direction: row; }
+  :is(.mat, .wide) .prizes .what { min-width: 3.8em; font-size: max(var(--fs-ui-s), 0.85em); color: var(--mat-muted); }
   .mat:not(.mirrored) .prizes .what { text-align: right; }
   .pips { display: flex; }
   .pip {
@@ -335,16 +332,16 @@
   /* A taken pip, or the other player's in play, is drawn as it is, not
      faded as a disabled button. */
   .pip:disabled { opacity: 1; }
-  .mat .prize {
+  :is(.mat, .wide) .prize {
     width: max(12px, 0.85em);
     aspect-ratio: 3 / 4;
     border-radius: 3px;
     background: var(--seat-c);
     box-shadow: inset 0 0 0 1.5px var(--seat-c);
   }
-  .mat .prize.taken { background: transparent; }
+  :is(.mat, .wide) .prize.taken { background: transparent; }
   /* The count opens the prize cards. */
-  .mat .prizes .count {
+  :is(.mat, .wide) .prizes .count {
     padding: 0.15em 0.3em;
     border: 0;
     border-radius: var(--radius-xs);
@@ -353,8 +350,8 @@
     font: var(--fw-num) max(var(--fs-num), 1em) var(--font-mono);
     white-space: nowrap;
   }
-  .mat .prizes .count:hover:not(:disabled) { border: 0; box-shadow: inset 0 0 0 1px var(--mat-slot-line); }
-  .mat .prizes .unit { display: none; }
+  :is(.mat, .wide) .prizes .count:hover:not(:disabled) { border: 0; box-shadow: inset 0 0 0 1px var(--mat-slot-line); }
+  :is(.mat, .wide) .prizes .unit { display: none; }
   /* Pile chips: the opponent's hand, then the deck, the discard and the
      Lost Zone, each with its count. */
   .mat .piles { display: flex; gap: 6px; }
@@ -419,12 +416,12 @@
   :global(.app.panel-bottom) .chip .label { flex: 1; justify-content: space-between; gap: 0.8em; }
   :global(.app.panel-bottom) .chip { min-height: max(30px, 2.5em); }
   @media (pointer: coarse) {
-    .mat .prizes .what { display: none; }
-    .mat .prizes .unit { display: inline; }
+    :is(.mat, .wide) .prizes .what { display: none; }
+    :is(.mat, .wide) .prizes .unit { display: inline; }
     .mat .piles { display: grid; grid-template-columns: repeat(3, auto); gap: var(--space-1); }
     .mat.mirrored .piles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .chip .label { flex: 1; justify-content: space-between; gap: 0.8em; }
-    .chip, .mat .prizes .count { min-height: var(--touch-target); min-width: var(--touch-target); border-radius: var(--space-2); }
+    .chip, :is(.mat, .wide) .prizes .count { min-height: var(--touch-target); min-width: var(--touch-target); border-radius: var(--space-2); }
     .chip { padding: 0 var(--space-3); }
     /* The name row reaches into the empty corner beside the Active panel
        (above your row, below the opponent's), so the taller block does
@@ -432,7 +429,7 @@
     .mat:not(.mirrored) .block { margin-top: calc(var(--touch-target) * -1); }
     .mat.mirrored .block { margin-bottom: calc(var(--touch-target) * -1); }
     /* The pips are one button, a fingertip tall, that opens the prizes. */
-    .mat .pips {
+    :is(.mat, .wide) .pips {
       align-items: center;
       gap: 0;
       min-height: var(--touch-target);
@@ -441,14 +438,14 @@
       border-radius: var(--space-2);
       background: none;
     }
-    .mat .pips:hover:not(:disabled) { border: 0; box-shadow: inset 0 0 0 1px var(--mat-slot-line); }
+    :is(.mat, .wide) .pips:hover:not(:disabled) { border: 0; box-shadow: inset 0 0 0 1px var(--mat-slot-line); }
     .pip { padding: 0 3px; }
-    .mat .prize { width: 11px; }
+    :is(.mat, .wide) .prize { width: 11px; }
     .slot-box { width: max(44px, calc(var(--cw) * 0.62)); }
   }
 
   /* The landscape mat: one row, the bench on its zone in the middle, the
-     prize fan at one end and the piles at the other. Smaller piles and
+     prize pips at one end and the piles at the other. Smaller piles and
      prizes leave the bench and the Active Spots the room. */
   .side.wide {
     display: grid;
@@ -464,11 +461,11 @@
   .side.wide.mirrored { grid-template-areas: 'piles bench prizes'; }
   .wide .bench { grid-area: bench; flex-wrap: nowrap; align-items: stretch; padding: calc(var(--cw) * 0.03) calc(var(--cw) * 0.05); }
   .wide .bench :global(.slot) { width: calc(var(--cw) * 1.05); }
-  .wide .prizes { grid-area: prizes; display: flex; align-items: center; gap: 0; justify-self: start; }
-  .wide.mirrored .prizes { justify-self: end; }
-  .wide .prize { cursor: pointer; }
-  .wide .prize + .prize { margin-left: calc(var(--cw) * -0.42); }
-  .wide .prizes .count { margin-left: calc(var(--cw) * 0.12); font: var(--fw-num) 1.1em var(--font-mono); color: var(--mat-ink); }
+  /* The prizes: the label at the mat's edge and the count towards the
+     bench, as on today's mat. */
+  .side.wide .prizes { grid-area: prizes; flex-direction: row; justify-self: start; }
+  .side.wide.mirrored .prizes { flex-direction: row-reverse; justify-self: end; }
+  .side.wide.mirrored .prizes .what { text-align: right; }
   .wide .piles { grid-area: piles; display: flex; gap: calc(var(--cw) * 0.11); justify-self: end; align-items: stretch; }
   .wide.mirrored .piles { flex-direction: row-reverse; justify-self: start; }
   /* A pile is a recessed box holding its top card, its count under it. */

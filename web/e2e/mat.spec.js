@@ -62,7 +62,7 @@ test('HP left, damage and Energy read off the Active panel and the Bench, no car
   await expect(opened(page)).toHaveCount(0);
 });
 
-test('prizes left read off the mat: pips and a count, the landscape fan, or the phone\'s chip', async ({ page }, testInfo) => {
+test('prizes left read off the mat: pips and a count on either mat, or the phone\'s chip', async ({ page }, testInfo) => {
   await hurt(page);
   if (isPhone(testInfo)) {
     // The Prizes chip counts them, first on your bar and last on theirs.
@@ -70,15 +70,10 @@ test('prizes left read off the mat: pips and a count, the landscape fan, or the 
     await expect(chip(page, 'p2', 'Prizes')).toHaveText('Prizes 6');
     await expect(counters(page, 'p1').getByRole('button').first()).toHaveText('Prizes 5');
     await expect(counters(page, 'p2').getByRole('button').last()).toHaveText('Prizes 6');
-  } else if (isWide(testInfo)) {
-    // The landscape mat fans the prize cards still to take, with a count.
-    await expect(side(page, 'p1').locator('.prizes .prize')).toHaveCount(5);
-    await expect(side(page, 'p1').locator('.prizes .count')).toHaveText('5');
-    await expect(side(page, 'p2').locator('.prizes .prize')).toHaveCount(6);
-    await expect(side(page, 'p2').locator('.prizes .count')).toHaveText('6');
   } else {
-    // Today's mat: six pips, filled for each prize still to take, and the
-    // count ("5 prizes" on a touch screen, which drops the "Prizes" word).
+    // Today's mat and the landscape mat: six pips, filled for each prize
+    // still to take, and the count ("5 prizes" on a touch screen, which
+    // drops the "Prizes" word).
     for (const [seat, left] of [['p1', 5], ['p2', 6]]) {
       const prizes = side(page, seat).getByRole('group', { name: `Prizes: ${left} left` });
       await expect(prizes.locator('.prize').first()).toBeVisible();

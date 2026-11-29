@@ -30,11 +30,11 @@ four rows, so cards can be much larger: at least 1.6 times today's width at 2560
 ┌──────────────────────────────────────────────────────────────────────┐
 │ Bob · p2  (Opponent is waiting)    ▔▔▔▔▔▔▔▔  ← opponent's hand peeks  │
 │                                                                      │
-│  [Lost][Discard][Deck]   [B1][B2][B3][B4][B5]   [prize fan ▭▭▭▭▭▭]   │  opponent's row
+│  [Lost][Discard][Deck]   [B1][B2][B3][B4][B5]   6 ▪▪▪▪▪▪ Prizes      │  opponent's row
 │                                                                      │
 │  [Stadium]   [Alice's Active]  vs  [Bob's Active]   Turn 1 · Draw/End │  middle row
 │                                                                      │
-│  [prize fan ▭▭▭▭▭▭]   [B1][B2][B3][B4][B5]   [Deck][Discard][Lost]   │  player's row
+│  Prizes ▪▪▪▪▪▪ 6      [B1][B2][B3][B4][B5]   [Deck][Discard][Lost]   │  player's row
 │                                                                      │
 │              [ player's hand, overlapping  ]  8 in hand              │
 │                           Alice · p1                                 │
@@ -51,9 +51,13 @@ four rows, so cards can be much larger: at least 1.6 times today's width at 2560
   real mat: the opponent's piles at the left end and prizes at the right; the
   player's prizes at the left and piles at the right. Each bench sits in the
   middle of its row.
-- **Prizes** form one overlapping fan per player, not a 2×3 grid. Each
-  remaining prize stays visible, countable and takeable. Taken prizes close
-  up, so the fan shrinks rather than leaving gaps.
+- **Prizes** are the same row as on today's mat: six pips in the player's
+  colour, filled for each prize still to take, with the count beside them and
+  the word "Prizes" at the mat's edge (the count faces the bench). With a
+  mouse, clicking a filled pip takes that prize and the count opens the prize
+  cards; on a touch screen the row is one button that opens them. (Revised
+  2026-11-29: this replaces the earlier overlapping fan of prize cards, so
+  both mats show prizes the same way.)
 - **Middle row.** The Stadium sits at the left. Then the player's Active and
   the opponent's Active side by side, each labelled with whose it is (border
   colour and caption), with "vs" between them. The turn pill and turn
@@ -81,8 +85,9 @@ four rows, so cards can be much larger: at least 1.6 times today's width at 2560
 ## Sizing
 
 - One card size for the bench and both Actives, which are slightly larger.
-  Piles and prize cards are smaller. That size is the largest that lets all
-  four rows fit the board area's height and the widest row fit its width.
+  Piles are smaller, and the prize pips scale with the text. That size is
+  the largest that lets all four rows fit the board area's height and the
+  widest row fit its width.
 - The widest row is a player row at its largest bench (8, with a
   bench-expanding Stadium). As the bench grows, cards shrink to keep the row
   on screen.
