@@ -1,25 +1,32 @@
 {
-  "kind": "spec",
-  "run_id": "c68369a90ea70c65e0eb68c5fe1c876f",
+  "kind": "plan",
+  "run_id": "bc6735d721a7013c2caebb18cfe79f22",
   "current_step": "finished",
   "completed_steps": [
     "new",
-    "interview",
     "overview",
-    "requirements",
-    "acceptance_criteria",
-    "constraints",
-    "technical_approach",
-    "success_metrics",
-    "non_goals",
+    "discovery",
+    "architecture",
+    "components",
+    "data_structures",
+    "implementation_detail",
+    "dependencies",
+    "testing_approach",
+    "milestones",
+    "tasks",
+    "open_questions",
+    "out_of_scope",
+    "assemble",
     "verification",
-    "split",
+    "write_plan",
+    "write_context",
+    "write_research",
+    "walkthrough",
     "finished"
   ],
-  "created_at": "2026-11-23T11:42:25.409473793Z",
-  "updated_at": "2026-11-23T11:59:56.983821009Z",
+  "created_at": "2026-11-28T12:20:07.213344796Z",
+  "updated_at": "2026-11-28T14:18:40.143796778Z",
   "data": {
-    "epic": "20261111093348-e1b5c2b4-public-launch",
-    "name": "20261123114225-5cf4d0df-grafana-observability"
+    "name": "20261128111900-f6bcdee8-saved-games-and-findings"
   }
 }

@@ -1,0 +1,1060 @@
+{
+  "plan": "20261128111900-f6bcdee8-saved-games-and-findings",
+  "items": [
+    {
+      "item": "d9f4ee01-1610-4a72-8fcd-7939630d91fe",
+      "title": "Structured findings on notes",
+      "checks": [
+        {
+          "at": "2026-11-28T14:26:58Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "d9f4ee01-1610-4a72-8fcd-7939630d91fe",
+            "title": "Structured findings on notes",
+            "criteria": [
+              "A note recorded with valid finding fields shows on the timeline, in playback captions and in the log as a \"Finding (…)\" line built from those fields.",
+              "A finding with an unknown category or verdict is refused with a message listing the allowed values, and no note is added.",
+              "Adding a note updates an open board without waiting for the next move.",
+              "Plain notes without a finding behave exactly as before."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/store/store.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/game/reads.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/game/findings.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/game/findings_test.go"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "FormatFinding (internal/game/findings.go:80-88) builds the note text as Finding (category, verdict, decision, outcome): what. Better: line. Principle: sentence. Annotate stores that as the annotation text (internal/game/reads.go:838-850). The three views read this text: the log via Log and g.log.Annotations (reads.go:244-248); the timeline via UISnapshot (internal/game/ui.go:97 and 240); playback captions via Replay notes (internal/game/ui.go:286). findings_test.go:53-75 (TestAnnotateFindingDerivesText) asserts the exact Finding line in all three views."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "CheckFinding (internal/game/findings.go:48-72) validates category, verdict, decision and outcome through pick(), whose error names the field and joins the allowed values (findings.go:31-42). Annotate runs CheckFinding before the log is written (reads.go:841-852), so a refused finding adds no note. findings_test.go:90-118 (TestAnnotateFindingRefusesUnknownValues) checks each refusal names the allowed values and that zero annotations are stored."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "Annotate notifies listeners with Update Change ChangeNote after a successful add (internal/game/reads.go:855-858; ChangeNote in internal/game/game.go:58-60). The web hub listener (internal/webui/hub.go:68-74) appends the update and wakes the push loop; the comment at hub.go:69 says a change notice with no events still refreshes every board. findings_test.go:141-154 (TestAnnotateRefreshesBoard) checks one ChangeNote update is sent at the head. Scope note: presence.go:297-301 and game.go were also changed, which are outside the four files this item may change; the criterion itself is met regardless."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "With a nil finding, Annotate stores Text unchanged and Finding stays nil; the Finding field is omitted from JSON (internal/store/store.go:41-48, omitempty). The MCP annotate call still passes nil (internal/mcpserver/server.go:945). findings_test.go:126-139 (TestAnnotatePlainNoteUnchanged) asserts the plain text is kept and Finding is nil. Plain notes now also refresh open boards, which is the criterion 3 behaviour and does not alter the note itself."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "1e9d46d9-1ac0-43b0-805f-d7fa8e34a503",
+      "title": "Finding fields on annotate",
+      "checks": [
+        {
+          "at": "2026-11-28T14:31:19Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "1e9d46d9-1ac0-43b0-805f-d7fa8e34a503",
+            "title": "Finding fields on annotate",
+            "criteria": [
+              "The assistant can record a finding through the note tool with each part as its own field, and gets a clear refusal for values outside the lists.",
+              "The review guide asks for findings through those fields and still shows the format the board displays.",
+              "The What's new page has an entry for the change that asks players to refresh their tools.",
+              "The tool metadata and guide tests pass."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/mcpserver/server.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/guides/review-game.md"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/mcpserver/metadata_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "site/src/data/whats-new.yaml"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/mcpserver/server_test.go"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "internal/mcpserver/server.go (diff hunk ~line 490-497) adds Category, Verdict, Decision, Outcome, Better and Principle as separate fields on the Annotate input, and the annotate handler passes them through in.finding() to g.Annotate. internal/game/findings.go pick() refuses any value outside FindingCategories, FindingVerdicts, FindingDecisions and FindingOutcomes with an error naming the allowed values (for example 'unknown verdict \"Blunder\": use one of Strong play, Good, ...'). internal/mcpserver/findings_test.go:31-64 (testAnnotateFinding) checks that a finding is written as its own field, that an out-of-list verdict is refused with the allowed values listed, and that a finding without a category is refused."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "internal/guides/review-game.md:91-98 (section 4) tells the assistant to put what happened in text and give category, verdict, decision, outcome, better and principle as their own fields, and says 'Do not type the format yourself'. It also says that if annotate refuses a value, it lists the allowed ones. The board format is still shown on line 95: 'Finding (\u003ccategory\u003e, verdict: \u003cverdict\u003e, decision: \u003cgood|poor\u003e, outcome: \u003cgood|bad\u003e): \u003cwhat happened\u003e. Better: \u003cthe line\u003e. Principle: \u003cone sentence to remember\u003e.' This matches FormatFinding in internal/game/findings.go:80-88."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "site/src/data/whats-new.yaml:236 adds an entry under the current dated section: 'The findings a review leaves on the timeline are now recorded the same way every time ... Refresh your assistant's connection to TCG Replay to pick up the change.' The diff also re-records the docs-whats-new screenshots, which is consistent with the page changing."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "The supplied verification results show 'go test ./... -count=1 : pass (all packages, including internal/mcpserver metadata tests and internal/guides)'. The new tool-metadata check TestAnnotateDescriptionsNameAllowedValues is in internal/mcpserver/findings_test.go:69-90 and asserts that the annotate input schema names every allowed value. I did not run the tests myself. internal/mcpserver/metadata_test.go and internal/mcpserver/server_test.go show no annotate or finding references and are unchanged in the staged diff, so the metadata and guide coverage comes from the pass result and the new findings_test.go, not from edits to those files."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "00decfb4-034d-485d-b84c-fc8da94dae7c",
+      "title": "Event log snapshot",
+      "checks": [
+        {
+          "at": "2026-11-28T14:33:21Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "00decfb4-034d-485d-b84c-fc8da94dae7c",
+            "title": "Event log snapshot",
+            "criteria": [
+              "A snapshot of a log with several branches and notes rebuilds into a log with the same events, branches, current branch, actions and notes.",
+              "A snapshot with events out of order, a missing parent, or a branch or note pointing at a missing event is refused with a message saying what is wrong."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/store/store.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/store/store_test.go"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "internal/store/store.go:259-276 Snapshot() copies events, actions (in actionOrder), branches, current, annotations and reads; store.go:283-335 FromSnapshot rebuilds them. internal/store/store_test.go:40-86 TestSnapshotRoundTrip marshals and unmarshals a sampleLog (two branches main/try, actions a-1/a-2, a plain note and a finding note, a read) and checks current 'try', head 4, branches map, each event 1-4 DeepEqual, NextID/NextActionID, action a-2 fields, Annotations and Reads DeepEqual, and that the rebuilt payloads are independent. Verification go test ./... passed."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "internal/store/store.go:293-299 refuses out-of-order ids ('events must be numbered 1, 2, 3 ... in order') and a parent not an earlier event ('has parent %d, which is not an earlier event'); store.go:315-323 refuses a branch head on a missing event ('branch %q points at event %d, which does not exist'); store.go:324-326 refuses a missing current branch; store.go:328-331 refuses a note on a missing event ('snapshot note on event %d: the event does not exist'). store_test.go:88-115 TestFromSnapshotRefusesDamage covers ids out of order, missing parent (parent 7), branch head 40, current 'gone', note on event 12, and checks each error text contains the stated reason and that no log is returned."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "e60cb559-5bb6-43b3-bcbc-2d26c69a6c58",
+      "title": "Saved-game file and open",
+      "checks": [
+        {
+          "at": "2026-11-28T14:50:59Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "e60cb559-5bb6-43b3-bcbc-2d26c69a6c58",
+            "title": "Saved-game file and open",
+            "criteria": [
+              "Every corpus game, with and without an assumed opponent list and with practice lines and findings, opens from its saved file to the same moves and boards on every line.",
+              "A game started on the playmat opens from its saved file the same way.",
+              "After opening, the player's view still hides the opponent's unrevealed cards, and the full view still marks them as assumed.",
+              "A saved file contains the opponent's name nowhere, while the player's own name and every card name are intact.",
+              "A saved game opens even when the battle-log importer would now build that log differently."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/game/saved.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "g.mu"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "g.record"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/names"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/game/manager.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/game/game.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/game/saved_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/game/memory_test.go"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "internal/game/saved_test.go:385-456 TestSavedRoundTripCorpus loops over every file in testdata/logs (13 logs, glob at saved_test.go:25), with no assumed list and with the assumed list. It adds practice lines, notes and findings via practise() (saved_test.go:81-135), saves, writes JSON, parses, and opens in a fresh manager (writeAndOpen, saved_test.go:56-75). sameRestored (saved_test.go:247-379) then checks events, actions, notes, findings, the record, and the moves and boards on every branch. go test ./... passed."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "internal/game/saved_test.go:461-530 TestSavedRoundTripNewGame builds a game with m.New (playmat, source \"play\"), adds branches, notes and a finding, saves, opens, and checks mode, owner, id, names and sameRestored(t, g, got, \"\", \"\") for every line. manager.go:281-322 Open is the path it exercises."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "internal/game/saved_test.go:579-658 TestSavedKeepsHiddenCards compares p1's view (g.View(state.P1,...)) and the reveal view before and after opening on main and on a sampled branch. hiddenAndBasis (saved_test.go:534-573) asserts the hidden opponent cards have no name and that the reveal view shows them. The basis of each hidden card (reference/observed/sampled) must match after opening."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "saved.go:209-287 scrubOpponent replaces the opponent name in Header.Game (via idRs), event payloads (scrubSetup, scrubAssume, scrubEffect), action labels, annotation text and findings, branch names, labels, and the sealed record log. saved.go:149-155 runs it for imported games; players are rewritten at saved.go:271-275. saved_test.go:955-989 TestSavedCorpusNamesOpponentNowhere checks the file for the opponent name, the owner name and every card name, and saved_test.go:696-953 TestSavedRemovesOpponentName covers each field case-insensitively. Caveats: Annotation.Author (store.go:45) is not scrubbed, and a playmat game deliberately keeps both names (saved_test.go:508-510), so the \"nowhere\" wording is only exercised for imported games."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "saved_test.go:1121-1201 TestSavedOpensWithoutImporter saves a game imported with a card catalogue, then re-imports without it and checks the log differs. It then opens the saved file and checks the events equal the saved events, the Budew print survives, and a tampered record with another battle log and seed still opens to the identical event tree. Open (manager.go:281-322) calls store.FromSnapshot and Load on the saved events and never calls Import."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "14808f56-39c5-4486-b566-d14cded70fa7",
+      "title": "Listing modification times",
+      "checks": [
+        {
+          "at": "2026-11-28T14:53:48Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "14808f56-39c5-4486-b566-d14cded70fa7",
+            "title": "Listing modification times",
+            "criteria": [
+              "A listing returns each object's last-modified time alongside its key.",
+              "Existing users of listings behave as before."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/spaces/client.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/spaces/spacestest/spacestest.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/spaces/client_test.go"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "internal/spaces/client.go:162-165 adds a Modified map[string]time.Time field to ListPage. client.go:197-199 reads LastModified from each Contents element, and client.go:213-215 parses it as RFC3339Nano, converts it to UTC and stores it under the key in page.Modified. client_test.go:402-428 (TestListReportsModifiedTimes) checks that a listed key returns its set time and that a key with no time is absent. client_test.go:430-452 (TestListParsesSpacesTimeForm) checks the S3 millisecond form."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "The change is additive. client.go:208-212 still fills Keys and ETags exactly as before, and the new LastModified element only adds an unused XML field, so existing callers that read Keys or ETags see no difference. client_test.go:425-427 checks that Keys and ETags are unchanged. The spacestest.go changes (listObject LastModified with omitempty, noModified, modified stamped in newObject) only add a field to the fake's responses. The go test ./... -count=1 run passed, which covers the existing List callers and tests. No other files in the diff touch the listing code for this goal."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "dcf50995-f4ff-4d0f-a46c-b5f72b5eb981",
+      "title": "Saved games service",
+      "checks": [
+        {
+          "at": "2026-11-28T14:57:27Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "dcf50995-f4ff-4d0f-a46c-b5f72b5eb981",
+            "title": "Saved games service",
+            "criteria": [
+              "Saving the same game twice leaves one entry that holds the later content.",
+              "The list shows each game's save time, decks, result and number of findings, newest first.",
+              "Reading a game counts as use. Deleting one or all removes them from the store and the list.",
+              "The sweep deletes games unused for more than 12 months and keeps the rest.",
+              "A malformed or path-like game id is never turned into a storage key.",
+              "The folder store and the shared store pass the same tests, and objects in the shared store are private."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/savedgames"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "savedgames.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "dirstore.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/savedgames/savedgames_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "../x"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "cmd/tcgreplay/noemail_test.go"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "internal/savedgames/savedgames.go:176-200 (Save) writes the game to its fixed key and drops the old index entry with the same ID before appending the new one. internal/savedgames/savedgames_test.go:85-108 (TestSaveListUpdate, run on both backends) re-saves idA and checks that the list holds one entry with Findings 3 and the later Saved time, and that Get returns the later content."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "Entry (savedgames.go:53-61) carries Saved, Labels (the decks per seat), Result and Findings. sorted() (savedgames.go:214-223) orders newest save first. TestSaveListUpdate (savedgames_test.go:94-100) checks the full list against want in that order, on both backends."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "Get (savedgames.go:227-247) writes the game back with Store.Put after reading it, which restarts retention. In DirStore.Put (dirstore.go:68-69) the mtime is stamped with Chtimes. Delete (savedgames.go:250-272) and DeleteAll (savedgames.go:276-297) remove the game files and update the index. TestGetCountsAsUseAndDelete (savedgames_test.go:112-150) and TestDeleteAll (savedgames_test.go:180-203) cover both backends."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "DefaultKeep is 365 days (savedgames.go:35). Sweep (savedgames.go:378-415) deletes only files whose listed modification time is before the cutoff, and keeps index files and untimed keys. TestSweepKeepsRecentAndUntimed (savedgames_test.go:152-178) keeps a 364-day-old game and deletes a 366-day-old one, and checks the resulting keys."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "gameKey (savedgames.go:163-168) returns a key only when game.ValidSavedID passes (internal/game/saved.go:51-55, regex ^sg-\\d{8}-[0-9a-f]{8}$). For/playerRe (savedgames.go:126,152-157) also restricts player keys. DirStore.path (dirstore.go:29-39) rejects empty, absolute, backslash, '..', '.' and tmp-prefixed parts. TestKeysRefuseMalformedIDs (savedgames_test.go:230-252) and TestDirStoreRefusesEscapingKeys (savedgames_test.go:254-270) cover these."
+            },
+            {
+              "criterion": 6,
+              "verdict": "not_met",
+              "evidence": "Privacy is covered: the spaces Put has no ACL unless Public (internal/spaces/client_test.go:54-60 TestPrivatePutHasNoACL). The savedgames_test.go private check (lines 106, 34, 41) runs on both backends. However, the sweep test does not run on both stores: TestSweepKeepsRecentAndUntimed (savedgames_test.go:152-178) calls sp.Client directly, uses sp.SetModified/OmitModified, and never calls forEachBackend. The folder store has no equivalent keep-recent sweep test, so the two stores do not pass the same tests. The DirStore always reports a modification time, so the untimed case cannot apply there; the recent/old keep-and-delete check could still run on both."
+            }
+          ],
+          "decision": "retry",
+          "tree_unchanged": true
+        },
+        {
+          "at": "2026-11-28T14:58:54Z",
+          "round": 1,
+          "attempt": 2,
+          "goal": {
+            "item": "dcf50995-f4ff-4d0f-a46c-b5f72b5eb981",
+            "title": "Saved games service",
+            "criteria": [
+              "Saving the same game twice leaves one entry that holds the later content.",
+              "The list shows each game's save time, decks, result and number of findings, newest first.",
+              "Reading a game counts as use. Deleting one or all removes them from the store and the list.",
+              "The sweep deletes games unused for more than 12 months and keeps the rest.",
+              "A malformed or path-like game id is never turned into a storage key.",
+              "The folder store and the shared store pass the same tests, and objects in the shared store are private."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/savedgames"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "savedgames.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "dirstore.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/savedgames/savedgames_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "../x"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "cmd/tcgreplay/noemail_test.go"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "internal/savedgames/savedgames.go:176-200 (Save) Puts the game at the same key, which replaces the earlier object, then drops any index entry with the same ID (slices.DeleteFunc at :196) before appending the new one. TestSaveListUpdate (savedgames_test.go:86-100) re-saves idA with Findings=3 and asserts the list holds exactly one entry with the later content."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "Entry (savedgames.go:53-61) carries Saved, Labels (per-seat deck names), Result and Findings. sorted() (:214-223) orders by Saved descending. entryOf (:170-172) fills them from the game. TestSaveListUpdate (:94-100) checks the exact list, and TestSweepKeepsRecent checks newest-first order."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "Get (savedgames.go:227-247) re-Puts the object, and DirStore.Put stamps the write time (dirstore.go:66-69), so a read restarts retention. Delete (:250-272) removes the key and rewrites the index. DeleteAll (:276-297) deletes every key under the player's prefix, including the index. TestGetCountsAsUseAndDelete and TestDeleteAll cover both on both backends."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "Sweep (savedgames.go:378-415) deletes only keys whose listed modification time is before now minus Keep, and Keep defaults to DefaultKeep = 365 days (:35, :94-99). Games with no listed time are kept (:391). The index is rebuilt after deletes. TestSweepKeepsRecent (364-day game kept, 366-day game deleted) and TestSweepKeepsRecentAndUntimed (savedgames_test.go:186-212) check this."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "gameKey (savedgames.go:163-168) returns \"\" unless game.ValidSavedID matches ^sg-\\d{8}-[0-9a-f]{8}$ (internal/game/saved.go:52), so only validated ids reach a key. For() (:152-157) validates the player key against ^[a-z0-9_]{1,64}$. DirStore.path (dirstore.go:29-39) refuses absolute, backslash, empty, '..' and tmp-prefixed parts. TestKeysRefuseMalformedIDs covers \"../x\" and similar ids, and TestDirStoreRefusesEscapingKeys covers keys."
+            },
+            {
+              "criterion": 6,
+              "verdict": "met",
+              "evidence": "forEachBackend (savedgames_test.go:29-50) runs every test against spacestest (spaces) and DirStore. Privacy is checked in TestSaveListUpdate (:106): the spaces backend uses !sp.Public(k), and the dir backend checks mode perm\u00260o077 == 0. Put sets no X-Amz-Acl (savedgames.go:188, :346), and spaces/client.go:107 only sets public-read when PutOptions.Public is true, so shared objects stay private. The dir-only and spaces-only tests (TestSweepKeepsRecentAndUntimed, which uses sp directly) are documented as backend-specific."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 2,
+      "state": "accepted"
+    },
+    {
+      "item": "8b9f4f79-eec5-48b4-ba26-fb567fad9e0d",
+      "title": "Saved-game tools",
+      "checks": [
+        {
+          "at": "2026-11-28T15:03:07Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "8b9f4f79-eec5-48b4-ba26-fb567fad9e0d",
+            "title": "Saved-game tools",
+            "criteria": [
+              "Recording the first finding on a game makes it appear in the saved list without being asked, and later findings are in the saved copy too.",
+              "Saving on request works for imported and played games, with or without findings.",
+              "The list opens with the number of saved games and how to delete them.",
+              "Opening a saved game replaces the current game, and the board link shows it.",
+              "Opening or deleting an unknown game says it does not exist.",
+              "Without the hook, none of these tools is offered."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/mcpserver/server.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/mcpserver/saved.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "s.tool"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/mcpserver/annotations.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "annotations_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/mcpserver/annotations_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/mcpserver/metadata_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/mcpserver/guides_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/mcpserver/saved_test.go"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "internal/mcpserver/server.go annotate handler (diff hunk ~L494-508): a finding calls s.save(ctx, g, nil) after g.Annotate, returning \"noted; game saved as \u003cid\u003e\". internal/game/saved.go:80-89 reuses g.savedID so later saves update the same file (id set once, game.go:95-99). internal/mcpserver/saved_test.go:133-169 TestFindingSavesTheGame checks a plain note saves nothing, the first finding saves under the game's id with 1 finding, and the second finding updates the same saved copy to 2 findings."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "internal/mcpserver/server.go save_game tool (saved.go:110-122) saves the current game for imported and played games via s.owner (saved.go:48-53); labels are optional (MyDeck/OppDeck omitempty). saved_test.go:171-212 TestSaveGameOnRequest covers an imported game with no findings (Findings 0, labels set) and a played game saved as p1."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "internal/mcpserver/saved.go:98-103 countText and :132 Summary = countText(n) + \". \" + deleteHint, where deleteHint (:105) says how to delete one (delete_saved_game with id) and all (all set to true). The list summary is the first field of the JSON result. saved_test.go:239-241 asserts the output opens with \"1 saved game. To delete one...\"."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "saved.go:141-162 open_saved_game calls s.m(ctx).Open(sg), which makes the saved game current (internal/game/manager.go:52-93, setCurrent at :91), and returns s.withBoard(...) so the board link is included. saved_test.go:264-296 TestOpenSavedGame checks the current game is replaced (new object, saved id, branch, head, mode) and that the result contains the board URL."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "saved.go:35 errNoSaved = \"no saved game has that id; saved_games lists them\". It is returned for an unknown id in open_saved_game (:147-148) and delete_saved_game (:181-182). The wording says no saved game has that id rather than the literal phrase \"does not exist\", but it states the same thing. saved_test.go:245-247, :291-293 check it for delete and open."
+            },
+            {
+              "criterion": 6,
+              "verdict": "met",
+              "evidence": "saved.go:109 registerSaved is called only from server.go:86-88 when s.SavedGames != nil. saved_test.go:298-322 TestNoSavedToolsWithoutHook asserts none of the four tools is listed without the hook and that exactly four are listed with it."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "09ef78c4-b6d1-4e26-a1af-5cf68a100e23",
+      "title": "Hosted saved games",
+      "checks": [
+        {
+          "at": "2026-11-28T15:08:08Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "09ef78c4-b6d1-4e26-a1af-5cf68a100e23",
+            "title": "Hosted saved games",
+            "criteria": [
+              "Two signed-in players cannot list, open, read the history of or delete each other's saved games by any game id.",
+              "Saved games are private objects keyed by player ID, never by email.",
+              "Each save, open and delete adds one usage record naming only the action, player ID and game ID.",
+              "The admin page shows no saved-game content.",
+              "A playmat started without a shared store offers no saved-game tools and says so in its start-up log."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/usergames/usergames.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/usergames/mcp.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/telemetry/recorder.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/observe/sink.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "cmd/tcgreplay/hosted.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/usergames/saved_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "cmd/tcgreplay/hosted_saved_test.go"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "Each signed-in account's saved games are reached only through a player-scoped store: usergames/saved.go:31-39 builds the Games handle from Recorder.ID(acct.PlayerKey()) taken from the request's token, and Games.gameKey (internal/savedgames/savedgames.go:163-168) puts every key under that player's own prefix. Another player's valid id therefore resolves to ErrNotFound: Get (savedgames.go:227-247) and Delete (savedgames.go:250-272) only see their own index and files, and an invalid id returns ErrNotFound before any store access. mcpserver/saved.go:146-186 maps ErrNotFound to 'no saved game has that id' for open and delete, and DeleteAll (savedgames.go:276-297) lists only the caller's prefix. cmd/tcgreplay/hosted_saved_test.go:92-117 exercises this across two accounts. No history tool exists yet (grep for history in internal/mcpserver and internal/usergames finds none), so the history part is untested and judged as the code stands."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "Keys are Prefix + player ID + '/' + game id + '.json' (savedgames.go:31, 159-167). The player ID is Recorder.ID(acct.PlayerKey()) (usergames/saved.go:31), an HMAC of the email via telemetry/ids.go:33-43, not the email itself. The recordedPlayer keeps the email only for telemetry hashing and never writes it to the store. The saved body (game.SavedGame, game/saved.go:35-49) holds no account email, and hosted_saved_test.go:70-88 asserts that keys and the body do not contain the email or the account ID."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "usergames/saved.go:49-83 records exactly one event per successful Save, Get (open) and Delete via telemetry.GameSaved, GameOpened and GameDeleted (telemetry/recorder.go:53-61). Each record carries only the event name, the hashed player field and the game field (telemetry/recorder.go:82-96, Game field at 1020 and 1028). The Email is hashed and never written. hosted_saved_test.go:119-148 asserts that the three records have only time, level, event, player and game, and that the game is the saved id. Note: the generic tool_call telemetry (usergames/telemetry.go:55) also runs for these tool calls, as it does for every tool. That record is pre-existing and is not one of the usage records."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "The /admin page is the cacheadmin page (cmd/tcgreplay/hosted.go:283-285). Its only wiring to reports is admin.Reports = r (hosted.go:632-633), which is the import-reports service. Nothing in internal/cacheadmin references savedgames, Saved or the saved-games service (grep of internal/cacheadmin). hosted.go adds no saved-game field to the admin. hosted_saved_test.go:150-158 checks the page for the id, the saved-games prefix, 'saved game' and a deck name."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "cmd/tcgreplay/hosted.go:352-362 logs 'saved games: off (no shared store)' when images or images.Spaces is nil, and sets saved to nil. In that case the Saved field is not set on usergames.Config (hosted.go:380-383), so r.cfg.Saved is nil. ms.SavedGames is only set when saved != nil (hosted.go:392-394), so mcpserver's registerSaved (mcpserver/server.go:86-88) is not called and none of save_game, saved_games, open_saved_game or delete_saved_game is registered. cmd/tcgreplay/hosted_saved_test.go:187-202 checks both the log line and the absence of the four tools."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "1ece0922-b29c-4307-8861-b4c2f3698283",
+      "title": "Desktop saved games",
+      "checks": [
+        {
+          "at": "2026-11-28T15:10:31Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "1ece0922-b29c-4307-8861-b4c2f3698283",
+            "title": "Desktop saved games",
+            "criteria": [
+              "On the desktop, saving, listing, opening and deleting work, and the files are in the app's data directory.",
+              "The desktop sends nothing to the hosted service or the shared store.",
+              "Old saved games are never deleted automatically on the desktop."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "cmd/tcgreplay/main.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "cmd/tcgreplay/desktop_telemetry_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "hosted_cache_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/mcpserver/annotations_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "cmd/tcgreplay/guides_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "cmd/tcgreplay/desktop_saved_test.go"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "The desktop wires saved games in cmd/tcgreplay/main.go:309-311 as savedgames.Service{Store: savedgames.DirStore{Root: c.dataDir}} with the SavedGames hook keyed to localPlayer \"local\", so files land under \u003cdataDir\u003e/saved-games/local/\u003cid\u003e.json. The tools save_game, saved_games, open_saved_game and delete_saved_game are registered via mcpserver registerSaved (server.go:86-88; saved.go:109). cmd/tcgreplay/desktop_saved_test.go:67-107 saves, checks the file exists in dataDir/saved-games/local, lists after a fresh server on the same dir, opens, deletes and checks the file is gone. DirStore.Put/Get/List/Delete (internal/savedgames/dirstore.go:42-140) implement those file operations. Verification go test passes."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "The desktop newServer (main.go:305-313) builds no spaces client, no Reports, no telemetry Recorder and no Spaces store; its only storage is DirStore under dataDir. The mcpserver saved path (saved.go:57 save) uses only the injected SavedGames hook, and the desktop's mcpserver.Server has no Recorder set. Telemetry for game_saved/game_opened/game_deleted is only attached in hosted.go (hosted.go:354-382, the tool-call recorder). desktop_saved_test.go:102-106 asserts those events are not logged on the desktop. Nothing in the diff links the desktop path to internal/spaces."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "Expiry lives only in savedgames.Service.Sweep (savedgames.go:378-415) and Run (savedgames.go:419). Those are started only by the hosted path (hosted.go:636-637, go sv.Run(ctx)); grep shows no Sweep or Run call in the desktop code (main.go, daemon.go). DirStore has no expiry logic. desktop_saved_test.go:84-90 sets a file's mtime to 18 months ago and the desktop still lists it on restart (the test's own comment says the desktop never expires saved games)."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "b6a72352-f34a-42ff-a918-b043351ccc9f",
+      "title": "Privacy page runbook and docs for saved games",
+      "checks": [
+        {
+          "at": "2026-11-28T15:15:05Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "b6a72352-f34a-42ff-a918-b043351ccc9f",
+            "title": "Privacy page runbook and docs for saved games",
+            "criteria": [
+              "The privacy page has a saved-games section with the 12-month retention, matched by the runbook's retention table, and its other sections no longer promise that nothing is stored.",
+              "The runbook lists the four new events and the game field, and warns that rotating the player-ID key orphans saved games.",
+              "The import guide and the import and rewind docs say games can be saved and reopened.",
+              "The What's new entry describes saving, listing, reopening and deleting games.",
+              "The site's browser tests pass."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "site/src/pages/privacy.astro"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "site/e2e/privacy.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "docs/observability.md"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/guides/import-game.md"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "site/src/content/docs/import.md"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "site/src/content/docs/rewind.md"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "site/src/data/whats-new.yaml"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "site/src/pages/privacy.astro:127-146 adds a 'Saved games' section (id saved-games) saying the game is kept privately on DigitalOcean Spaces and deleted after \u003cspan data-retention=\"saved\"\u003e12 months\u003c/span\u003e. docs/observability.md:194 in the Retention table gives 'Saved games ... 12 months after last use'. The old 'memory only / never written to disk' wording is gone: privacy.astro:116-123 now says the game is in memory and that saved games and failed-import reports are kept beyond that. The 'How long it is kept' (lines 252-253) and 'Removing your data' (lines 322-324) sections were updated to match. Grep found no remaining 'nothing is stored' promise on the page."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "docs/observability.md:115 adds the 'game' field (sg- ID, or 'all'). The event table at lines 123-126 lists four new events: game_saved, game_opened, game_deleted and history_read. The key-rotation bullet at lines 133-138 says rotating the key orphans every player's saved-games/\u003cplayer ID\u003e/ objects and says to move the prefix first. The Saved games runbook section (lines 146-176) repeats the orphaning warning at lines 172-173."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "internal/guides/import-game.md:409 says a saved game reopens in a later chat with its branches and notes (saved_games, open_saved_game), and :417 offers save_game. site/src/content/docs/import.md:1368-1382 has 'Save it to come back to it later', a save prompt, and 'open one to carry on exactly where you left off'. site/src/content/docs/rewind.md:1401 says 'a saved game reopens later with every line you tried'."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "site/src/data/whats-new.yaml:1418 (2026-11-28 entry) says games can be saved (by a review finding or on request), listed by asking the assistant in any later chat, reopened 'exactly as you left it', and deleted one or all. It also gives the 12-month hosted retention and links to /privacy#saved-games."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "The supplied verification results show 'site: npm run test:e2e : 284 passed, 0 failed' and 'npm run build : pass'. site/e2e/privacy.spec.js:1324-1336 adds a saved-games test, and :1345 adds 'saved' to the retention kinds checked against the runbook. I did not run the suite myself; this verdict rests on the supplied result."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "f253713b-2815-44df-b1ac-013f4ffc2318",
+      "title": "History and summary",
+      "checks": [
+        {
+          "at": "2026-11-28T15:18:22Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "f253713b-2815-44df-b1ac-013f4ffc2318",
+            "title": "History and summary",
+            "criteria": [
+              "Filtering the history by one category, verdict or matchup returns only matching findings, each naming its game and move.",
+              "A player with no findings gets an empty summary, and one with 500 findings gets a summary of at most 2,000 characters.",
+              "Deleted games no longer contribute to the history or the summary."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/savedgames/index.go"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "internal/savedgames/history.go:98-125 (History) applies Category, Verdict and Matchup filters, using EqualFold for category and verdict and a case-insensitive substring match for matchup. Each result is a FindingRef carrying Game (sg.ID) and Event (a.Event) from indexOf at history.go:57-73. internal/savedgames/history_test.go:48-84 exercises each filter and asserts every result has a non-empty game and non-zero event."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "Empty summary: history.go:145-146 returns \"\" when refs are empty, and history_test.go:100-109 asserts \"\" for a player with no games and for one with a game but no findings. Bounded summary: history.go:225 returns clip(lines, MaxSummary) with MaxSummary = 2000 (history.go:16); clip (history.go:230-251) drops whole lines or cuts a single over-long line. history_test.go:136-169 builds 500 findings across 25 games and asserts the summary is 1..2000 characters and not cut mid-line."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "Delete (internal/savedgames/savedgames.go:273-295) removes the entry from the index and deletes the game file, then writes the index. refs() (history.go:77-96) reads only the index, so deleted games drop out of History and Summary. Sweep also rebuilds from remaining files (savedgames.go:430). history_test.go:86-96 deletes a game and asserts History returns 2 results and the Summary no longer names it."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "3a4408f3-4f60-43a5-ba88-b080dba24c91",
+      "title": "History tool and guide summary",
+      "checks": [
+        {
+          "at": "2026-11-28T15:21:04Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "3a4408f3-4f60-43a5-ba88-b080dba24c91",
+            "title": "History tool and guide summary",
+            "criteria": [
+              "Reading the review, replay-drill or before-you-move guide as a player with findings returns the guide followed by their summary.",
+              "A player with no findings, a playmat without saved games, and the static prompts all get exactly the guide text.",
+              "The history tool returns filtered findings, and a history read adds one usage record without content on the hosted playmat."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/mcpserver/saved.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/mcpserver/guides.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/mcpserver/guides_test.go"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "internal/mcpserver/guides.go:30-43 returns g.Text + s.historyFor(...) from the guide tool, and historyFor (guides.go:92-109) appends historyHeading (\"\\n\\n## This player's history\\n\\n\") plus p.Summary for review-game, replay-drill and before-you-move (summaryGuides, guides.go:82). internal/mcpserver/history_test.go:30-63 (TestGuideEndsWithPlayersHistory) asserts exact equality of guide text + heading + testSummary for each summary guide when the player has findings."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "No player: internal/mcpserver/history_test.go:65-87 (TestGuideUnchangedWithoutHistory) covers a nil SavedGames hook, a player with no findings, a failing summary and a refused player, each expecting exactly g.Text. Real empty case: internal/savedgames/history.go:143-146 Summary returns \"\" when there are no refs, and historyFor returns \"\" on an empty summary (guides.go:105-107). Static prompts: guides.go:46-53 build the prompt from g.Text only and never call historyFor; history_test.go:52-60 checks this."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "Filtering: internal/mcpserver/saved.go:171-184 get_history passes Category, Verdict, Matchup and Limit to p.History and returns count and findings with game ids; history_test.go:89-113 (TestGetHistory) checks the returned fields and that the filter reaches the player. Usage record: internal/usergames/saved.go:69-77 records telemetry.HistoryRead (\"history_read\") with empty content after a successful History call; the summary path (Summary) is not wrapped, so guide reads add no record. cmd/tcgreplay/hosted_saved_test.go:213-245 (TestHostedHistoryRead) asserts exactly one history_read record for the hosted player whose only keys are time, level, event and player."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "4935eebc-0bfc-4a74-8d2d-baf2c95de508",
+      "title": "Guides and docs for coaching history",
+      "checks": [
+        {
+          "at": "2026-11-28T15:23:49Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "4935eebc-0bfc-4a74-8d2d-baf2c95de508",
+            "title": "Guides and docs for coaching history",
+            "criteria": [
+              "The replay drill guide uses the history and opens saved games, and no guide says findings last only for the session.",
+              "The review and before-you-move guides tell the assistant how to use the player's summary.",
+              "The replay-drill docs page and the What's new entry describe the history.",
+              "The guide tests and the site's browser tests pass."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/guides/replay-drill.md"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/guides/review-game.md"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/guides/before-you-move.md"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/guides/guides_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "site/src/content/docs/workflows/replay-drill.md"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "site/src/content/docs/workflows/review-game.md"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "site/src/data/whats-new.yaml"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "internal/guides/replay-drill.md:12 has 'From the player's history' using get_history and open_saved_game with the game's id; line 13 covers the open game. A grep of internal/guides for 'last only for the session' finds nothing; the only hit is the guard string in guides_test.go:71, which is a test assertion, not guide text."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "internal/guides/review-game.md:74 says 'When this guide ends with the player's history, read it before choosing' and explains how to use it (prefer a moment in a category they keep getting wrong, name the link, don't let history replace the game). internal/guides/before-you-move.md:40 says 'With the player's history, say how it lines up with the category their summary names most.' The summary is appended by code for review-game, replay-drill and before-you-move (diff: summaryGuides and historyFor, and the 'This player's history' heading)."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "site/src/content/docs/workflows/replay-drill.md:16 says puzzles come 'from every game you have saved', drawn from recorded findings and 'leaning on the mistakes you make most often', opening the saved game on the board. site/src/data/whats-new.yaml:27 (2026-11-28 entry) says coaching 'starts from a short summary of the mistakes you make most often' and that 'replay drills pick puzzles from all your saved games'."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "Not re-run by me (read-only). The supplied verification results show go test ./... -count=1 passing, including internal/guides, and site npm run test:e2e at 284 passed, 0 failed. The guide tests in guides_test.go (TestGuidesUseCurrentTools, TestGuidesKeepTheirRules, TestGuideReferencesExist) match the current guide text: the anchor phrases such as 'From the player's history' and 'When this guide ends with the player's history' are present in the guide files."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    }
+  ]
+}

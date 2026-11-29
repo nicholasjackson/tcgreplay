@@ -1,55 +1,45 @@
-# Working context: grafana-observability (20261123114225-5cf4d0df-grafana-observability)
+# Working context: saved-games-and-findings
 
 ## Problem and motivation
-- User (2026-11-23): "no logs or traces are being captured by insights". Then: "I would like logs and traces to work, this will help diagnose, we need this before launch".
-- Known cause (knowledge gotcha `gotchas/app-platform-logs-only-in-insights.md`): App Platform sends only metrics to DigitalOcean Insights. On 2026-11-19 Insights Logs showed 0 results over 7 days in AMS3, although Insights settings listed Logs and Traces as enabled. The app's Runtime Logs tab is live only and keeps no history across deploys (every push to main redeploys).
-- There is no tracing at all today: no OpenTelemetry in the code or in go.mod.
-- The earlier spec 20261112090330-4ac2ea19-observability (public-launch epic) built structured JSON usage and error records on stdout (internal/telemetry; player IDs keyed with TCGREPLAY_PLAYER_ID_KEY, never emails; event catalogue in docs/observability.md) and assumed Insights would hold them. This spec corrects that.
-- The sign-in-page plan (20261122190321-c6d9d90a-sign-in-page, approved today) has a success metric (Google sign-ins two weeks before vs after release) that depends on logs being kept. Its plan notes the dependency on log forwarding. It adds a `provider` field to sign_in records.
+- A deep-research gap report (.spektacular/work/coaching-research/reports/Pokémon TCG coaching gap analysis.md, 2026-11-28) found TCG Replay matches a coach's single session but "forgets everything": findings, branches and annotations are in memory only (internal/store/store.go:1-4), hosted games drop after 60 idle minutes, and the game record deliberately excludes "branches, notes and findings" (internal/game/record.go:29). replay-drill.md says "Findings last only for the session". So no recurring-mistake tracking, no spaced drills, no ranked leaks. Persisting findings was the report's #2 addition (and prerequisite for #5 spaced drills).
 
-## Decisions so far
-- Provider: **Grafana Cloud** (user: "ok we do grafana cloud").
-  - Logs, traces and metrics go via OpenTelemetry/OTLP straight from the Go server. No App Platform log_destinations.
-  - Config as encrypted env vars, like the other secrets.
-  - The free tier is believed to be about 50 GB logs and 50 GB traces with 14-day retention (unverified).
-  - EU region available.
-- Joins the public-launch epic (20261111093348-e1b5c2b4-public-launch), which this reopens (the user agreed).
-- Optional: Cloudflare edge traces (Cloudflare Observability, open beta) if tcgreplay.app is the maintainer's own Cloudflare zone (unknown). Cloudflare can pass W3C trace context to the origin. Cloudflare cannot ingest logs or traces from a non-Cloudflare server: its OTel support is export only.
+## What the user asked for (their words)
+- User proposed: "should we store findings in a file? We could put this into storage and then just load it into the guide prompt".
+- User: "ok, I like the idea of saving games and findings. When we save a game, let's make sure it saves the complete game and both hands in the same file."
+- User: "ok, create a spec and we can get to building it". Epic: none. Name: saved-games-and-findings.
 
-## Alternatives rejected (and why)
-- DigitalOcean Insights: holds no App Platform logs, and its traces are for Action Gateway only.
-- Better Stack: an App Platform forwarding destination, but the token is plain text in the app spec, forwarded lines are cut at 2,000 bytes, traces still need OTel, and its free tier is smaller.
-- Self-hosting on DigitalOcean (Grafana stack on a Droplet, or Managed OpenSearch): monthly cost and ops burden for a one-maintainer project, and logs are lost when it falls over.
-- A Cloudflare Worker log relay into Workers Logs: an extra service, no app traces.
+## Design agreed in discussion (my proposals the user accepted)
+- Store structured findings, not prose: typed fields on `annotate` (optional `finding`: category, verdict, decision good/poor, outcome good/bad, better line, principle; turn/seat from the event) instead of parsing "Finding (...)" free text. Same data can later drive a board findings panel.
+- One file per saved game holding: the full event tree (store.Log: header, every event incl. the setup event whose SetupPayload.Cards places every card of both decks = both hands, decks in order, prizes), every branch + branch pointers, annotations and typed findings, and the import Record (log, decklists, seed) when the game was imported.
+- Opponent cards the log never showed are the assumed deal; the file keeps them marked as assumed so the coach view and "they had" vs "they likely had" still hold.
+- Restore by replaying saved events directly (state.Apply), not re-importing: immune to importer changes (e.g. the turnRe fix) and works for new_game games, which have no record today.
+- Drills: load a saved game, jump to a finding's event, start the player at that exact position.
+- Storage: hosted = private objects in the existing Spaces bucket keyed by the pseudonymous player ID (Recorder.ID(acct.PlayerKey()), same pattern as import reports internal/importreports); desktop = local file(s) in the user's config folder. One small store interface for both.
+- Guide loading: append a short computed per-account digest (few hundred tokens max: top recurring categories with counts and matchups, last 3-5 principles, drills due) to the review/drill guide text returned by the guide tool (internal/mcpserver/guides.go:38). Not the raw findings (unbounded growth). MCP prompts (guides.go:46-52) have no account context, so they stay static text. A `get_history` tool for detail/drill selection.
+- Tool to list, load and delete saved games.
+- Privacy: new personal data (today everything vanishes). Privacy page section, retention, player can see and delete history (tool + line in get_account), hide names as import reports do (findings mention opponents).
+- Defaults proposed and not objected to: auto-save when a review records findings; keep 12 months; both hosted and desktop.
 
-## Points to settle in the spec (raised in discussion)
-- Retention vs the 28-day sign-in comparison: count sign-ins as a metric, not only as log lines.
-- What is traced (MCP tool calls, board requests, sign-in steps, card fetches) and the sample rate.
-- Keep emails, card text, tokens and secrets out of spans and log attributes (same "player ID, never email" rule).
-- Privacy page and docs/observability.md must name Grafana Cloud, what it receives and the retention (privacy convention). Same for the retention figures (gotcha says runbook and privacy page retention go together).
-- Hosted only; the desktop playmat has no telemetry export.
-- Needed before launch. It can run in parallel with the sign-in page work (different code).
+## Alternatives rejected
+- Prose findings file loaded into the prompt: rejected for structured data + computed digest (unbounded growth, brittle parsing).
+- Saving findings alone: rejected because drills need the position and sessions expire.
+- Saving only the Record and re-importing: rejected; importer changes could alter restores and new_game games have no record.
 
-## Interview answers (2026-11-23)
-- Platform metrics and alerts stay in DigitalOcean (split). Grafana holds app logs, traces and app metrics.
-- No Grafana alerts.
-- tcgreplay.app is the maintainer's own Cloudflare zone, so Cloudflare edge traces are in scope.
-- The Grafana Cloud stack already exists, in Germany (EU).
-- Defaults accepted: keep stdout logs too; trace everything at launch (no sampling); a Grafana outage never hurts players; free-tier retention is fine (longer counts as metrics).
-- Privacy page: the user is indifferent ("not sure I give much of a shit about the privacy page"), so keep only the minimal factual update the convention requires (it currently claims Insights keeps logs 7 days).
-- Epic dependency recorded: grafana-observability depends on 20261112090330-4ac2ea19-observability.
-- The earlier observability spec's constraint "everything in DigitalOcean, no second vendor" is reversed by the user's decision.
-- User asked (2026-11-23) to draft the whole spec without per-section confirmations and give a summary at the end.
-- Spec drafted and reviewed; reviewer fixes applied without asking (user delegated): edge tracing conditional on current Cloudflare plan (no paid plan), sampling allowed past free tier, distinct players added, 5% latency threshold, export-failure record after 5 min.
-- Split check: not offered (one capability; logs, traces and metrics share one export path and link to each other; edge traces depend on app traces).
+## Codebase facts learned
+- store.Log has Header{Schema, Game, Created, Source(play|import|scenario)}, events []state.Event (ID, Parent, Action, Turn, Actor, Seat, Type, Payload), actions, branches map, current, annotations []Annotation{Event, Author, Text, Time}, reads []Read (hidden-info audit).
+- Game.record *Record is nil for new_game games. Record v1 has a SHA-256 check over field values.
+- Guides served via guide tool and as MCP prompts.
+- Hosted per-account managers in internal/usergames; Spaces client internal/spaces (private unless PutOptions.Public); import reports already use a 14-day sweep pattern and admin page.
 
-## Plan-epic run (2026-11-23)
-- Orchestrating spek-plan-epic for epic 20261111093348-e1b5c2b4-public-launch. Only grafana-observability needs a plan (the other 6 are done).
-- grafana-observability planned (DONE). Summary section written; no cross-plan disagreements. epic order added deps on privacy-terms-disclaimer, visitor-analytics (and maybe more).
-- Repeat run (2026-11-23): status shows all 7 specs planned, nothing to start; summary already has a grafana-observability section. No review (no plan produced in this run).
+## Interview answers (2026-11-28)
+- Save: auto when a review records a finding + on request for any game (incl. new_game). Re-save updates the file.
+- Spaced drills: later spec.
+- Visibility: assistant tools only; no web page.
+- Admin: no access to content.
+- User (after overview draft): "ok, just finish I will review the whole things" — draft all remaining sections without per-section confirmation; user reviews the assembled spec at the end.
+- Spec approved by user ("This looks good") and written to the store.
 
-## Implement-epic run (2026-11-23)
-- Epic 20261111093348-e1b5c2b4-public-launch: 6 specs done; started child for grafana-observability in worktree .spektacular/worktrees/20261123114225-5cf4d0df-grafana-observability/tcgreplay (branch spek/20261123114225-5cf4d0df-grafana-observability, from HEAD of studio-design-alignment). Merge goes into the current branch.
-- Child QUESTION (human tasks 10 Grafana sending, 11 Cloudflare edge traces): user chose option 1, skip both and finish; maintainer does them after deploy via docs/observability.md.
-- Child asked to commit on spek branch at finished step: user approved commit and merge (message "Send records, traces and usage metrics to Grafana Cloud", Co-Authored-By, no Claude-Session trailer).
-- Commit bb23b1c on spek branch (message had to name the spec; added "Spec:" line). Merged into studio-design-alignment as 408c046; worktree removed. Status still shows grafana implement "ready" (9/11) because human tasks 10 and 11 are unticked by design; no further child started.
+## Plan workflow (started 2026-11-28)
+- get_account is ChatGPT's profile tool (output pinned to {id}); user chose: saved count + delete instructions go in the saved-games list result instead. Spec requirement and AC updated accordingly ("List shows the count and how to delete").
+- User chose to do the coaching-report guide edits (ask-first key moments, prize map both sides, walk back from swing turn, opening/setup review) NOW as a separate change without a spec; the saved-games plan builds on the new review flow.
+- Prior spec 20261017112555-30c99ab1-memory-store-record made the playmat memory-only; this spec reverses that for saved games by user decision.
