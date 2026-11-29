@@ -15,7 +15,7 @@
 # move note may), and never say TCG Replay is in ChatGPT's directory while
 # site/src/lib/listing.ts says it is not listed.
 
-- date: 2026-11-28
+- date: 2026-11-29
   title: Reviews that ask before they tell, and saved games
   refresh: true
   changes:
@@ -25,6 +25,15 @@
     - "The findings a review leaves on the timeline are now recorded the same way every time, with the verdict, the better line and the principle to remember, and the board shows each one as soon as it is added. Refresh your assistant's connection to TCG Replay to pick up the change."
     - "Your games can now be saved: a game is saved by itself as soon as a review records a finding, or whenever you ask. Ask your assistant for your saved games in any later chat to reopen one exactly as you left it, with every practised line and note, or to delete one or all of them. On the hosted playmat they are kept privately for you for 12 months after you last opened them ([privacy](/privacy#saved-games)); on your own computer they stay in the app's data folder. [Keeping the game](/docs/import#keeping-the-game) says more."
     - "Coaching now remembers: a review, a [replay drill](/docs/workflows/replay-drill) or a [before you move](/docs/workflows/before-you-move) session starts from a short summary of the mistakes you make most often and your recent principles, and replay drills pick puzzles from all your saved games."
+
+- date: 2026-11-25
+  title: Sending a failed import, and fairer prize and promotion rules
+  refresh: true
+  changes:
+    - "When a battle log will not import, your assistant can offer to send it to the developer so the import can be fixed. Nothing is sent unless you say yes; both players' names are replaced first, and it is deleted after 14 days ([privacy](/privacy#import-reports))."
+    - "Battle logs whose turn headers carry a turn number (\"Turn # 3 - <name>'s Turn\") now import."
+    - "A prize card you forgot to take can still be taken on the next turn, and the assistant tells you before it plays its turn. When the assistant's attack knocks out your Active Pokémon, its turn ends and you promote at the start of yours; promoting and taking a missed prize are never blocked while it plays."
+    - "When you practise a turn, the assistant checks each move is legal as you make it and undoes one that is not, and it can read the real game without moving your board off the line you are playing. Refresh your assistant's connection to TCG Replay to pick up the change."
 
 - date: 2026-11-24
   title: A TCG Replay sign-in page
