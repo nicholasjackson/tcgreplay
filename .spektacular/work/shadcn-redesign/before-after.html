@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TCG Replay in shadcn/ui: before and after</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* shadcn/ui default theme ("neutral"), from ui.shadcn.com/docs/theming. */
+  :root {
+    --radius: 0.625rem;
+    --background: oklch(1 0 0); --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0); --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0); --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.205 0 0); --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.97 0 0); --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0); --muted-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.97 0 0); --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.922 0 0); --input: oklch(0.922 0 0); --ring: oklch(0.708 0 0);
+    --sans: 'Geist', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+    /* The mat stays the board's own. */
+    --mat: #252A33; --zone: #2D333D; --slot: #1F242C; --slot-line: #3A414D;
+    --p1: #60A5FA; --p2: #FB923C; --hp: #4ADE80;
+  }
+  /* The same components with the Studio colours and fonts mapped onto shadcn's tokens. */
+  body.studio {
+    --radius: 0.5rem;
+    --primary: #13285C; --primary-foreground: #fff;
+    --secondary: #F1F3F6; --muted: #F1F3F6; --muted-foreground: #5B6370; --accent: #E8EEF8; --accent-foreground: #13285C;
+    --border: #E2E5EA; --input: #D5DAE1; --ring: #5CC8F2; --destructive: #B42318;
+    --sans: 'IBM Plex Sans', system-ui, sans-serif; --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  }
+  .dark {
+    --background: oklch(0.145 0 0); --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0); --popover: oklch(0.205 0 0); --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.922 0 0); --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0); --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0); --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0); --accent-foreground: oklch(0.985 0 0);
+    --border: oklch(1 0 0 / 10%); --input: oklch(1 0 0 / 15%); --ring: oklch(0.556 0 0);
+    color: var(--foreground);
+  }
+  body.studio .dark { --primary: #38BDF8; --primary-foreground: #04121F; }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #F4F4F5; color: oklch(0.145 0 0); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  .page { max-width: 1560px; margin: 0 auto; padding: 32px 28px 100px; }
+  h1 { font-size: 28px; letter-spacing: -0.02em; margin: 0 0 8px; }
+  .lede { color: #52525B; max-width: 980px; line-height: 1.55; margin: 0 0 12px; font-size: 15px; }
+  .themebar { display: flex; gap: 8px; align-items: center; margin: 18px 0 8px; font-size: 14px; }
+  h2 { font-size: 20px; letter-spacing: -0.01em; margin: 56px 0 4px; display: flex; align-items: center; gap: 10px; }
+  h2 .n { font-family: var(--mono); font-size: 13px; background: #18181B; color: #fff; border-radius: 6px; padding: 2px 8px; }
+  .why { color: #52525B; max-width: 1080px; line-height: 1.55; margin: 0 0 16px; font-size: 14px; }
+  .why b { color: #18181B; }
+  .cmp { display: grid; grid-template-columns: auto auto; gap: 40px; align-items: start; justify-content: start; }
+  .cmp.stack { grid-template-columns: 1fr; gap: 18px; }
+  .lbl { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: #71717A; margin-bottom: 8px; display: flex; gap: 8px; align-items: center; }
+  .lbl.after { color: #18181B; }
+  .lbl .uses { text-transform: none; letter-spacing: 0; font-weight: 400; color: #71717A; font-family: var(--mono); font-size: 11.5px; }
+  .shot { display: block; border-radius: 10px; box-shadow: 0 0 0 1px #E4E4E7, 0 8px 24px #0000000f; background: #fff; }
+  .stage { position: relative; border-radius: 10px; box-shadow: 0 0 0 1px #E4E4E7, 0 8px 24px #0000000f; background: var(--background); overflow: hidden; color: var(--foreground); font-family: var(--sans); }
+
+  /* ---- shadcn/ui component recipes (new-york, Tailwind v4 classes as CSS) ---- */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; border-radius: calc(var(--radius) - 2px); font-size: 14px; font-weight: 500; height: 36px; padding: 0 16px; border: 1px solid transparent; background: var(--primary); color: var(--primary-foreground); box-shadow: 0 1px 2px #0000000d; font-family: inherit; flex: none; }
+  .btn svg { width: 16px; height: 16px; flex: none; }
+  .btn.sm { height: 32px; padding: 0 12px; gap: 6px; font-size: 13.5px; }
+  .btn.lg { height: 40px; padding: 0 24px; }
+  .btn.touch { height: 44px; padding: 0 16px; }
+  .btn.icon { width: 36px; padding: 0; } .btn.icon.sm { width: 32px; } .btn.icon.touch { width: 44px; } .btn.icon.xs { width: 24px; height: 24px; border-radius: 6px; } .btn.icon.xs svg { width: 13px; height: 13px; }
+  .btn.outline { background: var(--background); color: var(--foreground); border-color: var(--border); }
+  .dark .btn.outline { background: oklch(1 0 0 / 4%); border-color: var(--input); }
+  .btn.secondary { background: var(--secondary); color: var(--secondary-foreground); box-shadow: none; }
+  .btn.ghost { background: transparent; color: var(--foreground); box-shadow: none; }
+  .btn.destructive { background: var(--destructive); color: #fff; }
+  .btn.destructive-outline { background: var(--background); color: var(--destructive); border-color: color-mix(in oklch, var(--destructive) 30%, transparent); }
+  .btn.link { background: none; box-shadow: none; color: var(--primary); padding: 0; height: auto; text-decoration: underline; text-underline-offset: 4px; }
+  .btn[disabled] { opacity: .5; }
+  .btn.full { width: 100%; }
+  .bgroup { display: inline-flex; }
+  .bgroup > .btn, .bgroup > .input { border-radius: 0; margin-left: -1px; }
+  .bgroup > :first-child { border-radius: calc(var(--radius) - 2px) 0 0 calc(var(--radius) - 2px); margin-left: 0; }
+  .bgroup > :last-child { border-radius: 0 calc(var(--radius) - 2px) calc(var(--radius) - 2px) 0; }
+  .input { height: 36px; border: 1px solid var(--input); border-radius: calc(var(--radius) - 2px); background: transparent; padding: 0 12px; font-size: 14px; display: inline-flex; align-items: center; box-shadow: 0 1px 2px #0000000d; font-family: var(--mono); }
+  .input.center { justify-content: center; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; border-radius: calc(var(--radius) - 4px); border: 1px solid transparent; padding: 2px 8px; font-size: 12px; font-weight: 500; white-space: nowrap; background: var(--primary); color: var(--primary-foreground); }
+  .badge.secondary { background: var(--secondary); color: var(--secondary-foreground); }
+  .badge.outline { background: transparent; color: var(--foreground); border-color: var(--border); }
+  .badge.mono { font-family: var(--mono); }
+  .switch { width: 32px; height: 18.4px; border-radius: 99px; background: var(--input); position: relative; flex: none; }
+  .switch.on { background: var(--primary); }
+  .switch::after { content: ''; position: absolute; top: 1.2px; left: 1.2px; width: 16px; height: 16px; border-radius: 50%; background: var(--background); box-shadow: 0 1px 2px #0002; }
+  .switch.on::after { left: 14.8px; }
+  .select { height: 36px; border: 1px solid var(--input); border-radius: calc(var(--radius) - 2px); padding: 0 10px 0 12px; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; box-shadow: 0 1px 2px #0000000d; background: transparent; white-space: nowrap; }
+  .select .chev { opacity: .5; width: 16px; height: 16px; }
+  .tabs { display: inline-flex; height: 36px; padding: 3px; border-radius: var(--radius); background: var(--muted); color: var(--muted-foreground); }
+  .tabs span { display: inline-flex; align-items: center; padding: 0 12px; border-radius: calc(var(--radius) - 2px); font-size: 14px; font-weight: 500; }
+  .tabs span.on { background: var(--background); color: var(--foreground); box-shadow: 0 1px 3px #0000001a; }
+  .tabs.touch { height: 44px; } .tabs.touch span { padding: 0 16px; }
+  .tgroup { display: flex; flex-wrap: wrap; gap: 8px; }
+  .toggle { height: 36px; min-width: 36px; padding: 0 10px; border-radius: calc(var(--radius) - 2px); border: 1px solid var(--input); background: transparent; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 500; box-shadow: 0 1px 2px #0000000d; }
+  .toggle.on { background: var(--accent); color: var(--accent-foreground); }
+  .toggle.sm { height: 32px; padding: 0 8px; font-size: 13px; } .toggle.touch { height: 44px; padding: 0 14px; }
+  .kbd { display: inline-flex; align-items: center; justify-content: center; height: 20px; min-width: 20px; padding: 0 4px; border-radius: 4px; background: var(--muted); color: var(--muted-foreground); font-size: 11px; font-weight: 500; font-family: var(--sans); }
+  .sep { height: 1px; background: var(--border); margin: 4px -4px; }
+  .vsep { width: 1px; align-self: stretch; background: var(--border); margin: 8px 0; }
+  .label { font-size: 14px; font-weight: 500; }
+  .mlabel { padding: 6px 8px; font-size: 12px; font-weight: 500; color: var(--muted-foreground); }
+  .muted { color: var(--muted-foreground); }
+  .mono { font-family: var(--mono); }
+
+  /* Menus: DropdownMenu, ContextMenu, Popover. */
+  .menu { background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px); padding: 4px; box-shadow: 0 4px 6px -1px #0000001a, 0 2px 4px -2px #0000001a; font-size: 14px; }
+  .mi { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 4px; min-height: 32px; }
+  .mi.hl { background: var(--accent); color: var(--accent-foreground); }
+  .mi.inset { padding-left: 32px; position: relative; }
+  .mi.inset .ind { position: absolute; left: 8px; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; }
+  .mi .end { margin-left: auto; display: flex; gap: 6px; align-items: center; color: var(--muted-foreground); }
+  .mi.destr { color: var(--destructive); }
+  .mi svg { width: 16px; height: 16px; flex: none; color: var(--muted-foreground); }
+  .mi.destr svg { color: var(--destructive); }
+  .dotr { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .pop { background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px); padding: 16px; box-shadow: 0 4px 6px -1px #0000001a, 0 2px 4px -2px #0000001a; font-size: 14px; }
+
+  /* Item (shadcn's list row) */
+  .item { display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px); padding: 10px 12px; }
+  .item.plain { border-color: transparent; }
+  .item .title { font-weight: 500; font-size: 14px; }
+  .item .desc { color: var(--muted-foreground); font-size: 13px; }
+  .item .actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+
+  /* Dialog, Sheet, Drawer */
+  .overlay { position: absolute; inset: 0; background: #00000080; }
+  .dialog { position: absolute; background: var(--background); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 10px 15px -3px #0000001a, 0 4px 6px -4px #0000001a; }
+  .dtitle { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+  .ddesc { font-size: 14px; color: var(--muted-foreground); }
+  .close { position: absolute; top: 16px; right: 16px; opacity: .7; width: 16px; height: 16px; }
+  .field { display: flex; flex-direction: column; gap: 8px; }
+
+  /* Slider */
+  .slider { position: relative; height: 16px; display: flex; align-items: center; }
+  .slider .track { height: 6px; width: 100%; border-radius: 99px; background: var(--muted); overflow: hidden; display: flex; }
+  .slider .thumb { position: absolute; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 1px solid var(--primary); box-shadow: 0 1px 2px #0002; transform: translateX(-50%); }
+
+  /* Tooltip and Toast */
+  .tip { position: absolute; background: var(--primary); color: var(--primary-foreground); font-size: 12px; padding: 6px 12px; border-radius: calc(var(--radius) - 2px); white-space: nowrap; z-index: 3; }
+  .tip::after { content: ''; position: absolute; left: 50%; bottom: -4px; width: 8px; height: 8px; background: var(--primary); transform: translateX(-50%) rotate(45deg); }
+  .toast { width: 356px; background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 10px 15px -3px #0000001a; padding: 14px 16px; display: flex; gap: 12px; align-items: center; font-size: 13px; }
+
+  /* Board pieces kept as they are: cards, energy dots, the mat. */
+  .card { width: var(--w); height: calc(var(--w) * 1.4); border-radius: calc(var(--w) * 0.07); border: max(2px, calc(var(--w) * 0.045)) solid #C9A24A; background: #F2EDE0; color: #222; font-size: max(7px, calc(var(--w) * 0.14)); padding: .35em .45em; flex: none; line-height: 1.2; font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+  .card b { display: block; } .card i { font-style: normal; color: #B42318; font-weight: 600; display: block; } .card small { color: #666; }
+  .card.st { border-color: #AEB4BE; background: #E9ECF0; }
+  .edot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+  .F { background: #C0612B; } .C { background: #BDB5A6; }
+  .etile { width: 28px; height: 36px; border-radius: 4px; background: #C0612B; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 13px; flex: none; }
+  .mat { background: var(--mat); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>TCG Replay in shadcn/ui: before and after</h1>
+  <p class="lede">Side-by-side examples of the board's interface rebuilt from <b>shadcn/ui</b> components, before any of it is built. Left is a screenshot of today's board; right is the same piece made from shadcn's components (named above each), in shadcn's default "neutral" theme, at the same size. The mat itself (cards, Benches, the Active panels) isn't something shadcn has components for, so it stays the board's own; only the interface around it changes.</p>
+  <p class="lede">The board is Svelte, so the build would use <b>shadcn-svelte</b>, the Svelte port, which has the same components and theme variables. Touch controls use a 44px size (shadcn's own sizes stop at 40px), because the board's rule is 44×44 on touch screens.</p>
+  <div class="themebar"><span class="label">After, in:</span><span class="tabs" id="themes"><span class="on" data-t="">shadcn default</span><span data-t="studio">Studio colours on shadcn</span></span></div>
+
+  <h2><span class="n">1</span>Header</h2>
+  <p class="why">The branch picker becomes a <b>Select</b>, Play and Review become <b>Tabs</b>, Reveal all becomes a <b>Switch</b>, the game's place becomes a <b>Breadcrumb</b>, Live becomes a <b>Badge</b>, and the round buttons become shadcn's ghost and outline icon <b>Buttons</b> with <b>Tooltips</b>.</p>
+  <div class="cmp stack">
+    <div><div class="lbl">Before</div><img class="shot" src="before/header.png" width="1440" height="56" alt=""></div>
+    <div><div class="lbl after">After <span class="uses">Breadcrumb · Select · Tabs · Switch · Badge · Button (ghost, outline) · Tooltip · Separator</span></div>
+      <div class="stage" style="width:1440px;height:56px;display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid var(--border)">
+        <span style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px"><span style="width:28px;height:28px;border-radius:7px;background:var(--primary);display:inline-block"></span>TCG Replay</span>
+        <span class="vsep"></span>
+        <span style="display:flex;align-items:center;gap:6px;font-size:14px" class="muted">Games <svg data-i="chev" width="14" height="14"></svg> <span style="color:var(--foreground)">board-test</span></span>
+        <span class="select mono"><svg data-i="branch" width="16" height="16" style="opacity:.6"></svg>main · #122<svg class="chev" data-i="chevd"></svg></span>
+        <span class="tabs"><span>Play</span><span class="on">Review</span></span>
+        <span style="display:flex;align-items:center;gap:8px"><span class="switch"></span><span class="label">Reveal all</span></span>
+        <span style="flex:1"></span>
+        <span class="badge outline"><span style="width:7px;height:7px;border-radius:50%;background:#22C55E"></span>Live</span>
+        <span style="position:relative"><span class="btn ghost icon"><svg data-i="panel"></svg></span></span>
+        <span class="btn ghost icon"><svg data-i="contrast"></svg></span>
+        <span class="btn outline icon"><svg data-i="menu"></svg></span>
+      </div>
+    </div>
+  </div>
+
+  <h2><span class="n">2</span>The ☰ menu</h2>
+  <p class="why">A <b>DropdownMenu</b>: checkbox items for the two settings, radio groups for the interface and the mat, an icon on each command, and the two timeline items folded into a submenu.</p>
+  <div class="cmp">
+    <div><div class="lbl">Before</div><img class="shot" src="before/menu.png" width="280" height="368" alt=""></div>
+    <div><div class="lbl after">After <span class="uses">DropdownMenu · Sub · CheckboxItem · RadioGroup · Label · Separator</span></div>
+      <div style="display:flex;gap:6px;align-items:flex-start;padding:4px">
+        <div class="menu" style="width:256px">
+          <div class="mi"><svg data-i="list"></svg>Deck list</div>
+          <div class="mi hl"><svg data-i="panel"></svg>Timeline<span class="end"><svg data-i="chev"></svg></span></div>
+          <div class="sep"></div>
+          <div class="mi inset"><span class="ind"><svg data-i="check"></svg></span>Prize reminders</div>
+          <div class="mi inset"><span class="ind"><svg data-i="check"></svg></span>Autoplay the assistant's moves</div>
+          <div class="sep"></div>
+          <div class="mlabel">Interface</div>
+          <div class="mi inset"><span class="ind"><span class="dotr"></span></span>Light</div>
+          <div class="mi inset">Dark</div>
+          <div class="sep"></div>
+          <div class="mlabel">Mat</div>
+          <div class="mi inset"><span class="ind"><span class="dotr"></span></span>Slate</div>
+          <div class="mi inset">Felt</div>
+          <div class="mi inset">Navy</div>
+          <div class="sep"></div>
+          <div class="mi"><svg data-i="info"></svg>About tcgreplay</div>
+        </div>
+        <div class="menu" style="width:224px;margin-top:38px">
+          <div class="mi"><svg data-i="eyeoff"></svg>Hide timeline</div>
+          <div class="mi"><svg data-i="bottom"></svg>Move below the board</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2><span class="n">3</span>A Pokémon's menu, with a mouse</h2>
+  <p class="why">Right-click opens a <b>ContextMenu</b>. Attacks are submenu triggers into the attack panel; the damage control is a <b>ButtonGroup</b> around an <b>Input</b>; conditions are a <b>ToggleGroup</b>; Knock Out is the destructive item; the attached card is an <b>Item</b>.</p>
+  <div class="cmp">
+    <div><div class="lbl">Before</div><img class="shot" src="before/popover.png" width="280" height="603" alt=""></div>
+    <div><div class="lbl after">After <span class="uses">ContextMenu · Label · Item · ButtonGroup · Input · ToggleGroup · Separator</span></div>
+      <div class="menu" style="width:288px;margin:4px">
+        <div style="padding:8px 8px 6px"><div style="font-weight:600">Makuhita</div><div class="muted mono" style="font-size:12px;margin-top:2px">Active · 80/80 HP · 1 Energy</div></div>
+        <div class="sep"></div>
+        <div class="mlabel">Attack</div>
+        <div class="mi hl"><span class="edot F"></span>Slap<span class="end"><span class="mono">20</span><svg data-i="chev"></svg></span></div>
+        <div class="mi"><span class="edot F"></span><span class="edot C" style="margin-left:-4px"></span>Body Slam<span class="end"><span class="mono">60</span><svg data-i="chev"></svg></span></div>
+        <div class="sep"></div>
+        <div class="mlabel">Move</div>
+        <div class="mi">Retreat<span class="end"><svg data-i="target"></svg></span></div>
+        <div class="mi">Switch, no cost<span class="end"><svg data-i="target"></svg></span></div>
+        <div class="sep"></div>
+        <div class="mlabel">Damage</div>
+        <div style="display:flex;gap:6px;padding:2px 8px 8px"><span class="bgroup"><span class="btn outline sm icon" disabled>−</span><span class="input center" style="height:32px;width:56px">0</span><span class="btn outline sm icon">+</span></span><span class="bgroup"><span class="btn outline sm">+30</span><span class="btn outline sm">+50</span></span></div>
+        <div class="mlabel">Conditions</div>
+        <div class="tgroup" style="padding:2px 8px 8px;gap:6px"><span class="toggle sm">Asleep</span><span class="toggle sm">Burned</span><span class="toggle sm">Confused</span><span class="toggle sm">Paralyzed</span><span class="toggle sm">Poisoned</span></div>
+        <div class="sep"></div>
+        <div class="mi"><svg data-i="undo"></svg>Return to hand</div>
+        <div class="mi"><svg data-i="down"></svg>Devolve</div>
+        <div class="mi destr"><svg data-i="x"></svg>Knock Out</div>
+        <div class="sep"></div>
+        <div class="mlabel">Attached</div>
+        <div class="mi"><span class="etile" style="width:20px;height:26px;font-size:11px">F</span>Fighting Energy<span class="end"><span style="font-size:12px">Energy</span><svg data-i="chev"></svg></span></div>
+      </div>
+    </div>
+  </div>
+
+  <h2><span class="n">4</span>The attack panel</h2>
+  <p class="why">A <b>Popover</b> with a back button, the damage <b>ButtonGroup</b>, Weakness and Resistance as a <b>ToggleGroup</b>, the target as an <b>Item</b> with its Change button, and one full-width primary <b>Button</b>.</p>
+  <div class="cmp">
+    <div><div class="lbl">Before</div><img class="shot" src="before/attack-popover.png" width="280" height="431" alt=""></div>
+    <div><div class="lbl after">After <span class="uses">Popover · Button (ghost, default) · ButtonGroup · ToggleGroup · Item · Field</span></div>
+      <div class="pop" style="width:288px;margin:4px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;align-items:center;gap:6px;margin:-6px -8px 0"><span class="btn ghost sm"><svg data-i="chevl"></svg>Actions</span></div>
+        <div style="display:flex;align-items:center;gap:8px"><span class="edot F"></span><span style="font-weight:600;font-size:16px">Slap</span><span class="badge secondary mono" style="margin-left:auto">20</span></div>
+        <div class="field"><span class="label">Damage</span>
+          <div style="display:flex;gap:6px"><span class="bgroup"><span class="btn outline sm icon">−</span><span class="input center" style="height:32px;width:64px">20</span><span class="btn outline sm icon">+</span></span></div>
+          <div class="tgroup" style="gap:6px"><span class="toggle sm">×2 Weakness</span><span class="toggle sm">−30 Resistance</span></div>
+        </div>
+        <div class="field"><span class="label">Target</span>
+          <div class="item" style="padding:8px 10px"><div class="card" style="--w:30px"></div><div><div class="title">Makuhita</div><div class="desc">Bob's Active · 80 HP left</div></div><div class="actions"><span class="btn outline sm">Change</span></div></div>
+        </div>
+        <span class="btn full">Attack Makuhita for 20</span>
+      </div>
+    </div>
+  </div>
+
+  <h2><span class="n">5</span>A Pokémon's menu, by touch on a tablet</h2>
+  <p class="why">A <b>Dialog</b> over the board: the card on the left with <b>Tabs</b> for Card and Text, the same groups on the right at the 44px touch size. Section headings become shadcn's sentence-case labels instead of spaced capitals.</p>
+  <div class="cmp">
+    <div><div class="lbl">Before</div><img class="shot" src="before/tablet-panel.png" width="512" height="384" alt=""></div>
+    <div><div class="lbl after">After <span class="uses">Dialog · Tabs · Button (default, outline) · ButtonGroup · ToggleGroup · Item</span> <span class="uses">(shown at half size)</span></div>
+      <div style="width:512px;height:384px;overflow:hidden;border-radius:10px;box-shadow:0 0 0 1px #E4E4E7"><div class="stage" id="tablet-after" style="width:1024px;height:768px;transform:scale(.5);transform-origin:0 0;box-shadow:none;border-radius:0"></div></div>
+    </div>
+  </div>
+
+  <h2><span class="n">6</span>A Pokémon's menu, on a phone</h2>
+  <p class="why">A bottom <b>Drawer</b> with its swipe handle, leaving the top of the board visible above it so you can see where you are. The header is the card, its name and stats, and a link-style <b>Button</b> for its text; the rest scrolls.</p>
+  <div class="cmp">
+    <div><div class="lbl">Before</div><img class="shot" src="before/phone-sheet.png" width="390" height="844" alt=""></div>
+    <div><div class="lbl after">After <span class="uses">Drawer · ScrollArea · Button · ButtonGroup · ToggleGroup · Item</span></div>
+      <div class="stage" id="phone-after" style="width:390px;height:844px"></div>
+    </div>
+  </div>
+
+  <h2><span class="n">7</span>Timeline</h2>
+  <p class="why">A right <b>Sidebar</b> (inset variant). Playback is a <b>ButtonGroup</b> of icon buttons and a speed <b>Select</b>; the scrubber is a <b>Slider</b> with the turns coloured behind it; the list is a <b>ScrollArea</b>; each turn heading has a <b>Badge</b> and ghost buttons; each line's ▶ and ↺ are extra-small ghost icon buttons.</p>
+  <div class="cmp">
+    <div><div class="lbl">Before</div><img class="shot" src="before/timeline.png" width="380" height="820" alt=""></div>
+    <div><div class="lbl after">After <span class="uses">Sidebar · ButtonGroup · Select · Slider · ScrollArea · Badge · Button (ghost, icon-xs)</span></div>
+      <div class="stage" id="timeline-after" style="width:380px;height:820px"></div>
+    </div>
+  </div>
+
+  <h2><span class="n">8</span>Pile view</h2>
+  <p class="why">A <b>Dialog</b> with a count <b>Badge</b> in its title. Each card is an <b>Item</b>; its actions are icon buttons in a <b>ButtonGroup</b> with <b>Tooltips</b>, which replace the key strip across the top (shown here hovering "To hand").</p>
+  <div class="cmp">
+    <div><div class="lbl">Before</div><img class="shot" src="before/pile-view.png" width="720" height="450" alt=""></div>
+    <div><div class="lbl after">After <span class="uses">Dialog · Badge · Item · ButtonGroup · Tooltip</span> <span class="uses">(shown at half size)</span></div>
+      <div style="width:720px;height:450px;overflow:hidden;border-radius:10px;box-shadow:0 0 0 1px #E4E4E7"><div class="stage" id="pile-after" style="width:1440px;height:900px;transform:scale(.5);transform-origin:0 0;box-shadow:none;border-radius:0"></div></div>
+    </div>
+  </div>
+
+  <h2><span class="n">9</span>Turn strip, and notices as toasts</h2>
+  <p class="why">On the dark mat the controls take shadcn's dark tokens: Flip coin and Draw are secondary <b>Buttons</b>, End turn is the primary one, and the turn is a <b>Badge</b>. Notices such as the prize reminder become <b>Toasts</b> in the corner with an action, instead of text on the mat.</p>
+  <div class="cmp stack">
+    <div><div class="lbl">Before</div><div class="shot" style="width:980px;height:64px;background:url(before/desktop.png) -34px -380px no-repeat;border-radius:10px"></div></div>
+    <div><div class="lbl after">After <span class="uses">Button (secondary, default) · Badge · Toast</span></div>
+      <div style="display:flex;gap:28px;align-items:center">
+        <div class="mat dark" style="width:980px;height:64px;border-radius:10px;display:flex;align-items:center;gap:14px;padding:0 12px">
+          <div class="card st" style="--w:32px"></div>
+          <div style="line-height:1.2"><div class="muted" style="font-size:12px">Stadium</div><div style="font-weight:600;font-size:14px">Arena</div></div>
+          <span style="flex:1"></span>
+          <span class="badge mono" style="background:#1E3A66;color:#BFDBFE">T1</span><span style="font-weight:600;font-size:14px">Your turn</span>
+          <span style="flex:1"></span>
+          <span class="btn secondary"><svg data-i="coin"></svg>Flip coin</span><span class="btn secondary">Draw</span><span class="btn">End turn</span>
+        </div>
+        <div class="toast"><svg data-i="info" width="16" height="16" style="flex:none"></svg><div style="flex:1"><div style="font-weight:600">Knocked Out</div><div class="muted">Take 1 prize card.</div></div><span class="btn sm">Take prize</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Icons: Lucide paths, the icon set shadcn uses.
+const P = {
+  chev: '<path d="m9 18 6-6-6-6"/>', chevl: '<path d="m15 18-6-6 6-6"/>', chevd: '<path d="m6 9 6 6 6-6"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', panel: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/>',
+  bottom: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 15h18"/>', eyeoff: '<path d="M2 2l20 20M10.6 5.1A10.9 10.9 0 0 1 12 5c7 0 10 7 10 7a13.2 13.2 0 0 1-1.7 2.7M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/>',
+  contrast: '<circle cx="12" cy="12" r="10"/><path d="M12 18a6 6 0 0 0 0-12v12z"/>', branch: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M6 9v6M18 9a9 9 0 0 1-9 9"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>', undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  down: '<path d="M12 5v14M19 12l-7 7-7-7"/>', play: '<polygon points="6 3 20 12 6 21 6 3"/>', back: '<polygon points="19 20 9 12 19 4 19 20"/><path d="M5 19V5"/>', fwd: '<polygon points="5 4 15 12 5 20 5 4"/><path d="M19 5v14"/>',
+  rewind: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>', coin: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/>',
+  hand: '<path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
+  bench: '<path d="M4 18v-6M20 18v-6M2 12h20M5 12V8h14v4"/>', clip: '<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
+  layers: '<path d="m12 2 10 5-10 5L2 7l10-5z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>', trash: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', spiral: '<path d="M12 12a2 2 0 1 0 2 2 4 4 0 1 0-4-4 6 6 0 1 0 6 6"/>',
+};
+const ic = (n, s = 16) => `<svg data-i="${n}" width="${s}" height="${s}"></svg>`;
+
+// 5: tablet dialog over the dimmed board.
+const sections = (touch) => {
+  const b = touch ? 'touch' : 'sm', t = touch ? 'touch' : 'sm';
+  return `
+  <div class="field"><span class="label">Attack</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+    <span class="btn ${b}" style="justify-content:flex-start"><span class="edot F"></span>Slap<span class="mono" style="margin-left:auto">20</span></span>
+    <span class="btn outline ${b}" style="justify-content:flex-start"><span class="edot F"></span><span class="edot C" style="margin-left:-4px"></span>Body Slam<span class="mono" style="margin-left:auto">60</span></span></div></div>
+  <div class="field"><span class="label">Move</span><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="btn outline ${b}">${ic('target')}Retreat</span><span class="btn outline ${b}">${ic('target')}Switch, no cost</span></div></div>
+  <div class="field"><span class="label">Damage</span><div style="display:flex;gap:8px"><span class="bgroup"><span class="btn outline ${b} icon" disabled>−</span><span class="input center" style="height:${touch ? 44 : 32}px;width:80px">0</span><span class="btn outline ${b} icon">+</span></span><span class="bgroup"><span class="btn outline ${b}">+30</span><span class="btn outline ${b}">+50</span></span></div></div>
+  <div class="field"><span class="label">Conditions</span><div class="tgroup"><span class="toggle ${t}">Asleep</span><span class="toggle ${t}">Burned</span><span class="toggle ${t}">Confused</span><span class="toggle ${t}">Paralyzed</span><span class="toggle ${t}">Poisoned</span></div></div>
+  <div class="field"><span class="label">Other</span><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="btn outline ${b}">${ic('undo')}Return to hand</span><span class="btn outline ${b}">${ic('down')}Devolve</span><span class="btn destructive-outline ${b}">${ic('x')}Knock Out</span></div></div>
+  <div class="field"><span class="label">Attached</span><div class="item"><span class="etile">F</span><div><div class="title">Fighting Energy</div><div class="desc">Basic Energy</div></div><div class="actions">${ic('chev')}</div></div></div>`;
+};
+document.getElementById('tablet-after').innerHTML = `
+  <img src="before/desktop.png" style="position:absolute;inset:0;width:1024px;height:768px;object-fit:cover;object-position:left top;filter:blur(1px)">
+  <div class="overlay"></div>
+  <div class="dialog" style="left:64px;top:56px;width:896px;height:656px;display:grid;grid-template-columns:300px 1fr;overflow:hidden">
+    <div style="background:var(--muted);padding:28px;display:flex;flex-direction:column;align-items:center;gap:16px;border-right:1px solid var(--border)">
+      <div class="card" style="--w:244px"><b style="font-size:26px">Makuhita</b><i style="font-size:24px">HP 80</i><small style="font-size:20px">Basic</small></div>
+      <span class="tabs touch"><span class="on">Card</span><span>Text</span></span>
+    </div>
+    <div style="padding:24px 28px;display:flex;flex-direction:column;gap:18px;position:relative;overflow:hidden">
+      <svg class="close" data-i="x"></svg>
+      <div><div class="dtitle">Makuhita</div><div class="ddesc mono" style="font-size:13px;margin-top:4px">Active · 80/80 HP · 1 Energy</div></div>
+      ${sections(true)}
+    </div>
+  </div>`;
+
+// 6: phone drawer.
+document.getElementById('phone-after').innerHTML = `
+  <img src="before/phone.png" style="position:absolute;inset:0;width:390px;height:844px">
+  <div class="overlay"></div>
+  <div style="position:absolute;left:0;right:0;bottom:0;top:96px;background:var(--background);border-top:1px solid var(--border);border-radius:14px 14px 0 0;display:flex;flex-direction:column">
+    <div style="margin:12px auto 0;width:100px;height:6px;border-radius:99px;background:var(--muted)"></div>
+    <div style="display:flex;gap:14px;padding:16px 16px 14px;border-bottom:1px solid var(--border)">
+      <div class="card" style="--w:96px"><b>Makuhita</b><i>HP 80</i><small>Basic</small></div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:6px"><div class="dtitle">Makuhita</div><div class="ddesc mono" style="font-size:12.5px">Active · 80/80 HP · 1 Energy</div><div><span class="edot F"></span></div><span class="btn link" style="justify-content:flex-start;font-size:14px;margin-top:auto">Card text ${ic('chev', 14)}</span></div>
+      <span class="btn ghost icon touch" style="margin:-6px -8px 0 0">${ic('x')}</span>
+    </div>
+    <div style="padding:16px;display:flex;flex-direction:column;gap:16px;overflow:hidden">${sections(true)}</div>
+  </div>`;
+
+// 7: timeline sidebar.
+const lines = [['#93', 'Move Fighting Energy:', 'p2 moved p2-35 (hidden) p2:hand → p2:deck'], ['#94', 'Move Lucario:', 'p2 moved p2-3 (hidden) p2:hand → p2:deck'], ['#95', 'Move Fighting Energy:', 'p2 moved p2-24 (hidden) p2:hand → p2:deck'], ['#96', 'Move Fighting Energy:', 'p2 moved p2-34 (hidden) p2:hand → p2:deck'], ['#97', 'Move Makuhita:', 'p2 moved p2-5 (hidden) p2:deck:36 → p2:hand'], ['#98', 'Move Riolu:', 'p2 moved p2-1 (hidden) p2:deck:53 → p2:hand'], ['#99', 'Move Riolu:', 'p2 drew p2-2 (hidden)'], ['#100', 'Move Iono:', 'p2 moved p2-7 (hidden) p2:deck:12 → p2:hand'], ['#101', 'Move Fighting Energy:', 'p2 moved p2-15 (hidden) p2:deck:36 → p2:hand'], ['#102', 'Move Fighting Energy:', 'p2 moved p2-16 (hidden) p2:deck:30 → p2:hand'], ['#103', 'Move Fighting Energy:', 'p2 moved p2-17 (hidden) p2:deck:31 → p2:hand']];
+const line = (l, cur) => `<div style="display:flex;gap:6px;align-items:flex-start;padding:5px 6px;border-radius:6px;${cur ? 'background:var(--accent)' : ''}"><span class="btn ghost icon xs">${ic('play')}</span><span class="btn ghost icon xs">${ic('rewind')}</span><span class="mono muted" style="font-size:12px;width:40px;padding-top:4px;flex:none">${l[0]}</span><span style="font-size:13px;line-height:1.4;padding-top:2px"><b style="font-weight:600">${l[1]}</b> ${l[2]}</span></div>`;
+document.getElementById('timeline-after').innerHTML = `
+  <div style="background:var(--muted);position:absolute;inset:0;padding:8px">
+  <div style="background:var(--background);border:1px solid var(--border);border-radius:var(--radius);height:100%;display:flex;flex-direction:column;box-shadow:0 1px 2px #0000000d">
+    <div style="padding:12px;display:flex;flex-direction:column;gap:12px;border-bottom:1px solid var(--border)">
+      <div style="display:flex;gap:6px;align-items:center"><span class="bgroup"><span class="btn outline icon">${ic('back')}</span><span class="btn icon">${ic('play')}</span><span class="btn outline icon" disabled>${ic('fwd')}</span></span><span class="mono" style="font-size:13px;white-space:nowrap">#122 <span class="muted">/ 122</span></span><span style="flex:1"></span><span class="select" style="height:32px;font-size:13px">1×<svg class="chev" data-i="chevd"></svg></span><span class="btn outline sm" style="padding:0 8px" disabled>Go live</span></div>
+      <div class="slider"><div class="track"><span style="flex:118;background:color-mix(in oklch, var(--p2) 45%, var(--muted))"></span><span style="flex:4;background:color-mix(in oklch, var(--p1) 55%, var(--muted))"></span></div><span class="thumb" style="left:100%;margin-left:-8px"></span></div>
+    </div>
+    <div style="padding:10px 8px;display:flex;flex-direction:column;gap:2px;overflow:hidden;flex:1">
+      <div style="display:flex;align-items:center;gap:8px;padding:2px 6px 6px"><span class="badge secondary">Setup</span><span style="flex:1"></span><span class="btn ghost sm">${ic('rewind')}Rewind</span><span class="btn ghost sm">${ic('play')}Play</span></div>
+      ${lines.map((l) => line(l)).join('')}
+      <div style="display:flex;align-items:center;gap:8px;padding:10px 6px 6px"><span class="badge mono">T1</span><span style="width:8px;height:8px;border-radius:50%;background:var(--p1)"></span><span style="font-weight:500;font-size:14px">Alice</span><span style="flex:1"></span><span class="btn ghost sm">${ic('rewind')}Rewind</span><span class="btn ghost sm">${ic('play')}Play</span></div>
+      ${line(['#120', 'Start game:', 'turn 1 start (p1)'])}${line(['#121', 'Start game:', 'p1 drew p1-50 Fighting Energy'])}${line(['#122', 'Move Fighting Energy:', 'p1 moved p1-50 Fighting Energy p1:hand → p1:deck'], true)}
+    </div>
+  </div></div>`;
+
+// 8: pile view dialog.
+document.getElementById('pile-after').innerHTML = `
+  <img src="before/desktop.png" style="position:absolute;inset:0;width:1440px;height:900px">
+  <div class="overlay"></div>
+  <div class="dialog" style="left:360px;top:120px;width:720px;padding:24px;display:flex;flex-direction:column;gap:16px">
+    <svg class="close" data-i="x"></svg>
+    <div><div class="dtitle" style="display:flex;align-items:center;gap:8px">Your discard pile <span class="badge secondary mono">1</span></div><div class="ddesc" style="margin-top:6px">Top of the pile first. Cards keep the order they were discarded in.</div></div>
+    <div class="item"><span class="etile" style="width:40px;height:56px;font-size:16px">F</span><div><div class="title">Fighting Energy</div><div class="desc">1 · Basic Energy</div></div>
+      <div class="actions" style="position:relative">
+        <span class="tip" style="left:-6px;top:-40px">To hand</span>
+        <span class="bgroup"><span class="btn outline icon" style="background:var(--accent)">${ic('hand')}</span><span class="btn outline icon" disabled>${ic('bench')}</span><span class="btn outline icon">${ic('clip')}</span></span>
+        <span class="bgroup"><span class="btn outline icon">${ic('layers')}</span><span class="btn outline icon" disabled>${ic('trash')}</span><span class="btn outline icon">${ic('spiral')}</span></span>
+      </div></div>
+  </div>`;
+
+// Draw icons.
+const draw = () => document.querySelectorAll('svg[data-i]').forEach((s) => { if (s.dataset.done) return; s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); if (!s.getAttribute('width')) { s.setAttribute('width', 16); s.setAttribute('height', 16); } s.innerHTML = P[s.dataset.i] || ''; s.dataset.done = 1; });
+draw();
+document.querySelectorAll('svg[data-i="play"] polygon, svg[data-i="back"] polygon, svg[data-i="fwd"] polygon').forEach((p) => p.setAttribute('fill', 'currentColor'));
+
+// Theme switch.
+document.querySelectorAll('#themes span').forEach((t) => t.addEventListener('click', () => {
+  document.querySelectorAll('#themes span').forEach((x) => x.classList.toggle('on', x === t));
+  document.body.className = t.dataset.t;
+}));
+if (location.hash === '#studio') { document.body.className = 'studio'; document.querySelectorAll('#themes span').forEach((x) => x.classList.toggle('on', x.dataset.t === 'studio')); }
+</script>
+</body>
+</html>

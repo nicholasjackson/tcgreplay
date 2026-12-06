@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Board layouts: iPhone Duo, iPads and iPhones</title>
+<style>
+  /* Studio tokens: light interface, slate mat (studio/design.md). */
+  :root {
+    --page: #F6F7F9; --panel: #FFFFFF; --line: #E2E5EA; --text: #14171C; --muted: #5B6370;
+    --mat: #252A33; --zone: #2D333D; --strip: #1E232B; --chip: #323945; --mat-text: #E6E9EE; --mat-muted: #A7AFBC;
+    --slot: #1F242C; --slot-line: #3A414D;
+    --p1: #60A5FA; --p2: #FB923C; --p1-chip: #1E3A66; --p2-chip: #5A2E14;
+    --end: #38BDF8; --hp: #4ADE80; --dmg-text: #FFB4B4; --dmg-bg: #5B1E22;
+    --navy: #13285C;
+    --sans: 'IBM Plex Sans', system-ui, sans-serif; --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); font-family: var(--sans); }
+  .page { max-width: 1500px; margin: 0 auto; padding: 32px 24px 80px; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  .lede { color: var(--muted); max-width: 900px; line-height: 1.5; margin: 0 0 28px; }
+  h2 { font-size: 19px; margin: 44px 0 4px; display: flex; gap: 10px; align-items: center; }
+  h2 span.tag { background: var(--navy); color: #fff; border-radius: 6px; padding: 2px 9px; font-family: var(--mono); font-size: 15px; }
+  .why { color: var(--muted); max-width: 980px; line-height: 1.5; margin: 0 0 14px; font-size: 14px; }
+  .row { display: flex; gap: 36px; flex-wrap: wrap; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; font-family: var(--mono); }
+  figcaption b { color: var(--text); font-family: var(--sans); }
+
+  /* A phone: the frame is the Safari viewport at its real CSS size. */
+  .phone { position: relative; background: var(--mat); color: var(--mat-text); border-radius: 18px; overflow: hidden;
+           box-shadow: 0 0 0 8px #111, 0 10px 30px #0004; font-size: 12px; }
+  .safe { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(45deg, #0000 0 6px, #ffffff10 6px 12px); border-right: 1px dashed #ffffff30; z-index: 5; pointer-events: none; }
+  .safe span { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-90deg); white-space: nowrap; font-size: 10px; color: #ffffff60; }
+
+  /* Cards: colour blocks, as the Studio mockups draw them. */
+  .card { width: var(--w); height: calc(var(--w) * 1.4); border-radius: calc(var(--w) * 0.07); flex: none; position: relative;
+          border: max(2px, calc(var(--w) * 0.045)) solid #C9A24A; background: #F2EDE0; color: #222;
+          font-size: max(7px, calc(var(--w) * 0.15)); line-height: 1.15; padding: 0.35em 0.4em; overflow: hidden; }
+  .card b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card i { font-style: normal; color: #B42318; font-weight: 600; font-family: var(--mono); font-size: 0.9em; }
+  .card small { display: block; color: #666; font-size: 0.85em; }
+  .card.t { border-color: #AEB4BE; background: #E9ECF0; }
+  .card.e { border-color: #AEB4BE; background: #E9ECF0; }
+  .card.back { background: repeating-linear-gradient(135deg, #1B2F5C 0 5px, #22386A 5px 10px); border-color: #0F1D3D; }
+  .slot { width: var(--w); height: calc(var(--w) * 1.4); border-radius: calc(var(--w) * 0.07); flex: none; background: var(--slot); box-shadow: inset 0 0 0 1px var(--slot-line); }
+  .under { font-family: var(--mono); font-size: max(10px, calc(var(--w) * 0.19)); text-align: center; height: 1.3em; line-height: 1.3em; display: flex; justify-content: center; gap: 3px; align-items: center; }
+  .under.hurt { color: var(--dmg-text); }
+  .dots { display: inline-flex; gap: 2px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .F { background: #C0612B; } .D { background: #5B4A8B; } .C { background: #DADDE3; } .P { background: #B24FB0; } .W { background: #3B8DD9; } .L { background: #E8C73A; } .R { background: #E0533B; } .G { background: #4CAF50; }
+  .benched { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+
+  /* Zones and rows. */
+  .zone { background: var(--zone); border-radius: 10px; }
+  .bench { display: flex; gap: var(--gap, 6px); justify-content: center; align-items: flex-start; padding: 5px 8px 3px; }
+  .chips { display: flex; gap: 5px; }
+  .chip { min-height: 44px; flex: 1; border-radius: 9px; background: var(--chip); display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 4px; white-space: nowrap; }
+  .chip .n { font-family: var(--mono); font-weight: 600; font-size: 15px; }
+  .chip .l { color: var(--mat-muted); font-size: 11px; }
+  .chip.pz.p2 { background: var(--p2-chip); } .chip.pz.p1 { background: var(--p1-chip); }
+  .chip.col { flex-direction: column; gap: 0; min-width: 44px; }
+  .btn { min-height: 44px; min-width: 44px; border-radius: 10px; background: var(--chip); display: flex; align-items: center; justify-content: center; font-size: 18px; flex: none; }
+  .btn.menu { background: #fff; color: #14171C; }
+  .btn.end { background: var(--end); color: #04121F; font-weight: 700; font-size: 14px; padding: 0 12px; }
+  .live { width: 9px; height: 9px; border-radius: 50%; background: #22C55E; flex: none; }
+  .turn { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .turn .t { font-family: var(--mono); background: #12324A; color: #8FD3F7; border-radius: 5px; padding: 1px 6px; font-size: 12px; }
+
+  /* An Active panel: the card and a compact readout, edged in the seat's colour. */
+  .active { display: flex; gap: 8px; align-items: center; border-radius: 10px; padding: 5px 7px; background: var(--zone); border: 2px solid var(--p1); min-width: 0; }
+  .active.p2 { border-color: var(--p2); }
+  .readout { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  .readout .nm { font-weight: 600; font-size: 1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .readout .hp { font-family: var(--mono); font-size: 1.25em; font-weight: 600; white-space: nowrap; }
+  .readout .hp span { color: var(--mat-muted); font-size: 0.75em; font-weight: 400; }
+  .bar { height: 5px; border-radius: 3px; background: #3A414D; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--hp); }
+  .tags { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+  .dmg { font-family: var(--mono); font-size: 0.8em; background: var(--dmg-bg); color: var(--dmg-text); border-radius: 4px; padding: 0 4px; }
+  .cond { font-size: 0.8em; background: #7E3FB0; color: #fff; border-radius: 9px; padding: 0 6px; }
+
+  /* The hand: a row that scrolls sideways, with the "+n" fade at the edge. */
+  .hand { display: flex; gap: 5px; overflow: hidden; position: relative; padding: 4px 8px; }
+  .hand .more { position: absolute; right: 0; top: 0; bottom: 0; width: 56px; background: linear-gradient(90deg, #0000, var(--mat) 70%); display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; font-family: var(--mono); font-size: 14px; font-weight: 600; }
+  .stadium-strip { display: flex; align-items: center; gap: 8px; background: var(--strip); border-radius: 10px; padding: 4px 6px; }
+  .label { font-size: 9px; text-transform: uppercase; letter-spacing: .06em; color: var(--mat-muted); }
+  .seatname { font-size: 11px; display: flex; align-items: center; gap: 5px; color: var(--mat-muted); white-space: nowrap; }
+  .seatname::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+
+  /* Notes beside each frame. */
+  .notes { max-width: 420px; font-size: 13.5px; line-height: 1.5; }
+  .notes h3 { font-size: 14px; margin: 0 0 6px; }
+  .notes ul { margin: 0 0 12px; padding-left: 18px; }
+  .notes li { margin-bottom: 4px; }
+  .notes code, .why code { font-family: var(--mono); font-size: 12px; background: #EEF1F5; padding: 0 4px; border-radius: 3px; }
+  .budget { font-family: var(--mono); font-size: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; white-space: pre; line-height: 1.45; }
+
+  /* Tablet frames: the Studio header over the mat. */
+  .tab { position: relative; background: var(--page); border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 8px #111, 0 10px 30px #0004; font-size: 13px; display: flex; flex-direction: column; }
+  .hdr { height: 56px; flex: none; background: #fff; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; padding: 0 12px; color: var(--text); white-space: nowrap; }
+  .mark { width: 30px; height: 30px; border-radius: 8px; background: var(--navy); flex: none; position: relative; }
+  .mark::after { content: ''; position: absolute; inset: 8px 9px; border: 2px solid #5CC8F2; border-radius: 3px; }
+  .pill { border: 1px solid #D5DAE1; border-radius: 9px; height: 44px; display: flex; align-items: center; padding: 0 12px; font-family: var(--mono); font-size: 13px; }
+  .seg { display: flex; border: 1px solid #D5DAE1; border-radius: 9px; overflow: hidden; height: 44px; }
+  .seg span { padding: 0 12px; display: flex; align-items: center; font-weight: 600; color: var(--muted); }
+  .seg span.on { background: var(--navy); color: #fff; }
+  .hbtn { width: 44px; height: 44px; border: 1px solid #D5DAE1; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 17px; flex: none; }
+  .mat { flex: 1; min-height: 0; margin: 4px; border-radius: 12px; background: var(--mat); color: var(--mat-text); position: relative; overflow: hidden; }
+  .pile { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; color: var(--mat-muted); }
+  .pile .box { width: var(--w); height: calc(var(--w) * 1.4); border-radius: calc(var(--w) * 0.07); box-shadow: inset 0 0 0 1px var(--slot-line); background: var(--slot); display: flex; align-items: center; justify-content: center; }
+  .pile b { color: var(--mat-text); font-family: var(--mono); }
+  .pips { display: inline-flex; gap: 4px; }
+  .pip { width: 10px; height: 16px; border-radius: 3px; background: var(--c); }
+  .pip.off { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c); opacity: .45; }
+  .prz { font-family: var(--mono); font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .caption { font-size: 12px; font-weight: 600; text-align: center; margin-bottom: 3px; }
+  .backs { display: flex; gap: 6px; }
+  .today img { display: block; border-radius: 16px; box-shadow: 0 0 0 8px #111, 0 10px 30px #0004; }
+  .pbar { display: flex; align-items: center; gap: 10px; background: var(--strip); border-radius: 10px; padding: 4px 8px; white-space: nowrap; }
+  .pbar .pchip { min-height: 44px; min-width: 44px; padding: 0 10px; border-radius: 9px; background: var(--chip); display: flex; align-items: center; gap: 6px; }
+  .pbar .pchip b { font-family: var(--mono); }
+  .pbar .pchip span { color: var(--mat-muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>The board on the iPhone Duo, iPads and iPhones</h1>
+  <p class="lede">Every frame is drawn at the real screen size in CSS points, with a busy mid-game position: four and five Pokémon on the Benches, damage, Energy, a Stadium, eight cards in hand. Card sizes in the captions are the width of a Bench card. Every control is at least 44×44. Where today's board is shown beside a frame, it's a screenshot of the current build at the same size, with the timeline hidden, over the test server's quieter position.</p>
+  <p class="lede"><b>The iPhone Duo is two screens.</b> Unfolded it's a small iPad: 669×951 points (it opens sideways, 951×669), against the iPad mini's 744×1133. Folded it's a short, wide phone: 466×678. Apple hasn't published point sizes; these come from developers measuring the Xcode simulator. Safari's toolbars are estimated at about 95 points unfolded and 190 folded, so the tightest frames are drawn with them.</p>
+
+  <h1 style="margin-top:40px">Tablets: the Duo unfolded, and iPads</h1>
+
+  <h2><span class="tag">T1</span>Sideways: the landscape mat on any tablet, not only at 1600px</h2>
+  <p class="why">Today's tablet mat stacks seven rows, so its cards are the height ÷ 11: 44–53px on the unfolded Duo, up to 67px on an iPad. The landscape mat (wide-board design) stacks four, with the hands hanging off the top and bottom edges, but today it switches on only when the board area is 1600px wide. Proposed: the board uses the landscape mat whenever it gives larger cards than today's mat. Card sizes below are from the landscape mat's own formula (<code>App.svelte:631</code>). The timeline opens as a sheet over the board, from its header button; it stays beside the board only when the board would still get the landscape mat with it there.</p>
+  <div class="row" id="t1"></div>
+
+  <h2><span class="tag">T2</span>Upright: a portrait tablet layout</h2>
+  <p class="why">Upright, today's mat is limited by its width: the player block and the piles share each row with the Bench, so the cards stay at 44–53px and half the board is empty space. The landscape mat would be no better (about 56px). Proposed: a portrait layout from the same Studio parts. Each player gets a one-line bar (name, prize pips, Hand, Deck, Discard, Lost, top of the discard); the two Active Pokémon share a row, yours first, as on the landscape mat; the hands hang off the board's top and bottom edges. Cards are set by five Bench cards across the width, or by the height when that's shorter. The header keeps to one row: Reveal all moves into ☰.</p>
+  <div class="row" id="t2"></div>
+
+  <h1 style="margin-top:60px">Phones: the Duo folded</h1>
+
+  <h2><span class="tag">D1</span>Duo folded, upright: 466 wide, as short as 490</h2>
+  <p class="why">Wider and much shorter than other iPhones. Layout A fits the whole screen with 70px cards. With Safari's toolbars there's room for only about 490 points, so the Stadium moves into the Actives row (between the two, as on the landscape mat) and the turn controls join your counter bar, which saves the strip's row.</p>
+  <div class="row" id="duo-outer-p"></div>
+
+  <h2><span class="tag">D2</span>Duo folded, sideways: layout B fits</h2>
+  <p class="why">At 410–466 points tall, the folded screen held sideways has room for B's four card rows with 62–70px cards, so it gets a board instead of the "turn upright" notice. Your hand stays on screen; no drawer is needed.</p>
+  <div class="row" id="duo-outer-l"></div>
+
+  <h1 style="margin-top:60px">Other iPhones</h1>
+  <p class="lede">The same layouts on ordinary iPhones, for comparison. Sideways, these are too short for B (cards under 44px), which is what C is for.</p>
+
+  <h2><span class="tag">A</span>Portrait: one row for both Active Pokémon</h2>
+  <p class="why">Today's portrait board spends two full-width rows on the Active panels, one on the Stadium strip, a 52px header and two counter bars, so on an iPhone SE in Safari the board runs 32px past the screen and the cards stop at their 40px floor. Here the two Actives share one row (as on the landscape mat: yours first, then the opponent's), the header folds into the opponent's counter bar, and the cards grow from the height left, up to what five Bench cards across allow.</p>
+  <div class="row" id="portrait"></div>
+
+  <h2><span class="tag">B</span>Landscape: the compact landscape mat</h2>
+  <p class="why">Held sideways, Safari leaves 323–430px of height, so the board can afford four card rows at most. The counters, ☰ and the turn controls move into rails at the left and right where the width is spare, the middle row holds both Actives and the Stadium, and your hand is the fourth row. The opponent's hand is a count. On an iPhone with a Dynamic Island, the island's side is shaded: the board keeps clear of it.</p>
+  <div class="row" id="landscape"></div>
+
+  <h2><span class="tag">C</span>Landscape, larger cards: the hand as a drawer</h2>
+  <p class="why">An alternative to B: three card rows only. Your hand is a tab along the bottom showing the count and the first few cards' tops; tapping or dragging it up opens it over your Bench, and playing or dragging a card closes it. Cards grow by about a quarter, at the cost of one tap before every play from the hand.</p>
+  <div class="row" id="drawer"></div>
+</div>
+
+<script>
+// A busy mid-game position, shared by every frame.
+const P = {
+  me: { name: 'Alice', prizes: 3, hand: 8, deck: 24, discard: 13, lost: 0,
+        active: { n: 'Mega Lucario ex', hp: 340, left: 280, e: 'FFF' },
+        bench: [ { n: 'Riolu', hp: 70, left: 70, e: '' }, { n: 'Lucario', hp: 130, left: 100, e: 'F' }, { n: 'Hariyama', hp: 150, left: 150, e: 'FF' }, { n: 'Makuhita', hp: 80, left: 80, e: '' }, { n: 'Fezandipiti ex', hp: 210, left: 210, e: '' } ] },
+  opp: { name: 'Opponent', prizes: 4, hand: 6, deck: 29, discard: 9, lost: 2,
+        active: { n: 'Dragapult ex', hp: 320, left: 190, e: 'RP', cond: 'Confused' },
+        bench: [ { n: 'Drakloak', hp: 90, left: 90, e: '' }, { n: 'Dreepy', hp: 70, left: 40, e: '' }, { n: 'Budew', hp: 30, left: 30, e: '' }, { n: 'Munkidori', hp: 110, left: 110, e: 'D' }, null ] },
+  hand: [ ['Lucario', 'Stage 1', ''], ['Ultra Ball', 'Item', 't'], ['Boss’s Orders', 'Supporter', 't'], ['Fighting Energy', 'Energy', 'e'], ['Riolu', 'Basic', ''], ['Iono', 'Supporter', 't'], ['Rare Candy', 'Item', 't'], ['Fighting Energy', 'Energy', 'e'] ],
+  stadium: 'Area Zero Underdepths',
+};
+const dots = (e) => `<span class="dots">${[...e].map((t) => `<span class="dot ${t}"></span>`).join('')}</span>`;
+const card = (w, c) => `<div class="card" style="--w:${w}px"><b>${c.n}</b><i>HP ${c.hp}</i></div>`;
+const benched = (w, c) => c ? `<div class="benched">${card(w, c)}<div class="under${c.left < c.hp ? ' hurt' : ''}" style="--w:${w}px">${c.left}${c.e ? dots(c.e) : ''}</div></div>` : `<div class="benched"><div class="slot" style="--w:${w}px"></div><div class="under" style="--w:${w}px"></div></div>`;
+const bench = (w, side, gap = 6) => `<div class="zone bench" style="--gap:${gap}px">${side.bench.map((c) => benched(w, c)).join('')}</div>`;
+const active = (w, side, seat) => { const a = side.active; return `<div class="active ${seat}" style="font-size:${Math.max(12, Math.round(w * 0.15))}px">${card(w, a)}<div class="readout"><div class="nm">${a.n}</div><div class="hp">${a.left}<span> / ${a.hp}</span></div><div class="bar"><div style="width:${a.left / a.hp * 100}%"></div></div><div class="tags">${a.left < a.hp ? `<span class="dmg">−${a.hp - a.left}</span>` : ''}${a.cond ? `<span class="cond">${a.cond}</span>` : ''}${dots(a.e)}</div></div></div>`; };
+const handRow = (w, n) => `<div class="hand">${P.hand.slice(0, n).map(([nm, k, cls]) => `<div class="card ${cls}" style="--w:${w}px"><b>${nm}</b><small>${k}</small></div>`).join('')}${n < P.hand.length ? `<div class="more">+${P.hand.length - n}</div>` : ''}</div>`;
+const chips = (side, seat, withHand = true) => `<div class="chips">${withHand ? `<div class="chip"><span class="n">${side.hand}</span><span class="l">Hand</span></div>` : ''}<div class="chip"><span class="n">${side.deck}</span><span class="l">Deck</span></div><div class="chip"><span class="n">${side.discard}</span><span class="l">Disc.</span></div><div class="chip"><span class="n">${side.lost}</span><span class="l">Lost</span></div><div class="chip pz ${seat}"><span class="n">${side.prizes}</span><span class="l">Prizes</span></div></div>`;
+const stadiumCard = (w) => `<div class="card t" style="--w:${w}px"><b>Area Zero</b><small>Stadium</small></div>`;
+const frame = (w, h, inner, cap, extra = '') => `<figure><div class="phone" style="width:${w}px;height:${h}px">${extra}${inner}</div><figcaption>${cap}</figcaption></figure>`;
+
+// ---- A: portrait ----
+// Rows: top bar 44 · opponent Bench · Actives · strip 50 · your Bench · your counters 44 · hand · gaps.
+function portrait(W, H, cw, aw, hw, handN, label, budget) {
+  const inner = `<div style="display:flex;flex-direction:column;justify-content:space-between;gap:5px;padding:5px 6px;height:100%">
+    <div style="display:flex;gap:5px;align-items:center"><span class="live"></span><div class="btn menu">☰</div><div style="flex:1">${chips(P.opp, 'p2')}</div></div>
+    ${bench(cw, P.opp)}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">${active(aw, P.me, 'p1')}${active(aw, P.opp, 'p2')}</div>
+    <div class="stadium-strip">${stadiumCard(Math.round(cw * 0.62))}<div style="flex:1;min-width:0"><div class="turn"><span class="t">T6</span>Your turn</div><div class="label" style="margin-top:2px">Area Zero Underdepths</div></div><div class="btn">◎</div><div class="btn end">End turn</div></div>
+    ${bench(cw, P.me)}
+    ${chips(P.me, 'p1')}
+    ${handRow(hw, handN)}
+  </div>`;
+  return `<div style="display:flex;gap:22px;align-items:flex-start">${frame(W, H, inner, `<b>${label}</b> · ${W}×${H} · cards ${cw}px · hand ${hw}px`)}${budget}</div>`;
+}
+document.getElementById('portrait').innerHTML = [
+  portrait(375, 548, 44, 46, 50, 6, 'iPhone SE, Safari toolbars', `<div class="notes"><h3>The tight case</h3><div class="budget">top bar + counters     44
+opponent Bench         88
+Actives                76
+strip                  50
+your Bench             88
+your counters          44
+hand                   80
+gaps and padding       40
+                      ───
+                      510 of 548</div><ul><li>Fits with room to spare at 44px cards, where today's board overflows at 40px.</li><li>The header's dot and ☰ sit in the opponent's counter bar; the game name, branch, Review and Reveal stay behind ☰, as they are now.</li><li>The Stadium thumbnail is smaller in the strip; tapping it opens it as now.</li></ul></div>`),
+  portrait(393, 659, 54, 56, 60, 6, 'iPhone 15 Pro, Safari toolbars', `<div class="notes"><h3>The common case</h3><ul><li>Cards size from the height left, a frame after any resize, like every other layout (gotcha board-card-size-follows-board-area).</li><li>Today's 56px cap goes: the limit is five Bench cards across the width.</li><li>The Active cards are a touch larger than the Bench, as on the landscape mat.</li></ul></div>`),
+  portrait(430, 932, 74, 84, 80, 5, 'iPhone 15 Pro Max, toolbars hidden', `<div class="notes"><h3>Big phones</h3><ul><li>The width binds at five Bench cards (about 74px). The height left over goes to larger Actives and a larger hand, then to the gaps.</li><li>Today this screen shows 56px cards with wide gaps between the rows.</li></ul></div>`),
+].join('');
+
+// ---- B: landscape, four rows ----
+function landscape(W, H, cw, aw, hw, handN, label, inset) {
+  const rail = (content, w) => `<div style="width:${w}px;flex:none;display:flex;flex-direction:column;gap:5px;justify-content:space-between">${content}</div>`;
+  const grid2 = (side, seat, hand) => `<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">${hand ? `<div class="chip col"><span class="n">${side.hand}</span><span class="l">Hand</span></div>` : ''}<div class="chip col"><span class="n">${side.deck}</span><span class="l">Deck</span></div><div class="chip col"><span class="n">${side.discard}</span><span class="l">Discard</span></div><div class="chip col"><span class="n">${side.lost}</span><span class="l">Lost</span></div><div class="chip col pz ${seat}" ${hand ? '' : 'style="grid-column:span 2"'}><span class="n">${side.prizes}</span><span class="l">Prizes</span></div></div>`;
+  const left = rail(`<div><div class="seatname" style="--c:var(--p2);margin-bottom:3px">${P.opp.name}</div>${grid2(P.opp, 'p2', true)}</div><div>${grid2(P.me, 'p1', false)}<div class="seatname" style="--c:var(--p1);margin-top:3px">${P.me.name}</div></div>`, 100);
+  const right = rail(`<div style="display:flex;justify-content:flex-end"><div class="btn menu">☰</div></div><div style="display:flex;flex-direction:column;gap:5px;align-items:stretch"><div class="turn" style="justify-content:center"><span class="t">T6</span>Your turn</div><div class="btn">◎ Coin</div><div class="btn end">End turn</div></div>`, 92);
+  const middle = `<div style="display:flex;gap:6px;align-items:center;justify-content:center">${stadiumCard(Math.round(cw * 0.9))}${active(aw, P.me, 'p1').replace('class="active p1"', 'class="active p1" style="flex:0 1 auto"')}${active(aw, P.opp, 'p2').replace('class="active p2"', 'class="active p2" style="flex:0 1 auto"')}</div>`;
+  const center = `<div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:3px">${bench(cw, P.opp, 5)}${middle}${bench(cw, P.me, 5)}${handRow(hw, handN)}</div>`;
+  const inner = `<div style="position:absolute;inset:0 0 0 ${inset}px;display:flex;gap:6px;padding:4px 6px">${left}${center}${right}</div>`;
+  const safe = inset ? `<div class="safe" style="left:0;width:${inset}px"><span>Dynamic Island</span></div>` : '';
+  return frame(W, H, inner, `<b>${label}</b> · ${W}×${H} · cards ${cw}px · hand ${hw}px`, safe);
+}
+document.getElementById('landscape').innerHTML = [
+  landscape(667, 323, 40, 42, 44, 8, 'iPhone SE, Safari toolbars', 0),
+  landscape(852, 340, 42, 46, 46, 8, 'iPhone 15 Pro, Safari toolbars', 50),
+  `<div class="notes"><h3>What B trades</h3><div class="budget">opponent Bench   1.4w + 16
+middle row       1.4w + 14
+your Bench       1.4w + 16
+hand             1.4w + 8
+gaps, padding    ~20</div><ul><li>Four card rows in 323–340px gives Bench cards of about 40–42px, under the 44px touch target. Bench cards would need the whole slot (card and the HP line under it) as the target, which is about 44×74.</li><li>The rails take the spare width: the opponent's counters at the top left, yours at the bottom left, ☰ and the turn controls at the right.</li><li>Your hand shows all eight cards with no scrolling at 46px.</li></ul></div>`,
+].join('');
+
+// ---- C: landscape, hand as a drawer ----
+function drawer(W, H, cw, aw, label, inset, open) {
+  const rail = (content, w) => `<div style="width:${w}px;flex:none;display:flex;flex-direction:column;gap:5px;justify-content:space-between">${content}</div>`;
+  const grid2 = (side, seat, hand) => `<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">${hand ? `<div class="chip col"><span class="n">${side.hand}</span><span class="l">Hand</span></div>` : ''}<div class="chip col"><span class="n">${side.deck}</span><span class="l">Deck</span></div><div class="chip col"><span class="n">${side.discard}</span><span class="l">Discard</span></div><div class="chip col"><span class="n">${side.lost}</span><span class="l">Lost</span></div><div class="chip col pz ${seat}" ${hand ? '' : 'style="grid-column:span 2"'}><span class="n">${side.prizes}</span><span class="l">Prizes</span></div></div>`;
+  const left = rail(`<div><div class="seatname" style="--c:var(--p2);margin-bottom:3px">${P.opp.name}</div>${grid2(P.opp, 'p2', true)}</div><div>${grid2(P.me, 'p1', false)}<div class="seatname" style="--c:var(--p1);margin-top:3px">${P.me.name}</div></div>`, 100);
+  const right = rail(`<div style="display:flex;justify-content:flex-end"><div class="btn menu">☰</div></div><div style="display:flex;flex-direction:column;gap:5px"><div class="turn" style="justify-content:center"><span class="t">T6</span>Your turn</div><div class="btn">◎ Coin</div><div class="btn end">End turn</div></div>`, 92);
+  const middle = `<div style="display:flex;gap:8px;align-items:center;justify-content:center">${stadiumCard(Math.round(cw * 0.85))}${active(aw, P.me, 'p1').replace('class="active p1"', 'class="active p1" style="flex:0 1 auto"')}${active(aw, P.opp, 'p2').replace('class="active p2"', 'class="active p2" style="flex:0 1 auto"')}</div>`;
+  const center = `<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">${bench(cw, P.opp, 6)}${middle}${bench(cw, P.me, 6)}</div>`;
+  const tab = `<div style="height:30px;flex:none;display:flex;align-items:flex-start;justify-content:center;gap:6px;overflow:hidden;position:relative">
+      <div style="position:absolute;top:2px;left:50%;transform:translateX(-50%);width:36px;height:4px;border-radius:2px;background:#ffffff50"></div>
+      <div style="display:flex;gap:4px;margin-top:9px">${P.hand.map(([nm, k, cls]) => `<div class="card ${cls}" style="--w:40px"><b>${nm}</b></div>`).join('')}</div>
+      <div style="position:absolute;right:10px;top:8px;font-family:var(--mono);font-weight:600">8 in hand ▴</div></div>`;
+  const sheet = open ? `<div style="position:absolute;left:${inset}px;right:0;bottom:0;height:${Math.round(H * 0.5)}px;background:#1A1E25ee;border-top:1px solid #ffffff20;border-radius:14px 14px 0 0;padding:10px 12px 6px;z-index:4">
+      <div style="position:absolute;top:4px;left:50%;transform:translateX(-50%);width:36px;height:4px;border-radius:2px;background:#ffffff50"></div>
+      <div style="display:flex;justify-content:space-between;margin:2px 0 6px"><span class="label">Your hand · 8</span><span class="label">Drag a card up to play it · tap to open its actions</span></div>
+      <div style="display:flex;gap:7px">${P.hand.map(([nm, k, cls]) => `<div class="card ${cls}" style="--w:${Math.round(cw * 1.05)}px"><b>${nm}</b><small>${k}</small></div>`).join('')}</div></div>` : '';
+  const inner = `<div style="position:absolute;inset:0 0 0 ${inset}px;display:flex;flex-direction:column;padding:4px 6px 0;gap:3px">
+      <div style="flex:1;display:flex;gap:6px;min-height:0">${left}${center}${right}</div>${tab}</div>${sheet}`;
+  const safe = inset ? `<div class="safe" style="left:0;width:${inset}px"><span>Dynamic Island</span></div>` : '';
+  return frame(W, H, inner, `<b>${label}</b> · ${W}×${H} · cards ${cw}px`, safe);
+}
+document.getElementById('drawer').innerHTML = [
+  drawer(667, 323, 52, 56, 'iPhone SE, drawer closed', 0, false),
+  drawer(852, 340, 56, 60, 'iPhone 15 Pro, drawer open', 50, true),
+  `<div class="notes"><h3>What C trades</h3><ul><li>Three card rows: Bench cards of 52–56px, clear of the 44px floor, about the size portrait gives.</li><li>Playing from the hand takes one more tap (open the drawer). Dragging from the closed tab could open it and pick the card in one gesture.</li><li>The drawer covers your Bench while open, so dragging a card to the Bench closes it as the drag starts, leaving the drop zones visible.</li></ul></div>`,
+].join('');
+
+// ---- Duo ----
+// compact portrait: the Stadium sits between the Actives; the turn controls join your counter bar.
+function portraitCompact(W, H, cw, aw, hw, handN, label, note) {
+  const myBar = `<div style="display:flex;gap:5px;align-items:center"><div style="flex:1">${chips(P.me, 'p1')}</div><div class="btn" style="font-size:15px">◎</div><div class="btn end">End turn</div></div>`;
+  const inner = `<div style="display:flex;flex-direction:column;justify-content:space-between;gap:4px;padding:5px 6px;height:100%">
+    <div style="display:flex;gap:5px;align-items:center"><span class="live"></span><div class="btn menu">☰</div><div style="flex:1">${chips(P.opp, 'p2')}</div><div class="turn" style="font-size:11px"><span class="t">T6</span></div></div>
+    ${bench(cw, P.opp)}
+    <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:5px;align-items:center">${active(aw, P.me, 'p1')}${stadiumCard(Math.round(cw * 0.8))}${active(aw, P.opp, 'p2')}</div>
+    ${bench(cw, P.me)}
+    ${myBar}
+    ${handRow(hw, handN)}
+  </div>`;
+  return `<div style="display:flex;gap:22px;align-items:flex-start">${frame(W, H, inner, `<b>${label}</b> · ${W}×${H} · cards ${cw}px · hand ${hw}px`)}${note || ''}</div>`;
+}
+document.getElementById('duo-outer-p').innerHTML = [
+  portrait(466, 678, 70, 72, 74, 6, 'Duo folded, whole screen', ''),
+  portraitCompact(466, 490, 48, 50, 52, 7, 'Duo folded, Safari toolbars (est.)', `<div class="notes"><h3>Saving the strip's row</h3><ul><li>The Stadium sits between the two Actives, at a little under a Bench card's size.</li><li>The turn tag moves to the top bar; Coin and End turn sit at the right of your counter bar, under your Bench.</li><li>This compact form applies whenever layout A wouldn't fit at 44px cards, so it also covers an iPhone SE in Safari.</li></ul></div>`),
+].join('');
+document.getElementById('duo-outer-l').innerHTML = [
+  landscape(678, 466, 70, 72, 58, 6, 'Duo folded, whole screen', 0),
+  landscape(678, 410, 62, 64, 46, 7, 'Duo folded, Safari toolbars (est.)', 0),
+].join('');
+
+
+
+// ---- Tablets ----
+const pips = (n, c) => `<span class="pips" style="--c:${c}">${[0,1,2,3,4,5].map((i) => `<span class="pip${i < n ? '' : ' off'}"></span>`).join('')}</span>`;
+const pile = (w, label, n, kind) => `<div class="pile" style="--w:${w}px"><div class="box">${kind === 'deck' ? `<div class="card back" style="--w:${Math.round(w * 0.84)}px"></div>` : kind === 'disc' ? `<div class="card e" style="--w:${Math.round(w * 0.84)}px"><b>Energy</b></div>` : ''}</div><span>${label} <b>${n}</b></span></div>`;
+const header = (W) => `<div class="hdr"><div class="mark"></div>${W >= 900 ? '<b style="font-size:16px">TCG Replay</b>' : ''}<span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto">Ladder · Dragapult</span><div class="pill">main · #418 ▾</div><div class="seg"><span>Play</span><span class="on">Review</span></div>${W >= 1100 ? '<span style="display:flex;align-items:center;gap:6px"><span class="hbtn" style="width:20px;height:20px;border-radius:4px"></span>Reveal all</span>' : ''}<span style="flex:1"></span><span class="live"></span><div class="hbtn">◫</div><div class="hbtn">☰</div></div>`;
+const tabFrame = (W, H, inner, cap) => `<figure><div class="tab" style="width:${W}px;height:${H}px">${header(W)}<div class="mat">${inner}</div></div><figcaption>${cap}</figcaption></figure>`;
+const today = (file, W, H, cap) => `<figure class="today"><img src="today/${file}.png" width="${W}" height="${H}" alt=""><figcaption><b>Today</b> · ${cap}</figcaption></figure>`;
+const backsRow = (w, n) => `<div class="backs">${Array.from({ length: n }, () => `<div class="card back" style="--w:${w}px"></div>`).join('')}</div>`;
+const handCards = (w) => `<div class="backs">${P.hand.map(([nm, k, cls]) => `<div class="card ${cls}" style="--w:${w}px"><b>${nm}</b><small>${k}</small></div>`).join('')}</div>`;
+const benchZone = (w, side) => `<div class="zone bench" style="--gap:${Math.round(w * 0.12)}px;padding:${Math.round(w * 0.08)}px ${Math.round(w * 0.12)}px ${Math.round(w * 0.04)}px">${side.bench.map((c) => benched(w, c)).join('')}</div>`;
+const activePanel = (w, side, seat, who) => `<div><div class="caption" style="color:var(--${seat})">${who}'s Active</div>${active(w, side, seat)}</div>`;
+const turnBox = (w) => `<div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start"><div class="turn" style="font-size:${Math.max(13, Math.round(w * 0.17))}px"><span class="t">Turn 6</span>· Your turn</div><div style="display:flex;gap:6px"><div class="btn">◎</div><div class="btn" style="padding:0 12px;font-size:14px">Draw</div><div class="btn end">End turn</div></div></div>`;
+
+// The landscape mat: opponent's hand off the top edge, two player rows mirrored, the middle row, your hand off the bottom edge.
+function landscapeMat(W, H, cw, cap, sheet) {
+  const pw = Math.round(cw * 0.72), aw = Math.round(cw * 1.1);
+  const row = (l, m, r) => `<div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:${Math.round(cw * 0.3)}px;padding:0 12px">${l}${m}${r}</div>`;
+  const oppPiles = `<div style="display:flex;gap:8px;justify-self:start">${pile(pw, 'Lost', P.opp.lost)}${pile(pw, 'Discard', P.opp.discard, 'disc')}${pile(pw, 'Deck', P.opp.deck, 'deck')}</div>`;
+  const myPiles = `<div style="display:flex;gap:8px;justify-self:end">${pile(pw, 'Deck', P.me.deck, 'deck')}${pile(pw, 'Discard', P.me.discard, 'disc')}${pile(pw, 'Lost', P.me.lost)}</div>`;
+  const inner = `<div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding-top:${Math.round(cw * 0.62)}px;padding-bottom:${Math.round(cw * 0.95)}px">
+      <div style="position:absolute;top:0;left:0;right:0;display:flex;justify-content:center;align-items:flex-end;transform:translateY(-${Math.round(cw * 1.4 * 0.62)}px);gap:12px">${backsRow(Math.round(cw * 0.9), P.opp.hand)}<span style="font-family:var(--mono);color:var(--mat-muted);align-self:flex-end;margin-bottom:6px">${P.opp.hand} in hand</span></div>
+      <div style="position:absolute;top:8px;left:12px;font-size:12px;color:var(--mat-muted)">Opponent · p2</div>
+      ${row(oppPiles, benchZone(cw, P.opp), `<div class="prz" style="justify-self:end">${P.opp.prizes} prizes ${pips(P.opp.prizes, 'var(--p2)')}</div>`)}
+      <div style="display:flex;align-items:center;justify-content:center;gap:${Math.round(cw * 0.3)}px;padding:0 12px">${stadiumCard(aw)}${activePanel(aw, P.me, 'p1', 'Alice')}<span style="color:var(--mat-muted);font-weight:600">vs</span>${activePanel(aw, P.opp, 'p2', 'Opponent')}${turnBox(cw)}</div>
+      ${row(`<div class="prz" style="justify-self:start">${pips(P.me.prizes, 'var(--p1)')} ${P.me.prizes} prizes</div>`, benchZone(cw, P.me), myPiles)}
+      <div style="position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:12px;transform:translateY(${Math.round(cw * 1.4 - cw * 0.85)}px)">${handCards(cw)}<span style="font-family:var(--mono);color:var(--mat-muted);margin-top:8px">8 in hand</span></div>
+      <div style="position:absolute;bottom:6px;left:12px;font-size:12px;color:var(--mat-muted)">Alice · p1</div>
+    </div>${sheet ? tlSheet() : ''}`;
+  return tabFrame(W, H, inner, cap);
+}
+function tlSheet() {
+  const lines = [['#412', 'Alice drew a card.'], ['#413', 'Alice played Ultra Ball.'], ['#414', 'Alice discarded 2 cards.'], ['#415', 'Alice searched for Lucario.'], ['#416', 'Alice evolved Riolu into Lucario.'], ['#417', 'Alice attached Fighting Energy to Mega Lucario ex.'], ['#418', 'Mega Lucario ex used Aura Jab on Dragapult ex for 130.']];
+  return `<div style="position:absolute;top:0;right:0;bottom:0;width:340px;background:#fff;color:#14171C;box-shadow:-8px 0 24px #0006;z-index:6;padding:10px 12px;display:flex;flex-direction:column;gap:8px">
+    <div style="display:flex;gap:6px;align-items:center"><div class="hbtn">⏮</div><div class="hbtn" style="background:#13285C;color:#fff;border:0">▶</div><div class="hbtn">⏭</div><span style="font-family:var(--mono);font-size:13px;flex:1">#418 / 418</span><div class="hbtn">✕</div></div>
+    <div style="height:6px;border-radius:3px;background:linear-gradient(90deg,#BFDBFE 0 30%,#FED7AA 30% 55%,#BFDBFE 55% 80%,#FED7AA 80%)"></div>
+    <div style="font-weight:600;font-size:13px;margin-top:4px"><span style="font-family:var(--mono)">T6</span> · Alice's turn</div>
+    ${lines.map((l) => `<div style="display:flex;gap:8px;font-size:12.5px;line-height:1.35;padding:5px 0;border-bottom:1px solid #EEF0F3"><span style="font-family:var(--mono);color:#5B6370">${l[0]}</span><span>${l[1]}</span></div>`).join('')}
+  </div>`;
+}
+const pair = (a, b) => `<div style="display:flex;gap:36px;align-items:flex-start;flex-wrap:wrap;margin-bottom:28px">${a}${b}</div>`;
+document.getElementById('t1').innerHTML = [
+  pair(today('duo-l', 951, 669, 'Duo unfolded · 951×669 · cards 44–53px'), landscapeMat(951, 669, 78, '<b>Proposed</b> · Duo unfolded · 951×669 · cards 78px')),
+  pair(today('duo-l-saf', 951, 575, 'Duo unfolded, Safari toolbars (est.) · 951×575 · runs 39px over'), landscapeMat(951, 575, 64, '<b>Proposed</b> · Duo unfolded, Safari toolbars (est.) · 951×575 · cards 64px')),
+  pair(landscapeMat(951, 575, 64, '<b>Proposed, timeline open</b> · the sheet covers the right of the board; ✕ or the header button closes it', true), today('ipad-l', 1180, 820, 'iPad · 1180×820 · cards up to 67px')),
+  pair(landscapeMat(1180, 820, 98, '<b>Proposed</b> · iPad · 1180×820 · cards 98px'), ''),
+].join('');
+
+// The portrait tablet layout.
+function portraitTablet(W, H, cw, cap) {
+  const aw = Math.round(cw * 1.05), sw = Math.round(cw * 0.6);
+  const bar = (side, seat, name) => `<div class="pbar"><span class="seatname" style="--c:var(--${seat});font-size:13px;color:var(--mat-text)">${name}</span><span class="prz" style="font-size:13px">${pips(side.prizes, `var(--${seat})`)} ${side.prizes}</span><span style="flex:1"></span><div class="pchip"><b>${side.hand}</b><span>Hand</span></div><div class="pchip"><b>${side.deck}</b><span>Deck</span></div><div class="pchip"><b>${side.discard}</b><span>Discard</span></div><div class="pchip"><b>${side.lost}</b><span>Lost</span></div><div class="card e" style="--w:30px"></div></div>`;
+  const inner = `<div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:${Math.round(cw * 0.5)}px 8px ${Math.round(cw * 0.8)}px">
+      <div style="position:absolute;top:0;left:0;right:0;display:flex;justify-content:center;gap:10px;transform:translateY(-${Math.round(cw * 1.4 - cw * 0.42)}px)">${backsRow(Math.round(cw * 0.8), P.opp.hand)}</div>
+      ${bar(P.opp, 'p2', 'Opponent')}
+      ${benchZone(cw, P.opp)}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${activePanel(aw, P.me, 'p1', 'Alice')}${activePanel(aw, P.opp, 'p2', 'Opponent')}</div>
+      <div class="stadium-strip" style="padding:6px 10px">${stadiumCard(sw)}<div style="flex:1"><div class="label">Stadium</div><div style="font-weight:600">Area Zero Underdepths</div></div>${turnBox(cw * 0.8)}</div>
+      ${benchZone(cw, P.me)}
+      ${bar(P.me, 'p1', 'Alice')}
+      <div style="position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:10px;transform:translateY(${Math.round(cw * 1.4 - cw * 0.72)}px)">${handCards(Math.round(cw * 0.95))}</div>
+    </div>`;
+  return tabFrame(W, H, inner, cap);
+}
+document.getElementById('t2').innerHTML = [
+  pair(today('duo-p', 669, 951, 'Duo unfolded · 669×951 · cards 44–53px'), portraitTablet(669, 951, 93, '<b>Proposed</b> · Duo unfolded · 669×951 · cards 93px')),
+  pair(today('duo-p-saf', 669, 855, 'Duo unfolded, Safari toolbars (est.) · 669×855'), portraitTablet(669, 855, 78, '<b>Proposed</b> · Duo unfolded, Safari toolbars (est.) · 669×855 · cards 78px')),
+  pair(today('mini-p', 744, 1133, 'iPad mini · 744×1133 · cards up to 75px'), portraitTablet(744, 1133, 118, '<b>Proposed</b> · iPad mini · 744×1133 · cards 118px')),
+].join('');
+</script>
+</body>
+</html>

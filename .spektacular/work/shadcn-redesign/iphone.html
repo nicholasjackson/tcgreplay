@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iPhone Duo in shadcn/ui</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Studio tokens: light interface, slate mat (studio/design.md). */
+  :root {
+    --page: #F6F7F9; --panel: #FFFFFF; --line: #E2E5EA; --text: #14171C; --muted: #5B6370;
+    --mat: #252A33; --zone: #2D333D; --strip: #1E232B; --chip: #323945; --mat-text: #E6E9EE; --mat-muted: #A7AFBC;
+    --slot: #1F242C; --slot-line: #3A414D;
+    --p1: #60A5FA; --p2: #FB923C; --p1-chip: #1E3A66; --p2-chip: #5A2E14;
+    --end: #38BDF8; --hp: #4ADE80; --dmg-text: #FFB4B4; --dmg-bg: #5B1E22;
+    --navy: #13285C;
+    --sans: 'IBM Plex Sans', system-ui, sans-serif; --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); font-family: var(--sans); }
+  .page { max-width: 1500px; margin: 0 auto; padding: 32px 24px 80px; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  .lede { color: var(--muted); max-width: 900px; line-height: 1.5; margin: 0 0 28px; }
+  h2 { font-size: 19px; margin: 44px 0 4px; display: flex; gap: 10px; align-items: center; }
+  h2 span.tag { background: var(--navy); color: #fff; border-radius: 6px; padding: 2px 9px; font-family: var(--mono); font-size: 15px; }
+  .why { color: var(--muted); max-width: 980px; line-height: 1.5; margin: 0 0 14px; font-size: 14px; }
+  .row { display: flex; gap: 36px; flex-wrap: wrap; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; font-family: var(--mono); }
+  figcaption b { color: var(--text); font-family: var(--sans); }
+
+  /* A phone: the frame is the Safari viewport at its real CSS size. */
+  .phone { position: relative; background: var(--mat); color: var(--mat-text); border-radius: 18px; overflow: hidden;
+           box-shadow: 0 0 0 8px #111, 0 10px 30px #0004; font-size: 12px; }
+  .safe { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(45deg, #0000 0 6px, #ffffff10 6px 12px); border-right: 1px dashed #ffffff30; z-index: 5; pointer-events: none; }
+  .safe span { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-90deg); white-space: nowrap; font-size: 10px; color: #ffffff60; }
+
+  /* Cards: colour blocks, as the Studio mockups draw them. */
+  .card { width: var(--w); height: calc(var(--w) * 1.4); border-radius: calc(var(--w) * 0.07); flex: none; position: relative;
+          border: max(2px, calc(var(--w) * 0.045)) solid #C9A24A; background: #F2EDE0; color: #222;
+          font-size: max(7px, calc(var(--w) * 0.15)); line-height: 1.15; padding: 0.35em 0.4em; overflow: hidden; }
+  .card b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card i { font-style: normal; color: #B42318; font-weight: 600; font-family: var(--mono); font-size: 0.9em; }
+  .card small { display: block; color: #666; font-size: 0.85em; }
+  .card.t { border-color: #AEB4BE; background: #E9ECF0; }
+  .card.e { border-color: #AEB4BE; background: #E9ECF0; }
+  .card.back { background: repeating-linear-gradient(135deg, #1B2F5C 0 5px, #22386A 5px 10px); border-color: #0F1D3D; }
+  .slot { width: var(--w); height: calc(var(--w) * 1.4); border-radius: calc(var(--w) * 0.07); flex: none; background: var(--slot); box-shadow: inset 0 0 0 1px var(--slot-line); }
+  .under { font-family: var(--mono); font-size: max(10px, calc(var(--w) * 0.19)); text-align: center; height: 1.3em; line-height: 1.3em; display: flex; justify-content: center; gap: 3px; align-items: center; }
+  .under.hurt { color: var(--dmg-text); }
+  .dots { display: inline-flex; gap: 2px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .F { background: #C0612B; } .D { background: #5B4A8B; } .C { background: #DADDE3; } .P { background: #B24FB0; } .W { background: #3B8DD9; } .L { background: #E8C73A; } .R { background: #E0533B; } .G { background: #4CAF50; }
+  .benched { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+
+  /* Zones and rows. */
+  .zone { background: var(--zone); border-radius: 10px; }
+  .bench { display: flex; gap: var(--gap, 6px); justify-content: center; align-items: flex-start; padding: 5px 8px 3px; }
+  .chips { display: flex; gap: 5px; }
+  .chip { min-height: 44px; flex: 1; border-radius: 9px; background: var(--chip); display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 4px; white-space: nowrap; }
+  .chip .n { font-family: var(--mono); font-weight: 600; font-size: 15px; }
+  .chip .l { color: var(--mat-muted); font-size: 11px; }
+  .chip.pz.p2 { background: var(--p2-chip); } .chip.pz.p1 { background: var(--p1-chip); }
+  .chip.col { flex-direction: column; gap: 0; min-width: 44px; }
+  .btn { min-height: 44px; min-width: 44px; border-radius: 10px; background: var(--chip); display: flex; align-items: center; justify-content: center; font-size: 18px; flex: none; }
+  .btn.menu { background: #fff; color: #14171C; }
+  .btn.end { background: var(--end); color: #04121F; font-weight: 700; font-size: 14px; padding: 0 12px; }
+  .live { width: 9px; height: 9px; border-radius: 50%; background: #22C55E; flex: none; }
+  .turn { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .turn .t { font-family: var(--mono); background: #12324A; color: #8FD3F7; border-radius: 5px; padding: 1px 6px; font-size: 12px; }
+
+  /* An Active panel: the card and a compact readout, edged in the seat's colour. */
+  .active { display: flex; gap: 8px; align-items: center; border-radius: 10px; padding: 5px 7px; background: var(--zone); border: 2px solid var(--p1); min-width: 0; }
+  .active.p2 { border-color: var(--p2); }
+  .readout { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  .readout .nm { font-weight: 600; font-size: 1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .readout .hp { font-family: var(--mono); font-size: 1.25em; font-weight: 600; white-space: nowrap; }
+  .readout .hp span { color: var(--mat-muted); font-size: 0.75em; font-weight: 400; }
+  .bar { height: 5px; border-radius: 3px; background: #3A414D; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--hp); }
+  .tags { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+  .dmg { font-family: var(--mono); font-size: 0.8em; background: var(--dmg-bg); color: var(--dmg-text); border-radius: 4px; padding: 0 4px; }
+  .cond { font-size: 0.8em; background: #7E3FB0; color: #fff; border-radius: 9px; padding: 0 6px; }
+
+  /* The hand: a row that scrolls sideways, with the "+n" fade at the edge. */
+  .hand { display: flex; gap: 5px; overflow: hidden; position: relative; padding: 4px 8px; }
+  .hand .more { position: absolute; right: 0; top: 0; bottom: 0; width: 56px; background: linear-gradient(90deg, #0000, var(--mat) 70%); display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; font-family: var(--mono); font-size: 14px; font-weight: 600; }
+  .stadium-strip { display: flex; align-items: center; gap: 8px; background: var(--strip); border-radius: 10px; padding: 4px 6px; }
+  .label { font-size: 9px; text-transform: uppercase; letter-spacing: .06em; color: var(--mat-muted); }
+  .seatname { font-size: 11px; display: flex; align-items: center; gap: 5px; color: var(--mat-muted); white-space: nowrap; }
+  .seatname::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+
+  /* Notes beside each frame. */
+  .notes { max-width: 420px; font-size: 13.5px; line-height: 1.5; }
+  .notes h3 { font-size: 14px; margin: 0 0 6px; }
+  .notes ul { margin: 0 0 12px; padding-left: 18px; }
+  .notes li { margin-bottom: 4px; }
+  .notes code, .why code { font-family: var(--mono); font-size: 12px; background: #EEF1F5; padding: 0 4px; border-radius: 3px; }
+  .budget { font-family: var(--mono); font-size: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; white-space: pre; line-height: 1.45; }
+
+  /* Tablet frames: the Studio header over the mat. */
+  .tab { position: relative; background: var(--page); border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 8px #111, 0 10px 30px #0004; font-size: 13px; display: flex; flex-direction: column; }
+  .hdr { height: 56px; flex: none; background: #fff; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; padding: 0 12px; color: var(--text); white-space: nowrap; }
+  .mark { width: 30px; height: 30px; border-radius: 8px; background: var(--navy); flex: none; position: relative; }
+  .mark::after { content: ''; position: absolute; inset: 8px 9px; border: 2px solid #5CC8F2; border-radius: 3px; }
+  .pill { border: 1px solid #D5DAE1; border-radius: 9px; height: 44px; display: flex; align-items: center; padding: 0 12px; font-family: var(--mono); font-size: 13px; }
+  .seg { display: flex; border: 1px solid #D5DAE1; border-radius: 9px; overflow: hidden; height: 44px; }
+  .seg span { padding: 0 12px; display: flex; align-items: center; font-weight: 600; color: var(--muted); }
+  .seg span.on { background: var(--navy); color: #fff; }
+  .hbtn { width: 44px; height: 44px; border: 1px solid #D5DAE1; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 17px; flex: none; }
+  .mat { flex: 1; min-height: 0; margin: 4px; border-radius: 12px; background: var(--mat); color: var(--mat-text); position: relative; overflow: hidden; }
+  .pile { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; color: var(--mat-muted); }
+  .pile .box { width: var(--w); height: calc(var(--w) * 1.4); border-radius: calc(var(--w) * 0.07); box-shadow: inset 0 0 0 1px var(--slot-line); background: var(--slot); display: flex; align-items: center; justify-content: center; }
+  .pile b { color: var(--mat-text); font-family: var(--mono); }
+  .pips { display: inline-flex; gap: 4px; }
+  .pip { width: 10px; height: 16px; border-radius: 3px; background: var(--c); }
+  .pip.off { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c); opacity: .45; }
+  .prz { font-family: var(--mono); font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .caption { font-size: 12px; font-weight: 600; text-align: center; margin-bottom: 3px; }
+  .backs { display: flex; gap: 6px; }
+  .today img { display: block; border-radius: 16px; box-shadow: 0 0 0 8px #111, 0 10px 30px #0004; }
+  .pbar { display: flex; align-items: center; gap: 10px; background: var(--strip); border-radius: 10px; padding: 4px 8px; white-space: nowrap; }
+  .pbar .pchip { min-height: 44px; min-width: 44px; padding: 0 10px; border-radius: 9px; background: var(--chip); display: flex; align-items: center; gap: 6px; }
+  .pbar .pchip b { font-family: var(--mono); }
+  .pbar .pchip span { color: var(--mat-muted); font-size: 12px; }
+
+  /* ---- shadcn/ui on the mat: the dark tokens (ui.shadcn.com/docs/theming). ---- */
+  .sh { --sh-card: oklch(1 0 0 / 4%); --sh-border: oklch(1 0 0 / 10%); --sh-input: oklch(1 0 0 / 15%);
+        --sh-fg: oklch(0.985 0 0); --sh-muted: oklch(0.708 0 0); --sh-secondary: oklch(0.269 0 0);
+        --sh-primary: oklch(0.922 0 0); --sh-primary-fg: oklch(0.205 0 0); --sh-destr: oklch(0.704 0.191 22.216);
+        --sh-popover: oklch(0.205 0 0); --sh-radius: 0.625rem; --sh-sans: 'Geist', 'Inter', system-ui, sans-serif; --sh-mono: 'Geist Mono', ui-monospace, monospace; }
+  body.studio .sh { --sh-primary: #38BDF8; --sh-primary-fg: #04121F; --sh-radius: 0.5rem; --sh-sans: 'IBM Plex Sans', system-ui, sans-serif; --sh-mono: 'IBM Plex Mono', ui-monospace, monospace; --sh-secondary: #323945; }
+  .sh .phone { font-family: var(--sh-sans); color: var(--sh-fg); }
+  .sh .phone .chip .n, .sh .phone .under, .sh .phone .readout .hp, .sh .phone .turn .t, .sh .phone .hand .more, .sh .phone .dmg { font-family: var(--sh-mono); }
+  .sh .zone { background: var(--sh-card); box-shadow: inset 0 0 0 1px var(--sh-border); border-radius: calc(var(--sh-radius) * 1.4); }
+  .sh .slot { background: oklch(1 0 0 / 2%); box-shadow: none; border: 1px dashed var(--sh-input); }
+  .sh .chip { background: var(--sh-card); border: 1px solid var(--sh-input); border-radius: calc(var(--sh-radius) - 2px); box-shadow: 0 1px 2px #0000001f; }
+  .sh .chip .n { font-weight: 500; }
+  .sh .chip .l { color: var(--sh-muted); }
+  .sh .chip.pz.p1 { background: color-mix(in oklch, var(--p1) 14%, transparent); border-color: color-mix(in oklch, var(--p1) 50%, transparent); }
+  .sh .chip.pz.p2 { background: color-mix(in oklch, var(--p2) 14%, transparent); border-color: color-mix(in oklch, var(--p2) 50%, transparent); }
+  .sh .btn { background: var(--sh-secondary); color: var(--sh-fg); border-radius: calc(var(--sh-radius) - 2px); font-size: 14px; font-weight: 500; gap: 6px; }
+  .sh .btn svg { width: 16px; height: 16px; flex: none; }
+  .sh .btn.menu { background: var(--sh-card); border: 1px solid var(--sh-input); color: var(--sh-fg); box-shadow: 0 1px 2px #0000001f; }
+  .sh .btn.end { background: var(--sh-primary); color: var(--sh-primary-fg); font-weight: 500; }
+  .sh .turn { font-weight: 500; }
+  .sh .turn .t { background: var(--sh-secondary); color: var(--sh-fg); border: 1px solid var(--sh-border); border-radius: calc(var(--sh-radius) - 4px); padding: 1px 7px; font-weight: 500; }
+  .sh .active { background: var(--sh-card); border: 0; box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--p1) 65%, transparent); border-radius: calc(var(--sh-radius) * 1.4); }
+  .sh .active.p2 { box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--p2) 65%, transparent); }
+  .sh .readout .nm { font-weight: 500; }
+  .sh .readout .hp { font-weight: 500; }
+  .sh .readout .hp span { color: var(--sh-muted); }
+  .sh .bar { height: 6px; border-radius: 99px; background: oklch(1 0 0 / 10%); }
+  .sh .bar > div { border-radius: 99px; }
+  .sh .dmg { background: color-mix(in oklch, var(--sh-destr) 22%, transparent); color: oklch(0.82 0.09 22); border-radius: calc(var(--sh-radius) - 4px); padding: 0 6px; font-weight: 500; }
+  .sh .cond { background: var(--sh-secondary); color: var(--sh-fg); border: 1px solid var(--sh-border); border-radius: calc(var(--sh-radius) - 4px); padding: 0 6px; }
+  .sh .under.hurt { color: oklch(0.82 0.09 22); }
+  .sh .stadium-strip { background: var(--sh-card); box-shadow: inset 0 0 0 1px var(--sh-border); border-radius: calc(var(--sh-radius) * 1.4); }
+  .sh .label { text-transform: none; letter-spacing: 0; font-size: 11px; color: var(--sh-muted); }
+  .sh .seatname { color: var(--sh-muted); font-weight: 500; }
+  .sh .hand .more { font-weight: 500; }
+
+  /* Page furniture for the comparison. */
+  .page { max-width: 1840px; }
+  .pairs { display: flex; flex-wrap: wrap; gap: 28px 56px; align-items: flex-start; padding: 0 10px; }
+  .pair { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+  .pair.stack { flex-direction: column; gap: 18px; }
+  .lbl { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 14px; }
+  .lbl.after { color: var(--text); }
+  .tabs { display: inline-flex; height: 36px; padding: 3px; border-radius: 10px; background: #E9ECF0; }
+  .tabs span { display: inline-flex; align-items: center; padding: 0 12px; border-radius: 8px; font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer; }
+  .tabs span.on { background: #fff; color: var(--text); box-shadow: 0 1px 3px #0000001a; }
+
+  /* shadcn on the unfolded screen's header (light tokens) and its tablet parts. */
+  .sh .tab { font-family: var(--sh-sans); }
+  .sh .hdr { border-bottom-color: oklch(0.922 0 0); color: oklch(0.145 0 0); }
+  .sh .mark { background: oklch(0.205 0 0); border-radius: 7px; } body.studio .sh .mark { background: #13285C; }
+  .sh .mark::after { border-color: oklch(0.985 0 0); } body.studio .sh .mark::after { border-color: #5CC8F2; }
+  .sh .pill { border-color: oklch(0.922 0 0); border-radius: calc(var(--sh-radius) - 2px); font-family: var(--sh-mono); box-shadow: 0 1px 2px #0000000d; gap: 8px; }
+  .sh .pill svg { width: 14px; height: 14px; opacity: .5; }
+  .sh .seg { border: 0; background: oklch(0.97 0 0); padding: 3px; border-radius: var(--sh-radius); }
+  .sh .seg span { border-radius: calc(var(--sh-radius) - 2px); font-weight: 500; color: oklch(0.556 0 0); }
+  .sh .seg span.on { background: #fff; color: oklch(0.145 0 0); box-shadow: 0 1px 3px #0000001a; }
+  .sh .hbtn { border-color: oklch(0.922 0 0); border-radius: calc(var(--sh-radius) - 2px); box-shadow: 0 1px 2px #0000000d; color: oklch(0.145 0 0); }
+  .sh .hbtn svg { width: 16px; height: 16px; }
+  .sh .pbar { background: var(--sh-card); box-shadow: inset 0 0 0 1px var(--sh-border); border-radius: calc(var(--sh-radius) * 1.4); }
+  .sh .pbar .pchip { background: var(--sh-card); border: 1px solid var(--sh-input); border-radius: calc(var(--sh-radius) - 2px); }
+  .sh .pbar .pchip b { font-family: var(--sh-mono); font-weight: 500; }
+  .sh .pbar .pchip span { color: var(--sh-muted); }
+  .sh .pile .box { background: oklch(1 0 0 / 2%); box-shadow: none; border: 1px dashed var(--sh-input); }
+  .sh .pile b, .sh .prz { font-family: var(--sh-mono); font-weight: 500; }
+  .sh .caption { font-weight: 500; }
+  .duo { display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap; padding: 0 10px; margin-bottom: 36px; }
+</style>
+</head>
+<body class="studio">
+<div class="page">
+  <h1>iPhone Duo in shadcn/ui</h1>
+  <p class="lede">The board on the iPhone Duo with shadcn/ui components in the Studio colours, drawn at real size in points with the whole screen in use. Open is the inner screen (669×951), folded is the outer screen (466×678). The counters are outline Buttons, Coin and Draw secondary Buttons, End turn the primary Button, the turn, damage and conditions Badges, the HP bar a Progress, and the Benches and Active panels Cards. The header uses Select for the branch and Tabs for Play and Review. Cards and Energy stay the board's own.</p>
+
+  <h2>Portrait</h2>
+  <div class="duo" id="duo-up"></div>
+
+  <h2>Landscape</h2>
+  <div class="duo" id="duo-side"></div>
+</div>
+<script>
+// A busy mid-game position, shared by every frame.
+const P = {
+  me: { name: 'Alice', prizes: 3, hand: 8, deck: 24, discard: 13, lost: 0,
+        active: { n: 'Mega Lucario ex', hp: 340, left: 280, e: 'FFF' },
+        bench: [ { n: 'Riolu', hp: 70, left: 70, e: '' }, { n: 'Lucario', hp: 130, left: 100, e: 'F' }, { n: 'Hariyama', hp: 150, left: 150, e: 'FF' }, { n: 'Makuhita', hp: 80, left: 80, e: '' }, { n: 'Fezandipiti ex', hp: 210, left: 210, e: '' } ] },
+  opp: { name: 'Opponent', prizes: 4, hand: 6, deck: 29, discard: 9, lost: 2,
+        active: { n: 'Dragapult ex', hp: 320, left: 190, e: 'RP', cond: 'Confused' },
+        bench: [ { n: 'Drakloak', hp: 90, left: 90, e: '' }, { n: 'Dreepy', hp: 70, left: 40, e: '' }, { n: 'Budew', hp: 30, left: 30, e: '' }, { n: 'Munkidori', hp: 110, left: 110, e: 'D' }, null ] },
+  hand: [ ['Lucario', 'Stage 1', ''], ['Ultra Ball', 'Item', 't'], ['Boss’s Orders', 'Supporter', 't'], ['Fighting Energy', 'Energy', 'e'], ['Riolu', 'Basic', ''], ['Iono', 'Supporter', 't'], ['Rare Candy', 'Item', 't'], ['Fighting Energy', 'Energy', 'e'] ],
+  stadium: 'Area Zero Underdepths',
+};
+const dots = (e) => `<span class="dots">${[...e].map((t) => `<span class="dot ${t}"></span>`).join('')}</span>`;
+const card = (w, c) => `<div class="card" style="--w:${w}px"><b>${c.n}</b><i>HP ${c.hp}</i></div>`;
+const benched = (w, c) => c ? `<div class="benched">${card(w, c)}<div class="under${c.left < c.hp ? ' hurt' : ''}" style="--w:${w}px">${c.left}${c.e ? dots(c.e) : ''}</div></div>` : `<div class="benched"><div class="slot" style="--w:${w}px"></div><div class="under" style="--w:${w}px"></div></div>`;
+const bench = (w, side, gap = 6) => `<div class="zone bench" style="--gap:${gap}px">${side.bench.map((c) => benched(w, c)).join('')}</div>`;
+const active = (w, side, seat) => { const a = side.active; return `<div class="active ${seat}" style="font-size:${Math.max(12, Math.round(w * 0.15))}px">${card(w, a)}<div class="readout"><div class="nm">${a.n}</div><div class="hp">${a.left}<span> / ${a.hp}</span></div><div class="bar"><div style="width:${a.left / a.hp * 100}%"></div></div><div class="tags">${a.left < a.hp ? `<span class="dmg">−${a.hp - a.left}</span>` : ''}${a.cond ? `<span class="cond">${a.cond}</span>` : ''}${dots(a.e)}</div></div></div>`; };
+const handRow = (w, n) => `<div class="hand">${P.hand.slice(0, n).map(([nm, k, cls]) => `<div class="card ${cls}" style="--w:${w}px"><b>${nm}</b><small>${k}</small></div>`).join('')}${n < P.hand.length ? `<div class="more">+${P.hand.length - n}</div>` : ''}</div>`;
+const chips = (side, seat, withHand = true) => `<div class="chips">${withHand ? `<div class="chip"><span class="n">${side.hand}</span><span class="l">Hand</span></div>` : ''}<div class="chip"><span class="n">${side.deck}</span><span class="l">Deck</span></div><div class="chip"><span class="n">${side.discard}</span><span class="l">Disc.</span></div><div class="chip"><span class="n">${side.lost}</span><span class="l">Lost</span></div><div class="chip pz ${seat}"><span class="n">${side.prizes}</span><span class="l">Prizes</span></div></div>`;
+const stadiumCard = (w) => `<div class="card t" style="--w:${w}px"><b>Area Zero</b><small>Stadium</small></div>`;
+var frame = (w, h, inner, cap, extra = '') => `<figure><div class="phone" style="width:${w}px;height:${h}px">${extra}${inner}</div><figcaption>${cap}</figcaption></figure>`;
+
+// ---- A: portrait ----
+// Rows: top bar 44 · opponent Bench · Actives · strip 50 · your Bench · your counters 44 · hand · gaps.
+function portrait(W, H, cw, aw, hw, handN, label, budget) {
+  const inner = `<div style="display:flex;flex-direction:column;justify-content:space-between;gap:5px;padding:5px 6px;height:100%">
+    <div style="display:flex;gap:5px;align-items:center"><span class="live"></span><div class="btn menu">☰</div><div style="flex:1">${chips(P.opp, 'p2')}</div></div>
+    ${bench(cw, P.opp)}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">${active(aw, P.me, 'p1')}${active(aw, P.opp, 'p2')}</div>
+    <div class="stadium-strip">${stadiumCard(Math.round(cw * 0.62))}<div style="flex:1;min-width:0"><div class="turn"><span class="t">T6</span>Your turn</div><div class="label" style="margin-top:2px">Area Zero Underdepths</div></div><div class="btn">◎</div><div class="btn end">End turn</div></div>
+    ${bench(cw, P.me)}
+    ${chips(P.me, 'p1')}
+    ${handRow(hw, handN)}
+  </div>`;
+  return `<div style="display:flex;gap:22px;align-items:flex-start">${frame(W, H, inner, `<b>${label}</b> · ${W}×${H} · cards ${cw}px · hand ${hw}px`)}${budget}</div>`;
+}
+
+
+// ---- B: landscape, four rows ----
+function landscape(W, H, cw, aw, hw, handN, label, inset) {
+  const rail = (content, w) => `<div style="width:${w}px;flex:none;display:flex;flex-direction:column;gap:5px;justify-content:space-between">${content}</div>`;
+  const grid2 = (side, seat, hand) => `<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">${hand ? `<div class="chip col"><span class="n">${side.hand}</span><span class="l">Hand</span></div>` : ''}<div class="chip col"><span class="n">${side.deck}</span><span class="l">Deck</span></div><div class="chip col"><span class="n">${side.discard}</span><span class="l">Discard</span></div><div class="chip col"><span class="n">${side.lost}</span><span class="l">Lost</span></div><div class="chip col pz ${seat}" ${hand ? '' : 'style="grid-column:span 2"'}><span class="n">${side.prizes}</span><span class="l">Prizes</span></div></div>`;
+  const left = rail(`<div><div class="seatname" style="--c:var(--p2);margin-bottom:3px">${P.opp.name}</div>${grid2(P.opp, 'p2', true)}</div><div>${grid2(P.me, 'p1', false)}<div class="seatname" style="--c:var(--p1);margin-top:3px">${P.me.name}</div></div>`, 100);
+  const right = rail(`<div style="display:flex;justify-content:flex-end"><div class="btn menu">☰</div></div><div style="display:flex;flex-direction:column;gap:5px;align-items:stretch"><div class="turn" style="justify-content:center"><span class="t">T6</span>Your turn</div><div class="btn">◎ Coin</div><div class="btn end">End turn</div></div>`, 92);
+  const middle = `<div style="display:flex;gap:6px;align-items:center;justify-content:center">${stadiumCard(Math.round(cw * 0.9))}${active(aw, P.me, 'p1').replace('class="active p1"', 'class="active p1" style="flex:0 1 auto"')}${active(aw, P.opp, 'p2').replace('class="active p2"', 'class="active p2" style="flex:0 1 auto"')}</div>`;
+  const center = `<div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:3px">${bench(cw, P.opp, 5)}${middle}${bench(cw, P.me, 5)}${handRow(hw, handN)}</div>`;
+  const inner = `<div style="position:absolute;inset:0 0 0 ${inset}px;display:flex;gap:6px;padding:4px 6px">${left}${center}${right}</div>`;
+  const safe = inset ? `<div class="safe" style="left:0;width:${inset}px"><span>Dynamic Island</span></div>` : '';
+  return frame(W, H, inner, `<b>${label}</b> · ${W}×${H} · cards ${cw}px · hand ${hw}px`, safe);
+}
+
+
+// ---- C: landscape, hand as a drawer ----
+function drawer(W, H, cw, aw, label, inset, open) {
+  const rail = (content, w) => `<div style="width:${w}px;flex:none;display:flex;flex-direction:column;gap:5px;justify-content:space-between">${content}</div>`;
+  const grid2 = (side, seat, hand) => `<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">${hand ? `<div class="chip col"><span class="n">${side.hand}</span><span class="l">Hand</span></div>` : ''}<div class="chip col"><span class="n">${side.deck}</span><span class="l">Deck</span></div><div class="chip col"><span class="n">${side.discard}</span><span class="l">Discard</span></div><div class="chip col"><span class="n">${side.lost}</span><span class="l">Lost</span></div><div class="chip col pz ${seat}" ${hand ? '' : 'style="grid-column:span 2"'}><span class="n">${side.prizes}</span><span class="l">Prizes</span></div></div>`;
+  const left = rail(`<div><div class="seatname" style="--c:var(--p2);margin-bottom:3px">${P.opp.name}</div>${grid2(P.opp, 'p2', true)}</div><div>${grid2(P.me, 'p1', false)}<div class="seatname" style="--c:var(--p1);margin-top:3px">${P.me.name}</div></div>`, 100);
+  const right = rail(`<div style="display:flex;justify-content:flex-end"><div class="btn menu">☰</div></div><div style="display:flex;flex-direction:column;gap:5px"><div class="turn" style="justify-content:center"><span class="t">T6</span>Your turn</div><div class="btn">◎ Coin</div><div class="btn end">End turn</div></div>`, 92);
+  const middle = `<div style="display:flex;gap:8px;align-items:center;justify-content:center">${stadiumCard(Math.round(cw * 0.85))}${active(aw, P.me, 'p1').replace('class="active p1"', 'class="active p1" style="flex:0 1 auto"')}${active(aw, P.opp, 'p2').replace('class="active p2"', 'class="active p2" style="flex:0 1 auto"')}</div>`;
+  const center = `<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">${bench(cw, P.opp, 6)}${middle}${bench(cw, P.me, 6)}</div>`;
+  const tab = `<div style="height:30px;flex:none;display:flex;align-items:flex-start;justify-content:center;gap:6px;overflow:hidden;position:relative">
+      <div style="position:absolute;top:2px;left:50%;transform:translateX(-50%);width:36px;height:4px;border-radius:2px;background:#ffffff50"></div>
+      <div style="display:flex;gap:4px;margin-top:9px">${P.hand.map(([nm, k, cls]) => `<div class="card ${cls}" style="--w:40px"><b>${nm}</b></div>`).join('')}</div>
+      <div style="position:absolute;right:10px;top:8px;font-family:var(--mono);font-weight:600">8 in hand ▴</div></div>`;
+  const sheet = open ? `<div style="position:absolute;left:${inset}px;right:0;bottom:0;height:${Math.round(H * 0.5)}px;background:#1A1E25ee;border-top:1px solid #ffffff20;border-radius:14px 14px 0 0;padding:10px 12px 6px;z-index:4">
+      <div style="position:absolute;top:4px;left:50%;transform:translateX(-50%);width:36px;height:4px;border-radius:2px;background:#ffffff50"></div>
+      <div style="display:flex;justify-content:space-between;margin:2px 0 6px"><span class="label">Your hand · 8</span><span class="label">Drag a card up to play it · tap to open its actions</span></div>
+      <div style="display:flex;gap:7px">${P.hand.map(([nm, k, cls]) => `<div class="card ${cls}" style="--w:${Math.round(cw * 1.05)}px"><b>${nm}</b><small>${k}</small></div>`).join('')}</div></div>` : '';
+  const inner = `<div style="position:absolute;inset:0 0 0 ${inset}px;display:flex;flex-direction:column;padding:4px 6px 0;gap:3px">
+      <div style="flex:1;display:flex;gap:6px;min-height:0">${left}${center}${right}</div>${tab}</div>${sheet}`;
+  const safe = inset ? `<div class="safe" style="left:0;width:${inset}px"><span>Dynamic Island</span></div>` : '';
+  return frame(W, H, inner, `<b>${label}</b> · ${W}×${H} · cards ${cw}px`, safe);
+}
+
+
+// ---- Duo ----
+// compact portrait: the Stadium sits between the Actives; the turn controls join your counter bar.
+function portraitCompact(W, H, cw, aw, hw, handN, label, note) {
+  const myBar = `<div style="display:flex;gap:5px;align-items:center"><div style="flex:1">${chips(P.me, 'p1')}</div><div class="btn" style="font-size:15px">◎</div><div class="btn end">End turn</div></div>`;
+  const inner = `<div style="display:flex;flex-direction:column;justify-content:space-between;gap:4px;padding:5px 6px;height:100%">
+    <div style="display:flex;gap:5px;align-items:center"><span class="live"></span><div class="btn menu">☰</div><div style="flex:1">${chips(P.opp, 'p2')}</div><div class="turn" style="font-size:11px"><span class="t">T6</span></div></div>
+    ${bench(cw, P.opp)}
+    <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:5px;align-items:center">${active(aw, P.me, 'p1')}${stadiumCard(Math.round(cw * 0.8))}${active(aw, P.opp, 'p2')}</div>
+    ${bench(cw, P.me)}
+    ${myBar}
+    ${handRow(hw, handN)}
+  </div>`;
+  return `<div style="display:flex;gap:22px;align-items:flex-start">${frame(W, H, inner, `<b>${label}</b> · ${W}×${H} · cards ${cw}px · hand ${hw}px`)}${note || ''}</div>`;
+}
+
+
+
+
+
+// ---- Tablets ----
+const pips = (n, c) => `<span class="pips" style="--c:${c}">${[0,1,2,3,4,5].map((i) => `<span class="pip${i < n ? '' : ' off'}"></span>`).join('')}</span>`;
+const pile = (w, label, n, kind) => `<div class="pile" style="--w:${w}px"><div class="box">${kind === 'deck' ? `<div class="card back" style="--w:${Math.round(w * 0.84)}px"></div>` : kind === 'disc' ? `<div class="card e" style="--w:${Math.round(w * 0.84)}px"><b>Energy</b></div>` : ''}</div><span>${label} <b>${n}</b></span></div>`;
+const header = (W) => `<div class="hdr"><div class="mark"></div>${W >= 900 ? '<b style="font-size:16px">TCG Replay</b>' : ''}<span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto">Ladder · Dragapult</span><div class="pill">main · #418 ▾</div><div class="seg"><span>Play</span><span class="on">Review</span></div>${W >= 1100 ? '<span style="display:flex;align-items:center;gap:6px"><span class="hbtn" style="width:20px;height:20px;border-radius:4px"></span>Reveal all</span>' : ''}<span style="flex:1"></span><span class="live"></span><div class="hbtn">◫</div><div class="hbtn">☰</div></div>`;
+const tabFrame = (W, H, inner, cap) => `<figure><div class="tab" style="width:${W}px;height:${H}px">${header(W)}<div class="mat">${inner}</div></div><figcaption>${cap}</figcaption></figure>`;
+const today = (file, W, H, cap) => `<figure class="today"><img src="today/${file}.png" width="${W}" height="${H}" alt=""><figcaption><b>Today</b> · ${cap}</figcaption></figure>`;
+const backsRow = (w, n) => `<div class="backs">${Array.from({ length: n }, () => `<div class="card back" style="--w:${w}px"></div>`).join('')}</div>`;
+const handCards = (w) => `<div class="backs">${P.hand.map(([nm, k, cls]) => `<div class="card ${cls}" style="--w:${w}px"><b>${nm}</b><small>${k}</small></div>`).join('')}</div>`;
+const benchZone = (w, side) => `<div class="zone bench" style="--gap:${Math.round(w * 0.12)}px;padding:${Math.round(w * 0.08)}px ${Math.round(w * 0.12)}px ${Math.round(w * 0.04)}px">${side.bench.map((c) => benched(w, c)).join('')}</div>`;
+const activePanel = (w, side, seat, who) => `<div><div class="caption" style="color:var(--${seat})">${who}'s Active</div>${active(w, side, seat)}</div>`;
+const turnBox = (w) => `<div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start"><div class="turn" style="font-size:${Math.max(13, Math.round(w * 0.17))}px"><span class="t">Turn 6</span>· Your turn</div><div style="display:flex;gap:6px"><div class="btn">◎</div><div class="btn" style="padding:0 12px;font-size:14px">Draw</div><div class="btn end">End turn</div></div></div>`;
+
+// The landscape mat: opponent's hand off the top edge, two player rows mirrored, the middle row, your hand off the bottom edge.
+function landscapeMat(W, H, cw, cap, sheet) {
+  const pw = Math.round(cw * 0.72), aw = Math.round(cw * 1.1);
+  const row = (l, m, r) => `<div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:${Math.round(cw * 0.3)}px;padding:0 12px">${l}${m}${r}</div>`;
+  const oppPiles = `<div style="display:flex;gap:8px;justify-self:start">${pile(pw, 'Lost', P.opp.lost)}${pile(pw, 'Discard', P.opp.discard, 'disc')}${pile(pw, 'Deck', P.opp.deck, 'deck')}</div>`;
+  const myPiles = `<div style="display:flex;gap:8px;justify-self:end">${pile(pw, 'Deck', P.me.deck, 'deck')}${pile(pw, 'Discard', P.me.discard, 'disc')}${pile(pw, 'Lost', P.me.lost)}</div>`;
+  const inner = `<div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding-top:${Math.round(cw * 0.62)}px;padding-bottom:${Math.round(cw * 0.95)}px">
+      <div style="position:absolute;top:0;left:0;right:0;display:flex;justify-content:center;align-items:flex-end;transform:translateY(-${Math.round(cw * 1.4 * 0.62)}px);gap:12px">${backsRow(Math.round(cw * 0.9), P.opp.hand)}<span style="font-family:var(--mono);color:var(--mat-muted);align-self:flex-end;margin-bottom:6px">${P.opp.hand} in hand</span></div>
+      <div style="position:absolute;top:8px;left:12px;font-size:12px;color:var(--mat-muted)">Opponent · p2</div>
+      ${row(oppPiles, benchZone(cw, P.opp), `<div class="prz" style="justify-self:end">${P.opp.prizes} prizes ${pips(P.opp.prizes, 'var(--p2)')}</div>`)}
+      <div style="display:flex;align-items:center;justify-content:center;gap:${Math.round(cw * 0.3)}px;padding:0 12px">${stadiumCard(aw)}${activePanel(aw, P.me, 'p1', 'Alice')}<span style="color:var(--mat-muted);font-weight:600">vs</span>${activePanel(aw, P.opp, 'p2', 'Opponent')}${turnBox(cw)}</div>
+      ${row(`<div class="prz" style="justify-self:start">${pips(P.me.prizes, 'var(--p1)')} ${P.me.prizes} prizes</div>`, benchZone(cw, P.me), myPiles)}
+      <div style="position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:12px;transform:translateY(${Math.round(cw * 1.4 - cw * 0.85)}px)">${handCards(cw)}<span style="font-family:var(--mono);color:var(--mat-muted);margin-top:8px">8 in hand</span></div>
+      <div style="position:absolute;bottom:6px;left:12px;font-size:12px;color:var(--mat-muted)">Alice · p1</div>
+    </div>${sheet ? tlSheet() : ''}`;
+  return tabFrame(W, H, inner, cap);
+}
+function tlSheet() {
+  const lines = [['#412', 'Alice drew a card.'], ['#413', 'Alice played Ultra Ball.'], ['#414', 'Alice discarded 2 cards.'], ['#415', 'Alice searched for Lucario.'], ['#416', 'Alice evolved Riolu into Lucario.'], ['#417', 'Alice attached Fighting Energy to Mega Lucario ex.'], ['#418', 'Mega Lucario ex used Aura Jab on Dragapult ex for 130.']];
+  return `<div style="position:absolute;top:0;right:0;bottom:0;width:340px;background:#fff;color:#14171C;box-shadow:-8px 0 24px #0006;z-index:6;padding:10px 12px;display:flex;flex-direction:column;gap:8px">
+    <div style="display:flex;gap:6px;align-items:center"><div class="hbtn">⏮</div><div class="hbtn" style="background:#13285C;color:#fff;border:0">▶</div><div class="hbtn">⏭</div><span style="font-family:var(--mono);font-size:13px;flex:1">#418 / 418</span><div class="hbtn">✕</div></div>
+    <div style="height:6px;border-radius:3px;background:linear-gradient(90deg,#BFDBFE 0 30%,#FED7AA 30% 55%,#BFDBFE 55% 80%,#FED7AA 80%)"></div>
+    <div style="font-weight:600;font-size:13px;margin-top:4px"><span style="font-family:var(--mono)">T6</span> · Alice's turn</div>
+    ${lines.map((l) => `<div style="display:flex;gap:8px;font-size:12.5px;line-height:1.35;padding:5px 0;border-bottom:1px solid #EEF0F3"><span style="font-family:var(--mono);color:#5B6370">${l[0]}</span><span>${l[1]}</span></div>`).join('')}
+  </div>`;
+}
+const pair = (a, b) => `<div style="display:flex;gap:36px;align-items:flex-start;flex-wrap:wrap;margin-bottom:28px">${a}${b}</div>`;
+
+
+// The portrait tablet layout.
+function portraitTablet(W, H, cw, cap) {
+  const aw = Math.round(cw * 1.05), sw = Math.round(cw * 0.6);
+  const bar = (side, seat, name) => `<div class="pbar"><span class="seatname" style="--c:var(--${seat});font-size:13px;color:var(--mat-text)">${name}</span><span class="prz" style="font-size:13px">${pips(side.prizes, `var(--${seat})`)} ${side.prizes}</span><span style="flex:1"></span><div class="pchip"><b>${side.hand}</b><span>Hand</span></div><div class="pchip"><b>${side.deck}</b><span>Deck</span></div><div class="pchip"><b>${side.discard}</b><span>Discard</span></div><div class="pchip"><b>${side.lost}</b><span>Lost</span></div><div class="card e" style="--w:30px"></div></div>`;
+  const inner = `<div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:${Math.round(cw * 0.5)}px 8px ${Math.round(cw * 0.8)}px">
+      <div style="position:absolute;top:0;left:0;right:0;display:flex;justify-content:center;gap:10px;transform:translateY(-${Math.round(cw * 1.4 - cw * 0.42)}px)">${backsRow(Math.round(cw * 0.8), P.opp.hand)}</div>
+      ${bar(P.opp, 'p2', 'Opponent')}
+      ${benchZone(cw, P.opp)}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${activePanel(aw, P.me, 'p1', 'Alice')}${activePanel(aw, P.opp, 'p2', 'Opponent')}</div>
+      <div class="stadium-strip" style="padding:6px 10px">${stadiumCard(sw)}<div style="flex:1"><div class="label">Stadium</div><div style="font-weight:600">Area Zero Underdepths</div></div>${turnBox(cw * 0.8)}</div>
+      ${benchZone(cw, P.me)}
+      ${bar(P.me, 'p1', 'Alice')}
+      <div style="position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:10px;transform:translateY(${Math.round(cw * 1.4 - cw * 0.72)}px)">${handCards(Math.round(cw * 0.95))}</div>
+    </div>`;
+  return tabFrame(W, H, inner, cap);
+}
+
+
+
+// shadcn versions: the same layouts, with shadcn's controls and Lucide icons.
+const MENU = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>`, COIN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/></svg>`, UP = `<svg width="14" height="14" style="vertical-align:-2px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>`;
+const shify = (html) => html.replaceAll('☰', MENU).replaceAll('◎', COIN).replaceAll('▴', UP).replaceAll('◫', `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg>`).replaceAll(' ▾', `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`)
+  .replaceAll('#1A1E25ee', 'var(--sh-popover)').replaceAll('border-top:1px solid #ffffff20', 'border-top:1px solid var(--sh-border)')
+  .replaceAll('width:36px;height:4px;border-radius:2px;background:#ffffff50', 'width:72px;height:5px;border-radius:99px;background:var(--sh-secondary)');
+const side = (studio, label, stack) => `<div class="pair${stack ? ' stack' : ''}"><div><div class="lbl">Studio, as proposed</div>${studio}</div><div class="sh"><div class="lbl after">shadcn/ui</div>${shify(studio)}</div></div>`;
+const put = (id, items) => { document.getElementById(id).innerHTML = items.join(''); };
+
+
+const col = (label, html) => `<div class="sh"><div class="lbl after">${label}</div>${shify(html)}</div>`;
+put('duo-up', [col('Open · inner screen', portraitTablet(669, 951, 93, '<b>Portrait tablet layout</b> · 669×951 · cards 93px')), col('Folded · outer screen', portrait(466, 678, 70, 72, 74, 6, 'Layout A', ''))]);
+put('duo-side', [col('Open · inner screen', landscapeMat(951, 669, 78, '<b>Landscape mat</b> · 951×669 · cards 78px')), col('Folded · outer screen', landscape(678, 466, 70, 72, 58, 6, 'Layout B', 0))]);
+</script>
+</body>
+</html>
