@@ -56,6 +56,13 @@ func TestBoardVarsResolve(t *testing.T) {
 		t.Fatal(err)
 	}
 	definedProps(string(tokens), defined)
+	// shadcn.css, the board's generated Tailwind theme, defines the
+	// --ui-* roles and Tailwind's --color-* and --radius-* steps.
+	theme, err := os.ReadFile("shadcn.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	definedProps(string(theme), defined)
 
 	web := filepath.Join(root, "web", "src")
 	err = filepath.WalkDir(web, func(p string, d fs.DirEntry, err error) error {

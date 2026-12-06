@@ -1,3 +1,34 @@
+/* Tailwind CSS v4 and the board's shadcn theme (generated from the design
+   tokens: internal/design/shadcn.css), for the shadcn-svelte components in
+   lib/components/ui.
+
+   Cascade layers decide who wins, not specificity: Tailwind puts its reset
+   (preflight) in @layer base and its utility classes in @layer utilities,
+   and any CSS outside a layer beats every layer. So the board's own global
+   element rules (button, select, …) sit in @layer base below, after the
+   reset: a shadcn control's utility classes override them, while the
+   board's components keep their scoped, unlayered styles, which still win
+   over both. A global element rule left unlayered here would silently
+   override every utility on every shadcn control. */
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '../../internal/design/shadcn.css';
+
+/* The state variants the shadcn-svelte components use (data-open:,
+   data-checked:, data-active: …), from shadcn-svelte 1.8.2's tailwind.css,
+   which its init step imports and this board does not run. bits-ui marks
+   state with data-state="open" or data-orientation="horizontal", so each
+   variant matches that as well as a bare data-open attribute. Without
+   them a switch draws no track and a tab no active fill. */
+@custom-variant data-open { &:where([data-state='open']), &:where([data-open]:not([data-open='false'])) { @slot; } }
+@custom-variant data-closed { &:where([data-state='closed']), &:where([data-closed]:not([data-closed='false'])) { @slot; } }
+@custom-variant data-checked { &:where([data-state='checked']), &:where([data-checked]:not([data-checked='false'])) { @slot; } }
+@custom-variant data-unchecked { &:where([data-state='unchecked']), &:where([data-unchecked]:not([data-unchecked='false'])) { @slot; } }
+@custom-variant data-disabled { &:where([data-disabled='true']), &:where([data-disabled]:not([data-disabled='false'])) { @slot; } }
+@custom-variant data-active { &:where([data-state='active']), &:where([data-active]:not([data-active='false'])) { @slot; } }
+@custom-variant data-horizontal { &:where([data-orientation='horizontal']) { @slot; } }
+@custom-variant data-vertical { &:where([data-orientation='vertical']) { @slot; } }
+
 :root {
   /* Card width: as large as fits the mat in one screen, about 11 card
      widths tall and 10 wide beside the timeline. This is a first guess
@@ -15,34 +46,49 @@
   --fs-grow-12: clamp(var(--fs-12), calc(var(--fs-12) * 0.85 + 0.0937vw), calc(var(--fs-12) * 1.15));
   --fs-grow-11: clamp(var(--fs-11), calc(var(--fs-11) * 0.85 + 0.0859vw), calc(var(--fs-11) * 1.15));
 }
-/* The colour tokens come from internal/design/tokens.css (imported first,
-   in main.js). The mat is dark in every interface theme, so text on it
-   uses the mat's own colours. */
-main { color: var(--mat-ink); --muted: var(--mat-muted); }
-* { box-sizing: border-box; }
-html, body { margin: 0; }
-body {
-  font: var(--fs-14)/1.4 var(--font-sans);
-  background: var(--bg);
-  color: var(--ink);
+@layer base {
+  /* The colour tokens come from internal/design/tokens.css (imported first,
+     in main.js). The mat is dark in every interface theme, so text on it
+     uses the mat's own colours. */
+  main { color: var(--mat-ink); --muted: var(--mat-muted); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  /* Tailwind's preflight sets <small> to 80%; the board's card faces were
+     drawn with the browser's own "smaller" (about 83%), so keep it. */
+  small { font-size: smaller; }
+  body {
+    font: var(--fs-14)/1.4 var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+  }
+  /* The mat: one flat surface in the chosen mat colour. */
+  main { background: var(--mat-surface); }
+  button {
+    font: inherit;
+    font-size: var(--fs-13);
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: 0.45; cursor: default; }
+  button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700; }
+  select { font: inherit; background: var(--panel); color: var(--ink); border: 1px solid var(--control-line); border-radius: var(--radius-xs); }
+  code { background: var(--panel-sunk); padding: 1px 5px; border-radius: 4px; }
+
+  /* On a touch screen every control is at least a fingertip's 44px. A
+     checkbox's label is its target. */
+  @media (pointer: coarse) {
+    button,
+    select,
+    input:not([type='checkbox'], [type='radio']),
+    label:has(> input[type='checkbox'], > input[type='radio']) { min-height: 44px; min-width: 44px; }
+    label:has(> input[type='checkbox'], > input[type='radio']) { display: inline-flex; align-items: center; }
+  }
 }
-/* The mat: one flat surface in the chosen mat colour. */
-main { background: var(--mat-surface); }
-button {
-  font: inherit;
-  font-size: var(--fs-13);
-  padding: 5px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--ink);
-  cursor: pointer;
-}
-button:hover:not(:disabled) { border-color: var(--accent); }
-button:disabled { opacity: 0.45; cursor: default; }
-button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700; }
-select { font: inherit; background: var(--panel); color: var(--ink); border: 1px solid var(--control-line); border-radius: var(--radius-xs); }
-code { background: var(--panel-sunk); padding: 1px 5px; border-radius: 4px; }
 
 /* A card enlarged on hover sits above the cards around it. */
 :where(.slot, .main, .pile, .prize, .entry):has(> * .card.lift:hover, > .card.lift:hover) {
@@ -70,13 +116,3 @@ code { background: var(--panel-sunk); padding: 1px 5px; border-radius: 4px; }
 .targeting .card:not(.lit) { filter: brightness(0.45); }
 .targeting .card.target-source { opacity: 0.35; }
 .targeting [data-drop]:has(.card.lit) { cursor: pointer; }
-
-/* On a touch screen every control is at least a fingertip's 44px. A
-   checkbox's label is its target. */
-@media (pointer: coarse) {
-  button,
-  select,
-  input:not([type='checkbox'], [type='radio']),
-  label:has(> input[type='checkbox'], > input[type='radio']) { min-height: 44px; min-width: 44px; }
-  label:has(> input[type='checkbox'], > input[type='radio']) { display: inline-flex; align-items: center; }
-}

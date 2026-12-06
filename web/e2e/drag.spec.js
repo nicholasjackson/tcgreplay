@@ -288,12 +288,19 @@ test('a press that barely moves is a tap, not a drag', async ({ page }, testInfo
 // in p1's deck (webtest.TwinPeak).
 const twinPeak = ['p1-59', 'p1-60'];
 
-// standingWarnings is the board's standing warnings: the header's ⚠ on a
-// mat, the list behind ☰ on a phone.
+// standingWarnings is the board's standing warnings: the list the
+// header's warnings badge opens on a mat, the list behind ☰ on a phone.
 async function standingWarnings(page, testInfo) {
   if (!isPhone(testInfo)) {
     const warn = page.locator('header .warn');
-    return (await warn.count()) ? (await warn.getAttribute('title')).split('\n') : [];
+    if (!(await warn.count())) return [];
+    await warn.click();
+    const list = page.getByRole('dialog', { name: 'Warnings' });
+    await expect(list).toBeVisible();
+    const lines = (await list.locator('.warning').allInnerTexts()).map((w) => w.replace(/^⚠\s*/, ''));
+    await page.keyboard.press('Escape');
+    await expect(list).toHaveCount(0);
+    return lines;
   }
   await page.getByRole('button', { name: 'Menu' }).tap();
   const dropdown = page.locator('.dropdown');

@@ -44,6 +44,55 @@ func TestGeneratedCurrentCatchesEdits(t *testing.T) {
 	}
 }
 
+// TestShadcnGeneratedCurrent: the committed shadcn.css is exactly what
+// tokens.json generates, so editing the shadcn section (or the file by
+// hand) without regenerating fails.
+func TestShadcnGeneratedCurrent(t *testing.T) {
+	want, err := GenerateShadcn()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile("shadcn.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Fatal("internal/design/shadcn.css is out of date with tokens.json: run go generate ./internal/design")
+	}
+}
+
+// TestShadcnCatchesEdits: a changed shadcn role, or a hand edit to the
+// generated file, no longer matches, which is what makes
+// TestShadcnGeneratedCurrent fail.
+func TestShadcnCatchesEdits(t *testing.T) {
+	committed, err := os.ReadFile("shadcn.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	edited := bytes.Replace(source, []byte(`{"name": "card", "value": "{panel}"`), []byte(`{"name": "card", "value": "{panel-raised}"`), 1)
+	if bytes.Equal(edited, source) {
+		t.Fatal("the planted edit did not change the source")
+	}
+	tok, err := Parse(edited)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Equal(tok.ShadcnCSS(), committed) {
+		t.Fatal("an edited shadcn section still matches the committed shadcn.css")
+	}
+	want, err := GenerateShadcn()
+	if err != nil {
+		t.Fatal(err)
+	}
+	hand := bytes.Replace(committed, []byte("--ui-card: var(--panel);"), []byte("--ui-card: #FFFFFF;"), 1)
+	if bytes.Equal(hand, committed) {
+		t.Fatal("the planted hand edit did not change the file")
+	}
+	if bytes.Equal(hand, want) {
+		t.Fatal("a hand-edited shadcn.css still matches what tokens.json generates")
+	}
+}
+
 // TestCSSThemes: every token is on :root with its default-theme value; the
 // other theme overrides only the tokens that vary by theme; each other mat
 // repoints the mat-* aliases at its own set; references become var().

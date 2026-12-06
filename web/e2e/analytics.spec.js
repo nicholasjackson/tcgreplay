@@ -106,19 +106,33 @@ async function branchPicker(page, testInfo) {
 }
 
 // switchBranches rewinds onto a branch of its own, then picks main again
-// in the branch picker, as a player switching lines does.
+// in the branch picker, as a player switching lines does. On a mat the
+// picker is the header's shadcn Select, whose shown value is "name · #n";
+// on a phone it is the native select behind ☰.
 async function switchBranches(page, testInfo) {
   const ids = await eventIds(page);
   expect(ids.length).toBeGreaterThan(1);
   await act(page, 'rewind', { event: ids[0], name: 'other-line' });
   let picker = await branchPicker(page, testInfo);
-  await expect(picker.locator('option')).toHaveCount(2);
-  await expect(picker).toHaveValue('other-line');
-  await picker.selectOption('main');
-  if (isPhone(testInfo)) await page.keyboard.press('Escape');
-  picker = await branchPicker(page, testInfo);
-  await expect(picker).toHaveValue('main');
-  if (isPhone(testInfo)) await page.keyboard.press('Escape');
+  if (isPhone(testInfo)) {
+    await expect(picker.locator('option')).toHaveCount(2);
+    await expect(picker).toHaveValue('other-line');
+    await picker.selectOption('main');
+    await page.keyboard.press('Escape');
+    picker = await branchPicker(page, testInfo);
+    await expect(picker).toHaveValue('main');
+    await page.keyboard.press('Escape');
+    return;
+  }
+  const shown = picker.locator('[data-slot="select-value"]');
+  await expect(shown).toHaveText(/^other-line · #\d+$/);
+  await picker.click();
+  const options = page.getByRole('listbox').getByRole('option');
+  await expect(options).toHaveCount(2);
+  await page.getByRole('listbox').getByRole('option', { name: /^main/ }).click();
+  await expect(shown).toHaveText(/^main · #\d+$/);
+  // The list has closed, so the board takes clicks again.
+  await expect(page.getByRole('listbox')).toHaveCount(0);
 }
 
 // actionSheet opens a card's action sheet by touch, which pushes a history

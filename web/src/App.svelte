@@ -14,6 +14,23 @@
   import Modal from './components/Modal.svelte';
   import Zoom from './components/Zoom.svelte';
   import markUrl from '../../internal/design/mark.svg';
+  import * as Tooltip from '$lib/components/ui/tooltip/index.js';
+  import * as Breadcrumb from '$lib/components/ui/breadcrumb/index.js';
+  import * as Select from '$lib/components/ui/select/index.js';
+  import * as Tabs from '$lib/components/ui/tabs/index.js';
+  import * as Popover from '$lib/components/ui/popover/index.js';
+  import { Switch } from '$lib/components/ui/switch/index.js';
+  import { Label } from '$lib/components/ui/label/index.js';
+  import { Badge, badgeVariants } from '$lib/components/ui/badge/index.js';
+  import { Button, buttonVariants } from '$lib/components/ui/button/index.js';
+  import { Separator } from '$lib/components/ui/separator/index.js';
+  import { cn } from '$lib/utils.js';
+  import GitBranchIcon from '@lucide/svelte/icons/git-branch';
+  import MenuIcon from '@lucide/svelte/icons/menu';
+  import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
+  import ContrastIcon from '@lucide/svelte/icons/contrast';
+  import PanelRightIcon from '@lucide/svelte/icons/panel-right';
+  import PanelBottomIcon from '@lucide/svelte/icons/panel-bottom';
 
   const snap = $derived(app.snap);
   const review = $derived(snap?.mode === 'review');
@@ -196,7 +213,7 @@
   }
   // menuOpen shows the header's menu of less frequent actions.
   let menuOpen = $state(false);
-  // warnOpen shows the header's warnings under its pill.
+  // warnOpen shows the header's warnings in their popover, under the badge.
   let warnOpen = $state(false);
   function menu(run) {
     menuOpen = false;
@@ -210,11 +227,32 @@
     act('set_mode', { mode });
   }
   function setReveal(ev) {
-    act('set_reveal', { reveal: ev.target.checked });
+    revealAll(ev.target.checked);
+  }
+  // revealAll is the header's Reveal all switch; setReveal the phone
+  // menu's checkbox.
+  function revealAll(reveal) {
+    act('set_reveal', { reveal });
   }
   function checkout(ev) {
-    act('checkout', { branch: ev.target.value });
+    checkoutBranch(ev.target.value);
   }
+  // checkoutBranch is the header's branch select; checkout the phone
+  // menu's native select.
+  function checkoutBranch(branch) {
+    act('checkout', { branch });
+  }
+  // branchLabel names a branch as the select shows it: "main · #12".
+  function branchLabel(b) {
+    return `${b.name} · #${b.head}`;
+  }
+  // modeTab fills the mode in force in primary, in both interfaces, as
+  // Studio's Play | Review switch did.
+  const modeTab = 'mode-tab data-active:bg-primary data-active:text-primary-foreground dark:data-active:bg-primary dark:data-active:text-primary-foreground dark:data-active:border-transparent';
+  const branchShown = $derived.by(() => {
+    const b = snap?.branches?.find((x) => x.name === snap.branch);
+    return b ? branchLabel(b) : snap?.branch;
+  });
   // ownName is the signed-in account's name (its email before the @) on
   // the hosted playmat, or '' on the desktop, which has no account.
   function ownName() {
@@ -280,31 +318,33 @@
   </button>
 {/snippet}
 
-<!-- The warnings pill opens the warnings, listed under it: the header's
-     on every layout, the phone's showing only the count. -->
+<!-- The warnings badge opens the warnings, listed in a popover under it:
+     the header's on every layout, the phone's showing only the count. Warn
+     colours have no shadcn role, so the badge keeps Studio's warn tokens. -->
 {#snippet warnings()}
   {#if snap?.warnings?.length}
     {@const n = snap.warnings.length}
-    <div class="warn-wrap">
-      <button class="warn" title={snap.warnings.join('\n')} aria-label="{n} {n === 1 ? 'warning' : 'warnings'}" aria-haspopup="dialog" aria-expanded={warnOpen} onclick={() => (warnOpen = !warnOpen)}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9.5 17h-19z" /><path d="M12 10v4" /><path d="M12 17.5v.01" /></svg>{n}<span class="warn-word" aria-hidden="true">{n === 1 ? ' warning' : ' warnings'}</span>
-      </button>
-      {#if warnOpen}
-        <div class="backdrop" onclick={() => (warnOpen = false)} role="presentation"></div>
-        <div class="dropdown warn-list" role="dialog" aria-label="Warnings">
-          {#each snap.warnings as w, i (i)}
-            <div class="warning">⚠ {w}</div>
-          {/each}
-        </div>
-      {/if}
-    </div>
+    <Popover.Root bind:open={warnOpen}>
+      <Popover.Trigger class={cn(badgeVariants({ variant: 'outline' }), 'warn')} aria-label="{n} {n === 1 ? 'warning' : 'warnings'}" aria-haspopup="dialog">
+        <TriangleAlertIcon aria-hidden="true" />{n}<span class="warn-word" aria-hidden="true">{n === 1 ? ' warning' : ' warnings'}</span>
+      </Popover.Trigger>
+      <Popover.Content class="warn-list" role="dialog" aria-label="Warnings" align="end">
+        {#each snap.warnings as w, i (i)}
+          <div class="warning">⚠ {w}</div>
+        {/each}
+      </Popover.Content>
+    </Popover.Root>
   {/if}
 {/snippet}
 
-<svelte:window bind:innerHeight={screenH} onkeydown={(ev) => ev.key === 'Escape' && (menuOpen = warnOpen = false)} />
+<svelte:window bind:innerHeight={screenH} onkeydown={(ev) => ev.key === 'Escape' && (menuOpen = false)} />
 
+<!-- One provider for every shadcn Tooltip on the board. -->
+<Tooltip.Provider>
 <div class="app" class:reveal={app.reveal} class:wide={!app.panelOpen || bottom} class:panel-bottom={bottom} class:panel-side={showTimeline && !phone && !bottom} class:landscape={app.wide} data-wide={app.wide} class:phone class:tablet={app.layout === 'tablet'} style:--fit="{fit}px" style:--main-h={mainH ? `${mainH}px` : null} style:--main-w={mainW ? `${mainW}px` : null} style:--block-w={blockW ? `${blockW}px` : null} style:--dock-h={bottom ? `${dockPx}px` : null}>
-  <header>
+  <!-- On a short phone the header lies over the mat, so its controls take
+       the mat's dark scope there. -->
+  <header data-scope={phone && screenH < 740 ? 'mat' : undefined}>
     {#if phone}
       <!-- A phone's header: the connection, whose turn it is, the
            warnings and ☰, which holds the rest. -->
@@ -321,60 +361,78 @@
       {@render warnings()}
     {:else}
       <span class="brand"><img src={markUrl} alt="" /><strong>TCG Replay</strong></span>
+      <Separator orientation="vertical" class="brand-sep" />
     {/if}
     {#if snap && !phone}
-      <!-- Where the game sits: "Games / Alice vs Bob". The playmat has no
+      <!-- Where the game sits: "Games › Alice vs Bob". The playmat has no
            page of games, so "Games" is plain text; a narrow window or a
            tablet shows the game's name alone. -->
-      <nav class="game" aria-label="Breadcrumb"><span class="crumb">Games</span><span class="crumb" aria-hidden="true">/</span><strong>{snap.game}</strong></nav>
-      <label class="branch">
+      <Breadcrumb.Root class="game" aria-label="Breadcrumb">
+        <Breadcrumb.List class="game-crumbs">
+          <Breadcrumb.Item class="crumb">Games</Breadcrumb.Item>
+          <Breadcrumb.Separator class="crumb" />
+          <Breadcrumb.Item><Breadcrumb.Page class="game-name">{snap.game}</Breadcrumb.Page></Breadcrumb.Item>
+        </Breadcrumb.List>
+      </Breadcrumb.Root>
+      <!-- The branch, its name and step number in IBM Plex Mono. -->
+      <span class="branch text-muted-foreground">
         <span class="branch-label">Branch</span>
-        <select value={snap.branch} onchange={checkout} aria-label="branch">
-          {#each snap.branches as b (b.name)}
-            <option value={b.name}>{b.name} · #{b.head}</option>
-          {/each}
-        </select>
-      </label>
-      <!-- Play or Review: a segmented switch over two radios, each named
-           for its mode. -->
-      <div class="mode" role="radiogroup" aria-label="Mode">
-        <label class:on={!review}><input type="radio" name="mode" aria-label="Play mode" checked={!review} onchange={() => pickMode('play')} />Play</label>
-        <label class:on={review}><input type="radio" name="mode" aria-label="Review mode" checked={review} onchange={() => pickMode('review')} />Review</label>
-      </div>
+        <Select.Root type="single" value={snap.branch} onValueChange={checkoutBranch} items={snap.branches.map((b) => ({ value: b.name, label: branchLabel(b) }))}>
+          <Select.Trigger aria-label="branch" class="branch-select font-(family-name:--font-mono)">
+            <GitBranchIcon aria-hidden="true" />
+            <span data-slot="select-value">{branchShown}</span>
+          </Select.Trigger>
+          <Select.Content align="start">
+            {#each snap.branches as b (b.name)}
+              <Select.Item value={b.name} label={branchLabel(b)} class="font-(family-name:--font-mono)" />
+            {/each}
+          </Select.Content>
+        </Select.Root>
+      </span>
+      <!-- Play or Review: tabs, the mode in force filled in primary. -->
+      <Tabs.Root value={review ? 'review' : 'play'} onValueChange={pickMode}>
+        <Tabs.List aria-label="Mode" class="mode">
+          <Tabs.Trigger value="play" class={modeTab}>Play</Tabs.Trigger>
+          <Tabs.Trigger value="review" class={modeTab}>Review</Tabs.Trigger>
+        </Tabs.List>
+      </Tabs.Root>
       {#if review}
-        <label class="toggle reveal-toggle"><input type="checkbox" checked={app.reveal} onchange={setReveal} /> Reveal all</label>
+        <span class="reveal-toggle"><Switch id="reveal-all" checked={app.reveal} onCheckedChange={revealAll} /><Label for="reveal-all" class="reveal-label">Reveal all</Label></span>
       {/if}
     {/if}
     {#if !phone}
       <span class="spacer"></span>
       {#snippet conn()}
-        <span class="conn"><span class="dot" class:on={app.connected} title={app.connected ? 'Connected' : 'Reconnecting…'}></span>{app.connected ? 'Live' : 'Reconnecting…'}</span>
+        <Badge variant="outline" class="conn"><span class="dot" class:on={app.connected} title={app.connected ? 'Connected' : 'Reconnecting…'}></span>{app.connected ? 'Live' : 'Reconnecting…'}</Badge>
       {/snippet}
       {#if app.layout === 'tablet'}
         <!-- A tablet: the connection, the warnings, then the button that
              hides and shows the timeline, as ☰ does. -->
         {@render conn()}
         {@render warnings()}
-        <button class="panel-toggle" aria-label="{app.panelOpen ? 'Hide' : 'Show'} timeline" aria-pressed={app.panelOpen} onclick={() => (app.panelOpen = !app.panelOpen)}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="16" rx="2" />
-            {#if app.panelAt === 'bottom'}<path d="M3 14h18" />{:else}<path d="M15 4v16" />{/if}
-          </svg>
-        </button>
+        <Tooltip.Root>
+          <Tooltip.Trigger class={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'panel-toggle')} aria-label="{app.panelOpen ? 'Hide' : 'Show'} timeline" aria-pressed={app.panelOpen} onclick={() => (app.panelOpen = !app.panelOpen)}>
+            {#if app.panelAt === 'bottom'}<PanelBottomIcon aria-hidden="true" />{:else}<PanelRightIcon aria-hidden="true" />{/if}
+          </Tooltip.Trigger>
+          <Tooltip.Content side="bottom">{app.panelOpen ? 'Hide' : 'Show'} timeline</Tooltip.Content>
+        </Tooltip.Root>
       {:else}
         {@render warnings()}
         {@render conn()}
         <!-- The theme button switches the interface between light and dark,
              as ☰'s Interface choice does. -->
-        <button class="theme" aria-label={app.theme === 'dark' ? 'Use the light interface' : 'Use the dark interface'} title="Light or dark interface" onclick={() => setTheme(app.theme === 'dark' ? 'light' : 'dark')}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" class="fill" /></svg>
-        </button>
+        <Tooltip.Root>
+          <Tooltip.Trigger class={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'theme')} aria-label={app.theme === 'dark' ? 'Use the light interface' : 'Use the dark interface'} onclick={() => setTheme(app.theme === 'dark' ? 'light' : 'dark')}>
+            <ContrastIcon aria-hidden="true" />
+          </Tooltip.Trigger>
+          <Tooltip.Content side="bottom">Light or dark interface</Tooltip.Content>
+        </Tooltip.Root>
       {/if}
     {/if}
     <div class="more">
-      <button class="burger" aria-label="Menu" aria-haspopup="menu" aria-expanded={menuOpen} onclick={() => (menuOpen = !menuOpen)}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>{#if phone && snap?.warnings?.length}<span class="badge" aria-label="{snap.warnings.length} warnings">{snap.warnings.length}</span>{/if}
-      </button>
+      <Button variant="outline" size="icon" class="burger" aria-label="Menu" aria-haspopup="menu" aria-expanded={menuOpen} onclick={() => (menuOpen = !menuOpen)}>
+        <MenuIcon aria-hidden="true" />{#if phone && snap?.warnings?.length}<span class="badge" aria-label="{snap.warnings.length} warnings">{snap.warnings.length}</span>{/if}
+      </Button>
       {#if menuOpen}
         <div class="backdrop" onclick={() => (menuOpen = false)} role="presentation"></div>
         <div class="dropdown" role="menu">
@@ -547,6 +605,7 @@
   <Modal />
   <Zoom />
 </div>
+</Tooltip.Provider>
 
 <style>
   /* The app is one screen tall, never more: the header, any banners, then
@@ -686,9 +745,10 @@
     font-size: var(--fs-ui);
   }
   .app.phone header button { border-radius: var(--space-2); }
-  .app.phone header .burger svg { width: 20px; height: 20px; }
-  .app.phone header button.warn { gap: var(--space-1); padding: 0 10px; font-size: var(--fs-13); }
-  .app.phone header button.warn svg { width: 16px; height: 16px; }
+  .app.phone header :global(.burger) { border-radius: var(--space-2); }
+  .app.phone header :global(.burger svg) { width: 20px; height: 20px; }
+  .app.phone header :global(.warn) { gap: var(--space-1); padding: 0 10px; font-size: var(--fs-13); }
+  .app.phone header :global(.warn svg) { width: 16px; height: 16px; }
   .turn-tag {
     padding: 3px 7px;
     border-radius: var(--radius-xs);
@@ -707,7 +767,7 @@
     /* No room to spare: the rows may close up entirely. */
     .app.phone main { row-gap: 0; }
     .app.phone header { position: absolute; top: 0; left: 0; z-index: 6; min-height: 0; gap: 6px; padding: var(--space-1) 4px var(--space-1) 8px; background: none; border: 0; }
-    .app.phone header :is(.turn-tag, .whose, .spacer, .warn-wrap) { display: none; }
+    .app.phone header :is(.turn-tag, .whose, .spacer), .app.phone header :global(.warn) { display: none; }
     .app.phone .dropdown { right: auto; left: 0; }
     .app.phone .badge {
       display: block;
@@ -724,9 +784,7 @@
       font: var(--fw-num) var(--fs-num-s)/16px var(--font-mono);
     }
   }
-  header button.warn { width: auto; gap: var(--space-1); padding: 0 var(--space-2); border-color: var(--warn-line); background: var(--warn-bg); color: var(--warn-ink); font-weight: 600; }
-  header button.warn:hover:not(:disabled) { border-color: var(--warn-line); background: var(--warn-bg); }
-  .burger { position: relative; }
+  header :global(.burger) { position: relative; }
   .warning {
     margin: 2px 4px;
     padding: 6px 10px;
@@ -758,113 +816,63 @@
     gap: var(--space-2) var(--space-4);
     min-height: var(--header-height);
     padding: var(--space-1) var(--space-5);
-    background: var(--panel);
-    color: var(--ink);
-    border-bottom: 1px solid var(--line);
+    /* The bar's colours are shadcn roles (card, foreground, border), which
+       the generated theme maps to Studio's panel, ink and line. */
+    background: var(--ui-card);
+    color: var(--ui-foreground);
+    border-bottom: 1px solid var(--ui-border);
     flex-wrap: wrap;
     /* Header text is today's 13px up to 1920px wide and grows a little
        above it, to 15px at 3840 (--fs-grow-13, app.css). */
     font-size: var(--fs-grow-13);
   }
   header button, header select { font-size: inherit; }
-  header svg { width: 1.38em; height: 1.38em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  /* The shadcn controls take the header's own text size (13px, growing
+     above 1920px) rather than shadcn's 14px; their colours and shapes are
+     the components' own, from the shadcn roles. */
+  header :global([data-slot]) { font-size: inherit; }
   .brand { display: flex; align-items: center; gap: 0.77em; }
   .brand img { width: 2.3em; height: 2.3em; display: block; }
   .brand strong { font-size: 1.3em; font-weight: 700; }
-  /* The breadcrumb: "Games /" in muted, the game's name in ink. */
-  .game { display: flex; align-items: center; gap: 0.6em; min-width: 0; color: var(--muted); }
-  .game strong { color: var(--ink); font-weight: var(--fw-ui-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .branch { display: flex; align-items: center; gap: 0.6em; color: var(--muted); font-size: 0.92em; }
-  .branch select {
-    height: 2.5em;
-    padding: 0 0.77em;
-    border-radius: var(--radius-s);
-    border: 1px solid var(--control-line);
-    background: var(--panel);
-    color: var(--ink);
-    font-family: var(--font-mono);
-    font-weight: 500;
-    font-size: 1.09em;
-  }
+  header :global(.brand-sep) { align-self: center; height: 1.85em; }
+  /* The breadcrumb: "Games ›" in muted, the game's name in ink. */
+  header :global(.game) { min-width: 0; }
+  header :global(.game-crumbs) { flex-wrap: nowrap; }
+  header :global(.game-name) { display: block; font-weight: var(--fw-ui-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .branch { display: flex; align-items: center; gap: 0.6em; }
+  header :global(.branch-select) { font-weight: 500; }
+  header :global(.branch-select svg:first-child) { opacity: 0.6; }
   /* Play | Review: the mode in force is filled in primary. */
-  .mode { display: flex; border: 1px solid var(--control-line); border-radius: var(--radius-s); overflow: hidden; }
-  .mode label {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 2.3em;
-    padding: 0 1.08em;
-    background: var(--panel);
-    color: var(--muted);
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .mode label + label { border-left: 1px solid var(--control-line); }
-  .mode label:hover { background: var(--hover); }
-  .mode label.on { background: var(--primary); color: var(--on-primary); cursor: default; }
-  .mode label:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: -4px; }
-  .mode input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
-  .toggle { display: flex; gap: 0.6em; align-items: center; cursor: pointer; }
-  .toggle input { width: 1.23em; height: 1.23em; margin: 0; accent-color: var(--primary); }
+  header :global(.mode-tab) { padding-inline: 0.85em; font-weight: 600; }
+  .reveal-toggle { display: inline-flex; align-items: center; gap: 0.6em; }
   .spacer { flex: 1; }
-  header .warn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.46em;
-    height: 2.3em;
-    padding: 0 0.77em;
-    border-radius: var(--radius-s);
-    border: 1px solid var(--warn-line);
-    background: var(--warn-bg);
-    color: var(--warn-ink);
-    font-weight: 600;
-    cursor: help;
-  }
-  header .warn svg { width: 1.15em; height: 1.15em; }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .conn { display: inline-flex; align-items: center; gap: 0.46em; color: var(--muted); }
-  .dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--danger); }
+  header :global(.conn) { gap: 0.46em; height: auto; padding-block: 0.2em; }
+  .dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--ui-destructive); }
+  /* Live has no shadcn role: the dot keeps Studio's live token. */
   .dot.on { background: var(--live); }
-  header button {
-    display: grid;
-    place-items: center;
-    width: 2.6em;
-    height: 2.6em;
-    padding: 0;
-    border-radius: var(--radius-s);
-    border: 1px solid var(--control-line);
-    background: var(--panel);
-    color: var(--ink);
-  }
-  header button:hover:not(:disabled) { border-color: var(--control-line); background: var(--hover); }
-  header button[aria-pressed='true'] { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
-  header button[aria-pressed='true']:hover:not(:disabled) { border-color: var(--primary); background: var(--primary); }
-  /* The warnings pill: warn colours, a triangle, the count and the word. */
-  header button.warn {
-    display: inline-flex;
-    align-items: center;
+  /* The warnings badge: warn colours, a triangle, the count and the word. */
+  header :global(.warn) {
     gap: 0.46em;
-    width: auto;
     height: 2.3em;
     padding: 0 0.77em;
+    border-radius: var(--radius-s);
     border-color: var(--warn-line);
     background: var(--warn-bg);
     color: var(--warn-ink);
     font-weight: 600;
     cursor: pointer;
   }
-  .warn-wrap { position: relative; }
-  .warn-list { max-width: min(420px, calc(100vw - 32px)); }
-  .warn-list .warning { max-width: none; }
-  header svg .fill { fill: currentColor; stroke: none; }
+  header :global(.warn svg) { width: 1.15em; height: 1.15em; }
+  header :global(.panel-toggle[aria-pressed='true']) { background: var(--ui-muted); }
+  :global(.warn-list) { width: auto; max-width: min(420px, calc(100vw - 32px)); gap: 0; padding: var(--space-1); font-size: var(--fs-grow-13); }
+  :global(.warn-list) .warning { max-width: none; }
   /* A narrow window and a tablet: the game's name alone, the select
      without its label, the pill with only its count, and no theme button
      (☰'s Interface choice stays). */
   @media (max-width: 1199px) {
-    header :is(.crumb, .branch-label, .warn-word, .theme) { display: none; }
+    header :is(.branch-label, .warn-word), header :global(:is(.crumb, .theme)) { display: none; }
   }
-  .app.tablet header :is(.crumb, .branch-label, .warn-word) { display: none; }
+  .app.tablet header :is(.branch-label, .warn-word), .app.tablet header :global(.crumb) { display: none; }
   .more { position: relative; }
   .backdrop { position: fixed; inset: 0; z-index: 70; }
 
@@ -1056,12 +1064,11 @@
   /* On a touch screen every header control is at least a fingertip's 44px. */
   @media (pointer: coarse) {
     .app:not(.phone) header { min-height: 60px; }
-    header button, .mode, .branch select { border-radius: var(--space-2); }
-    header .warn, .mode { min-height: var(--touch-target); }
-    header .warn, header button.warn { min-width: var(--touch-target); height: var(--touch-target); justify-content: center; }
-    .mode label { height: auto; }
-    header button { width: var(--touch-target); height: var(--touch-target); }
-    .branch select { height: var(--touch-target); }
+    header :global(.warn) { min-width: var(--touch-target); height: var(--touch-target); justify-content: center; }
+    /* The switch is shadcn's small toggle: its row, with the label (the
+       label is a target too), is a fingertip tall. */
+    .reveal-toggle { min-height: var(--touch-target); }
+    header :global(.reveal-label) { align-self: stretch; }
     aside .dock { width: var(--touch-target); height: var(--touch-target); }
     .grip { height: var(--touch-target); }
   }

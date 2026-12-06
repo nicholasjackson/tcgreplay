@@ -139,6 +139,19 @@ test.describe("the What's new page", () => {
     await expect(entry).toContainText('A new logo');
   });
 
+  test('the newest entry announces the redrawn header, dated, needing no refresh', async ({ page }) => {
+    await page.goto('/docs/whats-new');
+    const entry = page.locator('[data-entry]').first();
+    await expect(entry.locator('h2')).toContainText("The board's header, redrawn");
+    await expect(entry).toHaveAttribute('data-date', '2026-12-06');
+    await expect(entry.locator('time')).toHaveText('6 December 2026');
+    await expect(entry.locator('[data-refresh]')).toHaveText(/^No refresh needed/);
+    await expect(entry.locator('a[href="/docs/connect#refresh"]')).toHaveCount(0);
+    for (const words of ['Studio colours', 'Play and Review are tabs', 'Reveal all is a switch', 'warnings badge', 'no more room than before']) {
+      await expect(entry).toContainText(words);
+    }
+  });
+
   test('the entries hang on a timeline, newest at the top, each dated above its title', async ({ page }) => {
     await page.goto('/docs/whats-new');
     const entries = page.locator('[data-whats-new] > li[data-entry]');

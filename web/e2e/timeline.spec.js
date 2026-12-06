@@ -181,9 +181,19 @@ test('a line\'s Play from here plays on from its event, and its Rewind to here r
     await hit(page.getByRole('button', { name: 'Menu' }), testInfo);
   }
   const branch = page.getByRole('combobox', { name: 'branch' });
-  await expect(branch.locator('option')).toHaveCount(2);
-  await expect(branch).toHaveValue(`at-${id}`);
-  await expect(branch.locator('option:checked')).toHaveText(`at-${id} · #${id}`);
+  if (isPhone(testInfo)) {
+    await expect(branch.locator('option')).toHaveCount(2);
+    await expect(branch).toHaveValue(`at-${id}`);
+    await expect(branch.locator('option:checked')).toHaveText(`at-${id} · #${id}`);
+    return;
+  }
+  // On a mat the header's Select shows the chosen branch and its step, and
+  // lists both branches once opened.
+  await expect(branch.locator('[data-slot="select-value"]')).toHaveText(`at-${id} · #${id}`);
+  await hit(branch, testInfo);
+  await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(2);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('listbox')).toHaveCount(0);
 });
 
 test('each player\'s half\'s Rewind lands on its start, and setup\'s on the end of setup', async ({ page }, testInfo) => {

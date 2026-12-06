@@ -1,5 +1,7 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import tailwindcss from '@tailwindcss/vite';
+import path from 'node:path';
 
 const addr = process.env.TCGREPLAY_ADDR || '127.0.0.1:7777';
 // TCGREPLAY_LAN=1 serves the dev board to other devices on the network (a
@@ -12,7 +14,10 @@ const asLocal = lan ? { changeOrigin: true, headers: { origin: `http://${addr}` 
 // The build lands inside the Go package so go:embed can reach it
 // (go:embed cannot read parent directories).
 export default defineConfig({
-  plugins: [svelte()],
+  // Tailwind CSS v4 styles the shadcn-svelte components in src/lib/components/ui
+  // (components.json); $lib is the alias their imports use.
+  plugins: [tailwindcss(), svelte()],
+  resolve: { alias: { $lib: path.resolve('./src/lib') } },
   build: {
     outDir: '../internal/webui/dist/app',
     emptyOutDir: true,
