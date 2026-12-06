@@ -15,6 +15,15 @@
 # move note may), and never say TCG Replay is in ChatGPT's directory while
 # site/src/lib/listing.ts says it is not listed.
 
+- date: 2026-12-06
+  title: The board's header, redrawn
+  refresh: false
+  changes:
+    - "The board's header has been redrawn in the Studio colours, in both the light and dark interface and on every mat. The branch is now a picker showing its name and step, Play and Review are tabs, Reveal all is a switch, and the connection and any warnings show as badges. Click the warnings badge to see the list."
+    - "The header's buttons have icons, and with a mouse each shows its name when you point at it."
+    - "The header takes no more room than before, and on a touch screen every control in it is still big enough to tap."
+    - "Nothing changes for your assistant, so there is no need to refresh its connection to TCG Replay."
+
 - date: 2026-11-29
   title: Reviews that ask before they tell, and saved games
   refresh: true

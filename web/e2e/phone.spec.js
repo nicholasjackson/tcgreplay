@@ -260,7 +260,9 @@ test('the header keeps the dot, warnings and ☰, and ☰ reaches every other co
   const header = page.locator('header');
   await expect(header.locator('.dot')).toBeVisible();
   await expect(menu(page)).toBeVisible();
-  await expect(header.locator('label.branch')).toHaveCount(0);
+  // The header itself has no branch picker or mode tabs on a phone.
+  await expect(header.getByRole('combobox', { name: 'branch' })).toHaveCount(0);
+  await expect(header.getByRole('tablist', { name: 'Mode' })).toHaveCount(0);
 
   await menu(page).tap();
   await expect(page.locator('.dropdown')).toContainText('board-test');
@@ -389,9 +391,9 @@ test('tablets and desktops use none of the phone board', async ({ page }, testIn
   // The header keeps its controls, and ☰ its timeline choices.
   const header = page.locator('header');
   await expect(header.getByText('TCG Replay', { exact: true })).toBeVisible();
-  await expect(header.locator('label.branch select')).toHaveValue('main');
-  await expect(header.getByLabel('Review mode')).toBeChecked();
-  await expect(header.getByLabel('Reveal all')).toBeVisible();
+  await expect(header.getByRole('combobox', { name: 'branch' }).locator('[data-slot="select-value"]')).toHaveText(/^main · #\d+$/);
+  await expect(header.getByRole('tablist', { name: 'Mode' }).getByRole('tab', { name: 'Review', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(header.getByRole('switch', { name: 'Reveal all' })).toBeVisible();
   await page.getByRole('button', { name: 'Menu' }).click();
   await expect(page.getByRole('menuitem', { name: 'Hide timeline' })).toBeVisible();
   // Beside the board the timeline's control row has no room for the dock

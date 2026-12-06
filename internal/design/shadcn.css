@@ -1,0 +1,69 @@
+/* Generated from the shadcn section of internal/design/tokens.json by
+   go generate ./internal/design. Do not edit: change tokens.json and regenerate.
+   The board's Tailwind theme for its shadcn-svelte components (web/src/app.css). */
+:root, [data-theme], [data-mat] {
+  --ui-background: var(--bg);
+  --ui-foreground: var(--ink);
+  --ui-card: var(--panel);
+  --ui-card-foreground: var(--ink);
+  --ui-popover: var(--panel-raised);
+  --ui-popover-foreground: var(--ink);
+  --ui-primary: var(--primary);
+  --ui-primary-foreground: var(--on-primary);
+  --ui-secondary: var(--panel-sunk);
+  --ui-secondary-foreground: var(--ink);
+  --ui-muted: var(--panel-sunk);
+  --ui-muted-foreground: var(--muted);
+  --ui-accent: var(--hover);
+  --ui-accent-foreground: var(--ink);
+  --ui-destructive: var(--danger);
+  --ui-border: var(--line);
+  --ui-input: var(--control-line);
+  --ui-ring: var(--brand-cyan);
+  --ui-radius: calc(var(--radius-s) + 2px);
+}
+[data-scope='mat'] {
+  --ui-background: var(--mat-surface);
+  --ui-foreground: var(--mat-ink);
+  --ui-card: var(--mat-zone);
+  --ui-card-foreground: var(--mat-ink);
+  --ui-popover: var(--mat-zone);
+  --ui-popover-foreground: var(--mat-ink);
+  --ui-primary: var(--accent);
+  --ui-primary-foreground: var(--on-accent);
+  --ui-secondary: var(--mat-chip);
+  --ui-secondary-foreground: var(--mat-ink);
+  --ui-muted: var(--mat-chip);
+  --ui-muted-foreground: var(--mat-muted);
+  --ui-accent: var(--mat-chip);
+  --ui-accent-foreground: var(--mat-ink);
+  --ui-destructive: var(--damage-ink);
+  --ui-border: var(--mat-slot-line);
+  --ui-input: var(--mat-slot-line);
+}
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, [data-scope=mat], [data-scope=mat] *));
+@theme inline {
+  --color-*: initial;
+  --color-background: var(--ui-background);
+  --color-foreground: var(--ui-foreground);
+  --color-card: var(--ui-card);
+  --color-card-foreground: var(--ui-card-foreground);
+  --color-popover: var(--ui-popover);
+  --color-popover-foreground: var(--ui-popover-foreground);
+  --color-primary: var(--ui-primary);
+  --color-primary-foreground: var(--ui-primary-foreground);
+  --color-secondary: var(--ui-secondary);
+  --color-secondary-foreground: var(--ui-secondary-foreground);
+  --color-muted: var(--ui-muted);
+  --color-muted-foreground: var(--ui-muted-foreground);
+  --color-accent: var(--ui-accent);
+  --color-accent-foreground: var(--ui-accent-foreground);
+  --color-destructive: var(--ui-destructive);
+  --color-border: var(--ui-border);
+  --color-input: var(--ui-input);
+  --color-ring: var(--ui-ring);
+  --radius-sm: calc(var(--ui-radius) - 4px);
+  --radius-md: calc(var(--ui-radius) - 2px);
+  --radius-lg: var(--ui-radius);
+  --radius-xl: calc(var(--ui-radius) + 4px);
+}

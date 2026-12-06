@@ -120,9 +120,15 @@ test('the timeline shows its rewind and play buttons on a touch screen, and they
     await page.getByRole('button', { name: 'Close the timeline' }).tap();
     await page.getByRole('button', { name: 'Menu' }).tap();
   }
-  await expect(page.getByRole('combobox', { name: 'branch' }).locator('option')).toHaveCount(2);
   if (isPhone(testInfo)) {
+    await expect(page.getByRole('combobox', { name: 'branch' }).locator('option')).toHaveCount(2);
     await page.getByRole('menuitem', { name: 'Show timeline' }).tap();
+  } else {
+    // The tablet's header Select lists its branches once opened.
+    await page.getByRole('combobox', { name: 'branch' }).tap();
+    await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(2);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
   }
 
   const again = page.locator('.line').filter({ hasText: 'Move Riolu' }).first();

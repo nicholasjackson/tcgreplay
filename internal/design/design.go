@@ -48,6 +48,7 @@ type Tokens struct {
 	Radius  Family `json:"radius"`
 	Shadow  Family `json:"shadow"`
 	Size    Family `json:"size"`
+	Shadcn  Shadcn `json:"shadcn"`
 	Pairs   []Pair `json:"pairs"`
 }
 
@@ -93,6 +94,28 @@ type TypeStyle struct {
 	FontWeight    string `json:"fontWeight,omitempty"`
 	LetterSpacing string `json:"letterSpacing,omitempty"`
 	Usage         string `json:"usage,omitempty"`
+}
+
+// Shadcn is shadcn-svelte's theme as Studio tokens: the design's mapping
+// table (shadcn-duo/design.md) as data. ShadcnCSS writes it into
+// shadcn.css, the board's Tailwind theme.
+type Shadcn struct {
+	Usage string `json:"usage,omitempty"`
+	// Scope names the mat scope: an element with data-scope="<scope>"
+	// takes each role's Mat reference instead of its Value.
+	Scope string `json:"scope"`
+	Roles []Role `json:"roles"`
+}
+
+// Role is one shadcn colour role (background, muted-foreground …) or the
+// radius. Value is a {token} reference, or for a size an expression over
+// var(--token) references; Mat is its {token} reference inside the mat
+// scope, empty when it keeps Value there. Neither may hold a value of its
+// own, so a token edit flows through to the role.
+type Role struct {
+	Name  string `json:"name"`
+	Value string `json:"value"`
+	Mat   string `json:"mat,omitempty"`
 }
 
 // Pair is a foreground and background colour the design puts together,
@@ -151,12 +174,57 @@ func Parse(b []byte) (Tokens, error) {
 			}
 		}
 	}
+	if err := t.Shadcn.check(names); err != nil {
+		return t, err
+	}
 	for _, p := range t.Pairs {
 		if !names[p.Text] || !names[p.Background] || p.Min <= 0 {
 			return t, fmt.Errorf("design: pair %s on %s names an unknown token or has no minimum", p.Text, p.Background)
 		}
 	}
 	return t, nil
+}
+
+// tokenVar matches a var(--name) reference inside a role's expression.
+var tokenVar = regexp.MustCompile(`var\(--([-\w]+)\)`)
+
+// check refuses an unnamed or repeated role, a reference to an unknown
+// token, and a role value that is not made of token references.
+func (s Shadcn) check(names map[string]bool) error {
+	seen := map[string]bool{}
+	for _, r := range s.Roles {
+		if r.Name == "" || seen[r.Name] {
+			return fmt.Errorf("design: tokens.json: shadcn role %q is unnamed or repeated", r.Name)
+		}
+		seen[r.Name] = true
+		if r.Value == "" {
+			return fmt.Errorf("design: shadcn role %q has no value", r.Name)
+		}
+		for _, v := range []string{r.Value, r.Mat} {
+			if v == "" {
+				continue
+			}
+			if m := ref.FindStringSubmatch(v); m != nil {
+				if !names[m[1]] {
+					return fmt.Errorf("design: shadcn role %q refers to unknown token %q", r.Name, m[1])
+				}
+				continue
+			}
+			uses := tokenVar.FindAllStringSubmatch(v, -1)
+			if len(uses) == 0 || hexColour.MatchString(v) || colourFn.MatchString(v) {
+				return fmt.Errorf("design: shadcn role %q is %q: it must be a {token} reference or an expression over var(--token)", r.Name, v)
+			}
+			for _, u := range uses {
+				if !names[u[1]] {
+					return fmt.Errorf("design: shadcn role %q refers to unknown token %q", r.Name, u[1])
+				}
+			}
+		}
+	}
+	if len(s.Roles) > 0 && s.Scope == "" {
+		return fmt.Errorf("design: tokens.json: shadcn needs a scope for its mat roles")
+	}
+	return nil
 }
 
 // all lists every token that is written as --<name>.
@@ -330,5 +398,62 @@ func (t Tokens) CSS() []byte {
 		}
 		b.WriteString("}\n")
 	}
+	return []byte(b.String())
+}
+
+// GenerateShadcn writes shadcn.css from the embedded token source.
+func GenerateShadcn() ([]byte, error) {
+	t, err := Load()
+	if err != nil {
+		return nil, err
+	}
+	return t.ShadcnCSS(), nil
+}
+
+// ShadcnCSS renders the shadcn section as the board's Tailwind theme:
+//   - each role as a raw --ui-<name> variable referring to its Studio
+//     token, on the root and wherever a theme or mat is set, so it follows
+//     every theme and mat with no value of its own;
+//   - the mat scope, repointing the roles at the current mat's colours;
+//   - the dark variant shadcn's dark: classes use, on the dark interface
+//     and inside the mat scope;
+//   - Tailwind's theme, with its own colour palette cleared, mapping
+//     --color-<name> and the radius steps onto the --ui-* variables.
+//
+// The raw variables are --ui-<name>, not shadcn's stock names, because
+// Studio already owns --muted, --accent and --primary with other meanings.
+func (t Tokens) ShadcnCSS() []byte {
+	s := t.Shadcn
+	var b strings.Builder
+	b.WriteString("/* Generated from the shadcn section of internal/design/tokens.json by\n   go generate ./internal/design. Do not edit: change tokens.json and regenerate.\n   The board's Tailwind theme for its shadcn-svelte components (web/src/app.css). */\n")
+	b.WriteString(":root, [data-theme], [data-mat] {\n")
+	for _, r := range s.Roles {
+		fmt.Fprintf(&b, "  --ui-%s: %s;\n", r.Name, css(r.Value))
+	}
+	b.WriteString("}\n")
+	fmt.Fprintf(&b, "[data-scope='%s'] {\n", s.Scope)
+	for _, r := range s.Roles {
+		if r.Mat != "" {
+			fmt.Fprintf(&b, "  --ui-%s: %s;\n", r.Name, css(r.Mat))
+		}
+	}
+	b.WriteString("}\n")
+	fmt.Fprintf(&b, "@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, [data-scope=%s], [data-scope=%s] *));\n", s.Scope, s.Scope)
+	b.WriteString("@theme inline {\n  --color-*: initial;\n")
+	radius := false
+	for _, r := range s.Roles {
+		if r.Name == "radius" {
+			radius = true
+			continue
+		}
+		fmt.Fprintf(&b, "  --color-%s: var(--ui-%s);\n", r.Name, r.Name)
+	}
+	if radius {
+		b.WriteString("  --radius-sm: calc(var(--ui-radius) - 4px);\n")
+		b.WriteString("  --radius-md: calc(var(--ui-radius) - 2px);\n")
+		b.WriteString("  --radius-lg: var(--ui-radius);\n")
+		b.WriteString("  --radius-xl: calc(var(--ui-radius) + 4px);\n")
+	}
+	b.WriteString("}\n")
 	return []byte(b.String())
 }
