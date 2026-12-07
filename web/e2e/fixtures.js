@@ -326,5 +326,35 @@ export async function attached(page, regionName, title, testInfo) {
   if (isTouch(testInfo)) await pokemon.tap();
   else await pokemon.click({ button: 'right' });
   const name = title.replace(/ \([^)]*\)$/, '');
-  return page.locator('.sheet section[aria-label="Attached"]').getByRole('button', { name: new RegExp(`^${name}`) }).first();
+  return page.locator('[data-mode] section[aria-label="Attached"]').getByRole('button', { name: new RegExp(`^${name}`) }).first();
+}
+
+// menuOf is ☰'s open menu (the DropdownMenu's content; a submenu is a
+// second menu).
+export function menuOf(page) {
+  return page.getByRole('menu').first();
+}
+
+// timelineItem returns one of ☰'s timeline items by name ("Hide
+// timeline", "Move timeline below the board"), opening the Timeline
+// submenu first where there is one (a phone's Show timeline is a plain
+// item). ☰ must be open.
+export async function timelineItem(page, name) {
+  await expect(menuOf(page)).toBeVisible();
+  const sub = page.getByRole('menuitem', { name: 'Timeline', exact: true });
+  if (await sub.count()) await sub.click();
+  const item = page.getByRole('menuitem', { name, exact: true });
+  await expect(item).toBeVisible();
+  return item;
+}
+
+// branchItems opens ☰'s Branch submenu on a phone (☰ must be open) and
+// returns its radio items, one per branch ("main · #12").
+export async function branchItems(page) {
+  await expect(menuOf(page)).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Branch', exact: true }).click();
+  await expect(page.getByRole('menu')).toHaveCount(2);
+  const items = page.getByRole('menu').last().getByRole('menuitemradio');
+  await expect(items.first()).toBeVisible();
+  return items;
 }

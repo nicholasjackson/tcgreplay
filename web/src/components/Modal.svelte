@@ -3,21 +3,35 @@
   // the end-of-turn prompt when the clipboard is unavailable, and About
   // (the fan-project notice, card-data credit and help link, from the
   // notice file the website shares).
-  import { app, cardInfo, imageSrc, nextImageStage, openSheet, setActionKey } from '../lib/store.svelte.js';
-  import { categoryOf, handMenu, openDeckList, openSearch, pileCardActions, pileCells, pileKey } from '../lib/actions.js';
+  import { app, cardInfo, imageSrc, nextImageStage, openSheet } from '../lib/store.svelte.js';
+  import { categoryOf, handMenu, openDeckList, openSearch, pileCardActions, pileCells, seatArgs } from '../lib/actions.js';
   import { act } from '../lib/ws.js';
+  import * as Dialog from '$lib/components/ui/dialog/index.js';
+  import * as Item from '$lib/components/ui/item/index.js';
+  import * as ButtonGroup from '$lib/components/ui/button-group/index.js';
+  import * as Tooltip from '$lib/components/ui/tooltip/index.js';
+  import * as Select from '$lib/components/ui/select/index.js';
+  import { Badge } from '$lib/components/ui/badge/index.js';
+  import { Button } from '$lib/components/ui/button/index.js';
+  import { Input } from '$lib/components/ui/input/index.js';
+  import Search from '@lucide/svelte/icons/search';
+  import Shuffle from '@lucide/svelte/icons/shuffle';
+  import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+  import HandCoins from '@lucide/svelte/icons/hand-coins';
+  import { ICONS } from '../lib/icons.js';
   import Card from './Card.svelte';
-  import Icon from './Icon.svelte';
+  import { Textarea } from '$lib/components/ui/textarea/index.js';
   import notice from '../../../internal/notice/notice.json';
 
   const m = $derived(app.modal);
-  // On a touch screen a view closes like the action sheet, with an
-  // outlined X in the corner; on a phone it fills the screen.
+  // Every view is a dialog closed by the X in its corner (and Escape or a
+  // click outside); on a touch screen the action cells carry their words,
+  // and on a phone the view fills the screen.
   const touch = $derived(app.layout !== 'desktop');
   const phone = $derived(app.layout === 'phone');
   // The card-list views (pile, prizes, deck search, top N) follow the
-  // PileActions design: a fixed header with its own close, the key, then
-  // rows that scroll inside the view.
+  // PileActions design: a fixed header, then rows that scroll inside the
+  // view.
   const listView = $derived(['pile', 'prizes', 'search', 'look'].includes(m?.kind));
   let filter = $state('');
 
@@ -69,11 +83,17 @@
   async function run(fn) {
     if (m?.kind === 'search') search = { ...search, took: true, shuffled: false };
     await fn();
-    // Searches and peeks are snapshots; refresh them after a change.
-    if (m?.kind === 'search') openSearch(m.seat, filter);
+    // Searches and peeks are snapshots; refresh them after a change, unless
+    // the view closed meanwhile (a refresh must not open it again).
+    if (m?.kind === 'search') {
+      const { seat } = m;
+      const cards = await act('search_deck', { whose: seat, filter, ...seatArgs(seat) });
+      if (cards !== undefined && app.modal?.kind === 'search') app.modal = { kind: 'search', seat, filter, cards: cards === true ? [] : cards };
+    }
     if (m?.kind === 'look') {
-      const cards = await act('look_top', { n: m.n, whose: m.seat });
-      if (cards) app.modal = { ...m, cards };
+      const was = m;
+      const cards = await act('look_top', { n: was.n, whose: was.seat });
+      if (cards && app.modal?.kind === 'look') app.modal = { ...was, cards };
     }
   }
   function close() {
@@ -166,408 +186,230 @@
     if (m?.kind === 'look') return `Top ${m.n} of ${m.seat} deck`;
     return null;
   });
+  // groups splits a row's six cells as the design does: where a card can
+  // go in play (hand, bench, attach), then the piles (deck, discard, lost).
+  const groups = (cells) => [cells.slice(0, 3), cells.slice(3)];
 </script>
 
-<svelte:window onkeydown={(ev) => ev.key === 'Escape' && close()} />
+<!-- Escape closes the view even when focus is outside it (a card menu
+     opened from a row and closed again leaves it on the board). -->
+<svelte:window onkeydown={(ev) => ev.key === 'Escape' && m && close()} />
 
-<!-- The card-list views' pieces (the PileActions design). -->
-{#snippet closeButton(word)}
-  {#if touch}<button class="hb xb" aria-label="Close" onclick={close}><Icon name="close" /></button>{:else}<button class="hb" onclick={close}>{word}</button>{/if}
+<!-- A cell's icon, from lib/icons.js (Lucide). -->
+{#snippet icon(name)}
+  {@const I = ICONS[name]}<I data-icon={name} />
 {/snippet}
-<!-- With the key hidden, the header keeps a Key button to bring it back. -->
-{#snippet keyButton()}
-  {#if !app.actionKey}<button class="hb" aria-pressed="false" aria-label="Show the key" title="Show the key" onclick={() => setActionKey(true)}><Icon name="key" />Key</button>{/if}
-{/snippet}
-<!-- The key: each cell's icon with its word, in the same cells as the
-     buttons when narrow, one line when wide. -->
-{#snippet key(cells)}
-  {#if app.actionKey}
-    <div class="key" role="note" aria-label="Key to the action buttons">
-      <span class="klab">Key</span>
-      <span class="kcells">
-        {#each cells as k (k.cell)}<span class="k" data-cell={k.cell}><Icon name={k.icon} />{k.word}</span>{/each}
-      </span>
-      <button class="hide" onclick={() => setActionKey(false)}>Hide key</button>
-    </div>
+<!-- One action cell. With a mouse an icon button named by its action,
+     which shows as a tooltip (a disabled cell's tooltip says why); on a
+     touch screen the icon and its word, which is its name, a fingertip's
+     size. data-name is the action either way. -->
+{#snippet cell(k)}
+  {#if touch}
+    <Button variant="outline" class="pab" data-name={k.name} title={k.run ? undefined : k.reason} disabled={!k.run} onclick={() => run(k.run)}>{@render icon(k.icon)}<span class="w">{k.word}</span></Button>
+  {:else if k.run}
+    <Tooltip.Root>
+      <Tooltip.Trigger>
+        {#snippet child({ props })}
+          <Button {...props} variant="outline" size="icon" class="pab" aria-label={k.name} data-name={k.name} onclick={() => run(k.run)}>{@render icon(k.icon)}</Button>
+        {/snippet}
+      </Tooltip.Trigger>
+      <Tooltip.Content>{k.name}</Tooltip.Content>
+    </Tooltip.Root>
+  {:else}
+    <!-- A disabled button takes no pointer, so its wrapper shows the reason. -->
+    <Tooltip.Root>
+      <Tooltip.Trigger>
+        {#snippet child({ props })}
+          <span {...props} class="pabwrap"><Button variant="outline" size="icon" class="pab" aria-label={k.name} data-name={k.name} title={k.reason} disabled>{@render icon(k.icon)}</Button></span>
+        {/snippet}
+      </Tooltip.Trigger>
+      <Tooltip.Content>{k.reason}</Tooltip.Content>
+    </Tooltip.Root>
   {/if}
 {/snippet}
 <!-- A listed card: the card, its name over its category (pos, a position
-     in the pile or the top N, before it), then all six action cells, an
-     action the card can't take disabled with the reason. The card or its
-     name opens its actions in words. -->
+     in the pile or the top N, before it), then all six action cells in two
+     groups, an action the card can't take disabled with the reason. The
+     card or its name opens its actions in words. -->
 {#snippet row(c, from, pos)}
-  <div class="prow" role="listitem" onpointerenter={(ev) => hover(ev, c)} onpointerleave={() => (preview = null)}>
-    <Card card={c} size="xs" from="{m.seat}:{from}" lift={false} onmenu={cardMenu(c, from)} />
-    <button class="ptxt" onclick={(ev) => cardMenu(c, from)(ev)}>
-      <span class="nm">{c.name || c.iid}</span>
-      <span class="cat">{#if pos}<span class="ppos">{pos}</span>{/if}{(pos ? ' · ' : '') + categoryOf(c)}</span>
-    </button>
-    <div class="pa" role="group" aria-label={c.name || c.iid}>
-      {#each pileCells(c, m.seat, from) as k (k.cell)}
-        {#if k.run}
-          <button class="pab" style:grid-area={k.cell} aria-label={k.name} title={k.name} onclick={() => run(k.run)}><Icon name={k.icon} /></button>
-        {:else}
-          <button class="pab" style:grid-area={k.cell} aria-label={k.name} title={k.reason} disabled aria-disabled="true"><Icon name={k.icon} /></button>
-        {/if}
+  <Item.Root role="listitem" class="prow" onpointerenter={(ev) => hover(ev, c)} onpointerleave={() => (preview = null)}>
+    <Item.Media class="pcard">
+      <Card card={c} size="xs" from="{m.seat}:{from}" lift={false} onmenu={cardMenu(c, from)} />
+    </Item.Media>
+    <Item.Content class="ptxt-wrap">
+      <Button variant="link" class="ptxt" onclick={(ev) => cardMenu(c, from)(ev)}>
+        <span class="nm">{c.name || c.iid}</span>
+        <span class="cat">{#if pos}<span class="ppos">{pos}</span>{/if}{(pos ? ' · ' : '') + categoryOf(c)}</span>
+      </Button>
+    </Item.Content>
+    <Item.Actions class="pa" role="group" aria-label={c.name || c.iid} data-cells>
+      {#each groups(pileCells(c, m.seat, from)) as g, i (i)}
+        <ButtonGroup.Root class="pgroup" role="presentation">
+          {#each g as k (k.cell)}{@render cell(k)}{/each}
+        </ButtonGroup.Root>
       {/each}
-    </div>
-  </div>
+    </Item.Actions>
+  </Item.Root>
+{/snippet}
+<!-- A header's Done (search and top N), beside the X. -->
+{#snippet done()}
+  <Button variant="outline" class="hb" onclick={close}>Done</Button>
 {/snippet}
 
-{#if m}
-  <div class="backdrop" onclick={close} role="presentation"></div>
-  <div class="modal" class:touch class:phone class:lv={listView} role="dialog" aria-modal="true" aria-label={listView ? title : null}>
-    {#if touch && !listView}<button class="x" aria-label="Close" onclick={close}><Icon name="close" /></button>{/if}
-    {#if m.kind === 'pile'}
-      <header><div class="hr"><h2>{m.seat} {m.zone === 'lost' ? 'Lost Zone' : 'discard'} · <span class="n">{pileCards.length}</span></h2>{@render keyButton()}{@render closeButton('Close')}</div></header>
-      <div class="lvbody">
-        {@render key(pileKey(m.zone))}
-        <p class="note">{m.zone === 'lost' ? 'Top of the Lost Zone first (1 is the card on top). Cards keep the order they went in.' : 'Top of the discard first (1 is the card on top). Cards keep the order they were discarded in.'}</p>
-        <div class="plist" role="list" aria-label={title}>
-          {#each pileCards as c, i (c.iid)}
-            {@render row(c, m.zone, i + 1)}
-          {:else}
-            <p class="empty">Empty.</p>
-          {/each}
-        </div>
-      </div>
-    {:else if m.kind === 'prizes'}
-      <header><div class="hr"><h2>{m.seat} prizes · <span class="n">{prizes.filter((p) => p.card).length}</span> left</h2>{#if mayTake}{@render keyButton()}{/if}{@render closeButton('Close')}</div></header>
-      <div class="lvbody">
-        {#if mayTake}{@render key([{ cell: 'take', icon: 'take', word: 'Take' }])}{/if}
-        <div class="grid prizegrid">
-          {#each prizes as p (p.slot)}
-            <div class="entry">
-              {#if p.card}
-                <Card card={p.card} size="sm" draggable={false} lift={false} onclick={() => mayTake && takePrize(p)} />
-                {#if mayTake}<button class="pab take" aria-label="Take this prize into your hand" title="Take this prize into your hand" onclick={() => takePrize(p)}><Icon name="take" /></button>{/if}
-              {:else}
-                <span class="empty">Taken</span>
-              {/if}
-            </div>
-          {/each}
-        </div>
-      </div>
-    {:else if m.kind === 'hand'}
-      <!-- A player's hand (the opponent's Hand chip): face down unless
-           revealed, a known card marked with its name. -->
-      <header><h2>{m.seat} hand · {handSide?.hand_count ?? 0}</h2>{#if !touch}<button onclick={close}>Close</button>{/if}</header>
-      <div class="grid" role="list" aria-label="{m.seat} hand">
-        {#each handCards as c (c.iid)}
-          <div class="entry" role="listitem" onpointerenter={(ev) => !c.hidden && hover(ev, c)} onpointerleave={() => (preview = null)}>
-            <Card card={c} size="sm" from="{m.seat}:hand" lift={false} onmenu={c.hidden ? null : (ev, type) => openSheet(ev, () => handMenu(c), type)} />
+<Dialog.Root open={!!m} onOpenChange={(o) => !o && close()}>
+  {#if m}
+    <Dialog.Content
+      class="view-dialog {phone ? 'phone' : ''} {touch ? 'touch' : ''} {listView ? 'lv' : ''}"
+      data-kind={m.kind}
+      aria-label={listView ? title : undefined}
+      preventBodyPointerEvents={false}
+      onOpenAutoFocus={(ev) => ev.preventDefault()}
+    >
+      {#if m.kind === 'pile'}
+        <header class="vh"><Dialog.Title>{#snippet child({ props })}<h2 {...props} class="vt">{m.seat} {m.zone === 'lost' ? 'Lost Zone' : 'discard'} <Badge variant="secondary" class="n font-mono">{pileCards.length}</Badge></h2>{/snippet}</Dialog.Title></header>
+        <div class="lvbody">
+          <p class="note">{m.zone === 'lost' ? 'Top of the Lost Zone first (1 is the card on top). Cards keep the order they went in.' : 'Top of the discard first (1 is the card on top). Cards keep the order they were discarded in.'}</p>
+          <div class="plist" role="list" aria-label={title}>
+            {#each pileCards as c, i (c.iid)}
+              {@render row(c, m.zone, i + 1)}
+            {:else}
+              <p class="empty">Empty.</p>
+            {/each}
           </div>
-        {:else}
-          <p class="empty">Empty.</p>
-        {/each}
-      </div>
-    {:else if m.kind === 'search'}
-      <header class="search">
-        <div class="hr"><h2>Search {m.seat} deck</h2>{#if phone}{@render keyButton()}{@render closeButton('Done')}{/if}</div>
-        <div class="hr tools">
-          <form class="field" role="search" onsubmit={(ev) => { ev.preventDefault(); openSearch(m.seat, filter); }}>
-            <input bind:value={filter} aria-label="Filter the deck" placeholder={phone ? 'e.g. basic fighting' : 'e.g. basic fighting, supporter'} />
-            <button type="submit" aria-label="Filter" title="Filter"><Icon name="search" /></button>
-          </form>
-          <button class="hb" onclick={shuffleSearch}><Icon name="shuffle" />Shuffle</button>
-          {#if !phone}{@render keyButton()}{@render closeButton('Done')}{/if}
         </div>
-      </header>
-      <div class="lvbody">
-        {@render key(pileKey('deck'))}
-        <p class="note">Sorted by category and name, never in deck order. The deck is shuffled when you close this if you took a card.</p>
-        <div class="plist" role="list" aria-label={title}>
-          {#each m.cards as c (c.iid)}
-            {@render row(c, 'deck', 0)}
+      {:else if m.kind === 'prizes'}
+        <header class="vh"><Dialog.Title>{#snippet child({ props })}<h2 {...props} class="vt">{m.seat} prizes <Badge variant="secondary" class="n font-mono">{prizes.filter((p) => p.card).length}</Badge> left</h2>{/snippet}</Dialog.Title></header>
+        <div class="lvbody">
+          <div class="grid prizegrid">
+            {#each prizes as p (p.slot)}
+              <div class="entry">
+                {#if p.card}
+                  <Card card={p.card} size="sm" draggable={false} lift={false} onclick={() => mayTake && takePrize(p)} />
+                  {#if mayTake}<Button variant="outline" size="icon" class="take" aria-label="Take this prize into your hand" title="Take this prize into your hand" onclick={() => takePrize(p)}><HandCoins /></Button>{/if}
+                {:else}
+                  <span class="empty">Taken</span>
+                {/if}
+              </div>
+            {/each}
+          </div>
+        </div>
+      {:else if m.kind === 'hand'}
+        <!-- A player's hand (the opponent's Hand chip): face down unless
+             revealed, a known card marked with its name. -->
+        <header class="vh"><Dialog.Title>{#snippet child({ props })}<h2 {...props} class="vt">{m.seat} hand <Badge variant="secondary" class="n font-mono">{handSide?.hand_count ?? 0}</Badge></h2>{/snippet}</Dialog.Title></header>
+        <div class="vbody">
+          <div class="grid" role="list" aria-label="{m.seat} hand">
+            {#each handCards as c (c.iid)}
+              <div class="entry" role="listitem" onpointerenter={(ev) => !c.hidden && hover(ev, c)} onpointerleave={() => (preview = null)}>
+                <Card card={c} size="sm" from="{m.seat}:hand" lift={false} onmenu={c.hidden ? null : (ev, type) => openSheet(ev, () => handMenu(c), type)} />
+              </div>
+            {:else}
+              <p class="empty">Empty.</p>
+            {/each}
+          </div>
+        </div>
+      {:else if m.kind === 'search'}
+        <header class="vh search">
+          <div class="hr"><Dialog.Title>{#snippet child({ props })}<h2 {...props} class="vt">Search {m.seat} deck</h2>{/snippet}</Dialog.Title>{#if phone}{@render done()}{/if}</div>
+          <div class="hr tools">
+            <form class="field" role="search" onsubmit={(ev) => { ev.preventDefault(); openSearch(m.seat, filter); }}>
+              <ButtonGroup.Root class="fgroup">
+                <Input bind:value={filter} aria-label="Filter the deck" placeholder={phone ? 'e.g. basic fighting' : 'e.g. basic fighting, supporter'} />
+                <Button type="submit" variant="outline" size="icon" aria-label="Filter" title="Filter"><Search /></Button>
+              </ButtonGroup.Root>
+            </form>
+            <Button variant="outline" class="hb" onclick={shuffleSearch}><Shuffle />Shuffle</Button>
+            {#if !phone}{@render done()}{/if}
+          </div>
+        </header>
+        <div class="lvbody">
+          <p class="note">Sorted by category and name, never in deck order. The deck is shuffled when you close this if you took a card.</p>
+          <div class="plist" role="list" aria-label={title}>
+            {#each m.cards as c (c.iid)}
+              {@render row(c, 'deck', 0)}
+            {:else}
+              <p class="empty">No matching cards.</p>
+            {/each}
+          </div>
+        </div>
+      {:else if m.kind === 'look'}
+        <header class="vh"><div class="hr"><Dialog.Title>{#snippet child({ props })}<h2 {...props} class="vt">Top {m.n} of {m.seat} deck</h2>{/snippet}</Dialog.Title>{@render done()}</div></header>
+        <div class="lvbody">
+          <p class="note">Top card first.</p>
+          <div class="plist" role="list" aria-label={title}>
+            {#each m.cards as c, i (c.iid)}
+              {@render row(c, 'deck', i + 1)}
+            {/each}
+          </div>
+        </div>
+      {:else if m.kind === 'decklist'}
+        <header class="vh dlh">
+          <Dialog.Title>{#snippet child({ props })}<h2 {...props} class="vt">{m.seat === app.human ? 'Your deck' : `${m.seat} deck`} <Badge variant="secondary" class="n font-mono">{total(sections.flatMap((s) => s.rows))}</Badge></h2>{/snippet}</Dialog.Title>
+          <div class="hr tools">
+            <Select.Root type="single" bind:value={app.deckListShow}>
+              <Select.Trigger class="show" aria-label="Which cards to show">{shows[app.deckListShow]?.label}</Select.Trigger>
+              <Select.Content>
+                {#each Object.entries(shows) as [key, s] (key)}
+                  <Select.Item value={key} label={s.label}>{s.label}</Select.Item>
+                {/each}
+              </Select.Content>
+            </Select.Root>
+            <Input class="find" bind:value={listFilter} aria-label="Find a card" placeholder="Find a card, e.g. meowth" />
+            <Button variant="outline" class="hb" onclick={() => openDeckList(m.seat)}><RefreshCw />Refresh</Button>
+          </div>
+        </header>
+        <div class="vbody">
+          <p class="note">
+            Every card and where each copy is now.
+            {#if !app.reveal}Prizes are face down, so they count as {m.seat === app.human ? '"deck or prizes"' : '"hidden"'}; turn on Reveal all to place them.{/if}
+          </p>
+          {#each sections as s (s.title)}
+            <h3 class="section">{s.title} · {total(s.rows)}</h3>
+            <div class="grid">
+              {#each s.rows as r (r.name)}
+                <div class="entry dl" onpointerenter={(ev) => hover(ev, r)} onpointerleave={() => (preview = null)} role="presentation">
+                  <Badge class="count font-mono">×{r.count}</Badge>
+                  <Card card={{ iid: r.iid, name: r.name, def: r.def }} size="sm" draggable={false} lift={false} />
+                  <div class="where">
+                    {#each places.filter((p) => r.where[p]) as p}
+                      <Badge variant="outline" class="place {p}">{r.where[p]} {placeLabel(p)}</Badge>
+                    {/each}
+                  </div>
+                </div>
+              {/each}
+            </div>
           {:else}
             <p class="empty">No matching cards.</p>
           {/each}
         </div>
-      </div>
-    {:else if m.kind === 'look'}
-      <header><div class="hr"><h2>Top {m.n} of {m.seat} deck</h2>{@render keyButton()}{@render closeButton('Done')}</div></header>
-      <div class="lvbody">
-        {@render key(pileKey('deck'))}
-        <p class="note">Top card first.</p>
-        <div class="plist" role="list" aria-label={title}>
-          {#each m.cards as c, i (c.iid)}
-            {@render row(c, 'deck', i + 1)}
-          {/each}
+      {:else if m.kind === 'prompt'}
+        <header class="vh"><Dialog.Title>{#snippet child({ props })}<h2 {...props} class="vt">Paste this to {app.assistant}</h2>{/snippet}</Dialog.Title></header>
+        <Textarea class="prompt-text" readonly rows={3} value={m.text} onfocus={(ev) => ev.target.select()} />
+      {:else if m.kind === 'about'}
+        <header class="vh"><Dialog.Title>{#snippet child({ props })}<h2 {...props} class="vt">About tcgreplay</h2>{/snippet}</Dialog.Title></header>
+        <div class="about">
+          <p class="fan-notice">{notice.notice}</p>
+          <p class="credit">
+            {notice.credit.lead}{' '}
+            {#each notice.credit.sources as s, i (s.url)}{#if i > 0}{i === notice.credit.sources.length - 1 ? ' and ' : ', '}{/if}<a href={s.url} target="_blank" rel="noopener">{s.name}</a>{/each}.
+          </p>
+          <p><a href={notice.help.url} target="_blank" rel="noopener">Get help</a> ({notice.help.label})</p>
         </div>
-      </div>
-    {:else if m.kind === 'decklist'}
-      <header>
-        <h2>{m.seat === app.human ? 'Your deck' : `${m.seat} deck`} · {total(sections.flatMap((s) => s.rows))}</h2>
-        <select bind:value={app.deckListShow} aria-label="Which cards to show">
-          {#each Object.entries(shows) as [key, s] (key)}
-            <option value={key}>{s.label}</option>
-          {/each}
-        </select>
-        <input bind:value={listFilter} placeholder="Find a card, e.g. meowth" />
-        <button onclick={() => openDeckList(m.seat)}>Refresh</button>
-        {#if !touch}<button onclick={close}>Done</button>{/if}
-      </header>
-      <p class="note">
-        Every card and where each copy is now.
-        {#if !app.reveal}Prizes are face down, so they count as {m.seat === app.human ? '"deck or prizes"' : '"hidden"'}; turn on Reveal all to place them.{/if}
-      </p>
-      {#each sections as s (s.title)}
-        <h3 class="section">{s.title} · {total(s.rows)}</h3>
-        <div class="grid">
-          {#each s.rows as r (r.name)}
-            <div class="entry dl" onpointerenter={(ev) => hover(ev, r)} onpointerleave={() => (preview = null)} role="presentation">
-              <span class="count">×{r.count}</span>
-              <Card card={{ iid: r.iid, name: r.name, def: r.def }} size="sm" draggable={false} lift={false} />
-              <div class="where">
-                {#each places.filter((p) => r.where[p]) as p}
-                  <span class="place {p}">{r.where[p]} {placeLabel(p)}</span>
-                {/each}
-              </div>
-            </div>
-          {/each}
-        </div>
-      {:else}
-        <p class="empty">No matching cards.</p>
-      {/each}
-    {:else if m.kind === 'prompt'}
-      <header><h2>Paste this to {app.assistant}</h2>{#if !touch}<button onclick={close}>Close</button>{/if}</header>
-      <textarea readonly rows="3" onfocus={(ev) => ev.target.select()}>{m.text}</textarea>
-    {:else if m.kind === 'about'}
-      <header><h2>About tcgreplay</h2>{#if !touch}<button onclick={close}>Close</button>{/if}</header>
-      <div class="about">
-        <p class="fan-notice">{notice.notice}</p>
-        <p class="credit">
-          {notice.credit.lead}{' '}
-          {#each notice.credit.sources as s, i (s.url)}{#if i > 0}{i === notice.credit.sources.length - 1 ? ' and ' : ', '}{/if}<a href={s.url} target="_blank" rel="noopener">{s.name}</a>{/each}.
-        </p>
-        <p><a href={notice.help.url} target="_blank" rel="noopener">Get help</a> ({notice.help.label})</p>
-      </div>
-    {/if}
-  </div>
-  {#if imageSrc(previewInfo, 'high.webp', previewStage)}
-    <img class="preview" src={imageSrc(previewInfo, 'high.webp', previewStage)} alt={preview.name} onerror={() => (previewStage = nextImageStage(previewInfo, previewStage))} />
+      {/if}
+    </Dialog.Content>
   {/if}
+</Dialog.Root>
+{#if m && imageSrc(previewInfo, 'high.webp', previewStage)}
+  <img class="preview" src={imageSrc(previewInfo, 'high.webp', previewStage)} alt={preview.name} onerror={() => (previewStage = nextImageStage(previewInfo, previewStage))} />
 {/if}
 
 <style>
-  .backdrop { position: fixed; inset: 0; background: var(--scrim); z-index: 30; }
-  /* A card dragged out of a view lands on the board: the view lets the
-     pointer through and fades while the drag lasts. Its cards still let a
-     finger scroll the list. */
-  :global(.dragging) .backdrop,
-  :global(.dragging) .modal { pointer-events: none; opacity: 0.2; }
-  .modal :global(.card) { touch-action: pan-y; }
-  .modal, .preview { --mw: min(1000px, 94vw); }
-  /* The touch close: outlined, in the top-right corner, staying in view as
-     the view scrolls. */
-  .x {
-    position: sticky;
-    top: 0;
-    float: right;
-    z-index: 2;
-    display: grid;
-    place-items: center;
-    width: var(--touch-target);
-    height: var(--touch-target);
-    margin: -6px -8px 0 var(--space-2);
-    padding: 0;
-    border-radius: var(--radius-m);
-    font-size: var(--fs-18);
-  }
-  .modal.phone {
-    inset: 0;
-    transform: none;
-    width: 100vw;
-    height: 100dvh;
-    max-height: none;
-    border: 0;
-    border-radius: 0;
-  }
-  .modal {
-    position: fixed;
-    z-index: 31;
-    inset: 6vh 50% auto auto;
-    transform: translateX(50%);
-    width: var(--mw);
-    max-height: 86vh;
-    overflow-y: auto;
-    background: var(--panel-raised);
-    color: var(--ink);
-    font-family: var(--font-sans);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-xl);
-    padding: var(--space-5) var(--space-6) var(--space-6);
-    box-shadow: var(--shadow-dialog);
-  }
-  header { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding-bottom: var(--space-3); border-bottom: 1px solid var(--line); }
-  header h2 { margin: 0 auto 0 0; font: 600 var(--fs-18)/1.3 var(--font-sans); }
-  form { display: flex; gap: var(--space-1); }
-  /* Secondary buttons: outlined, like the menus'. */
-  button {
-    min-height: 28px;
-    padding: 0 10px;
-    border-radius: var(--radius-s);
-    border: 1px solid var(--control-line);
-    background: var(--panel-raised);
-    color: var(--ink);
-    font: 500 var(--fs-12) var(--font-sans);
-  }
-  header button { min-height: 32px; font-size: var(--fs-13); }
-  /* On a touch screen every control stays a fingertip's 44px. */
-  @media (pointer: coarse) {
-    button,
-    header button,
-    select,
-    input { min-height: var(--touch-target); min-width: var(--touch-target); }
-  }
-  button:hover:not(:disabled) { border-color: var(--control-line); background: var(--hover); }
-  button:focus-visible,
-  select:focus-visible,
-  input:focus-visible,
-  textarea:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
-  select,
-  input,
-  textarea {
-    min-height: 32px;
-    background: var(--panel-sunk);
-    color: var(--ink);
-    border: 1px solid var(--control-line);
-    border-radius: var(--radius-s);
-    padding: 6px var(--space-2);
-    font: inherit;
-  }
-  textarea { width: 100%; margin-top: 10px; box-sizing: border-box; font-family: var(--font-mono); font-size: var(--fs-13); }
-  .about { max-width: 40rem; overflow-wrap: anywhere; }
-  .about p { margin: 10px 0 0; line-height: 1.45; }
-  .about a { color: var(--primary); }
-  .note { color: var(--muted); font-size: var(--fs-12); margin: var(--space-2) 0 6px; }
-  .grid { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-3); }
-  .entry { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); position: relative; }
-  /* Copies in the deck list, on the card. */
-  .count {
-    position: absolute;
-    top: -6px;
-    right: 14px;
-    z-index: 2;
-    background: var(--primary);
-    color: var(--on-primary);
-    border-radius: var(--radius-s);
-    padding: 1px 6px;
-    font: 600 var(--fs-12) var(--font-mono);
-  }
-
-  /* The card-list views (pile, prizes, deck search, top N): the
-     PileActions design. The header stays put and the rows scroll. */
-  .modal { --pa: 36px; }
-  @media (pointer: coarse) {
-    .modal { --pa: var(--touch-target); }
-  }
-  .modal.lv { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
-  .lv header { flex-direction: column; align-items: stretch; flex-wrap: nowrap; flex: none; }
-  .lv .hr { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
-  .lv .hr h2 { flex: 1; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  h2 .n { font-family: var(--font-mono); font-weight: 600; }
-  /* Wider than a phone, the deck search's header is one row: the title,
-     the filter, Shuffle and the close. */
-  .lv:not(.phone) header.search { flex-direction: row; align-items: center; }
-  .lv:not(.phone) header.search .hr:first-child { flex: 0 1 auto; min-width: 8em; }
-  .lv:not(.phone) header.search .tools { flex: 1 1 auto; justify-content: flex-end; }
-  .lv:not(.phone) header.search .field { flex: 0 1 360px; }
-  .lv.phone { padding: 0; }
-  .lv.phone header { padding: var(--space-3) var(--space-4); gap: var(--space-2); }
-  .lvbody { container: pview / inline-size; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-3); }
-  .lv.phone .lvbody { padding: var(--space-3) var(--space-4) 0; }
-  .lv .note { margin: 0; line-height: 1.35; }
-  .plist { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 calc(-1 * var(--space-2)); padding-bottom: var(--space-4); }
-  .lv .prizegrid { overflow-y: auto; min-height: 0; margin-top: var(--space-1); padding: 6px 0 var(--space-6); }
-
-  /* Header buttons: outlined, 44px on touch, an icon beside a word. */
-  .lv .hb { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 0 12px; }
-  .lv .hb :global(.icon) { width: 18px; height: 18px; }
-  .lv .xb { width: var(--touch-target); height: var(--touch-target); padding: 0; border-radius: var(--radius-m); }
-  .lv .xb :global(.icon) { width: 20px; height: 20px; }
-  .field { display: flex; flex: 1; min-width: 0; gap: 0; }
-  .field input { flex: 1; min-width: 0; width: 0; border-right: 0; border-radius: var(--radius-s) 0 0 var(--radius-s); }
-  .field button { flex: none; display: grid; place-items: center; width: 32px; min-height: 32px; padding: 0; border-radius: 0 var(--radius-s) var(--radius-s) 0; }
-  .field button :global(.icon) { width: 18px; height: 18px; }
-  /* These scoped sizes outrank app.css's 44px touch minimum: restore it. */
-  @media (pointer: coarse) {
-    .lv .hb,
-    .field button { min-height: var(--touch-target); }
-    .lv .hb { border-radius: var(--radius-m); }
-    .lv .hb :global(.icon) { width: 20px; height: 20px; }
-    .field input { border-radius: var(--radius-m) 0 0 var(--radius-m); font-size: var(--fs-15); }
-    .field button { width: var(--touch-target); border-radius: 0 var(--radius-m) var(--radius-m) 0; }
-    .field button :global(.icon) { width: 20px; height: 20px; }
-  }
-
-  /* The key: narrow, a grid putting each word in its button's cell; wide,
-     one line with a rule between the two rows' groups. */
-  .key { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; row-gap: 6px; padding: 6px 12px 10px; background: var(--panel-sunk); border: 1px solid var(--line); border-radius: var(--radius-m); color: var(--ink-soft); font: 500 var(--fs-12)/1.35 var(--font-sans); }
-  .klab { font: 600 var(--fs-11)/1.35 var(--font-sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-  .kcells { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; }
-  .k { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; min-width: 0; }
-  .k :global(.icon) { width: 16px; height: 16px; color: var(--ink); }
-  .hide { grid-column: 2; grid-row: 1; min-height: 20px; margin: 0 -6px 0 0; padding: 0 6px; border: 0; background: none; color: var(--primary); font: 500 var(--fs-12) var(--font-sans); text-decoration: underline; text-underline-offset: 2px; }
-  .hide:hover:not(:disabled) { background: none; color: var(--primary); }
-  @container pview (min-width: 560px) {
-    .key { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 9px 12px; }
-    .kcells { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-    .k[data-cell='deck']::before { content: ''; width: 1px; height: 16px; margin-right: 10px; background: var(--control-line); }
-    .hide { margin: -4px -6px -4px auto; }
-  }
-  @media (pointer: coarse) {
-    .hide { min-height: var(--touch-target); margin-top: -12px; margin-bottom: -12px; }
-  }
-  @container pview (min-width: 560px) {
-    @media (pointer: coarse) {
-      .hide { margin-top: -14px; margin-bottom: -14px; }
-    }
-  }
-
-  /* A row: the card, its name over its category, then the six cells. */
-  .prow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: 6px var(--space-2); border-bottom: 1px solid var(--line); }
-  .prow:last-child { border-bottom: 0; }
-  .phone .prow { gap: 10px; padding: var(--space-2); }
-  @media (hover: hover) and (pointer: fine) {
-    .prow:hover { background: var(--hover); border-radius: var(--radius-s); }
-  }
-  .modal .prow :global(.card) { --w: 40px; }
-  @media (pointer: coarse) {
-    .modal .prow :global(.card) { --w: var(--touch-target); }
-  }
-  .ptxt { min-width: 0; width: 100%; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
-  .ptxt:hover:not(:disabled) { background: none; }
-  @media (pointer: coarse) {
-    .ptxt { min-height: var(--touch-target); }
-  }
-  .nm { max-width: 100%; font: 600 var(--fs-14)/1.4 var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .cat { max-width: 100%; font: 500 var(--fs-12)/1.35 var(--font-sans); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ppos { font: 500 var(--fs-11)/1.3 var(--font-mono); }
-
-  /* PileActions: square icon buttons in fixed cells, two rows of three
-     when the row is narrow, one row of six (a gap between the threes)
-     when it is wide. */
-  .pa { display: grid; gap: var(--space-1); grid-template-columns: repeat(3, var(--pa)); grid-template-rows: repeat(2, var(--pa)); grid-template-areas: 'hand bench attach' 'deck discard lost'; }
-  @container pview (min-width: 560px) {
-    .pa { grid-template-columns: repeat(3, var(--pa)) var(--space-2) repeat(3, var(--pa)); grid-template-rows: var(--pa); grid-template-areas: 'hand bench attach . deck discard lost'; }
-  }
-  .pab { box-sizing: border-box; width: var(--pa); height: var(--pa); min-width: 0; min-height: 0; display: grid; place-items: center; padding: 0; border-radius: var(--radius-s); }
-  .pab :global(.icon) { width: 18px; height: 18px; }
-  .pab:active:not(:disabled) { background: var(--selected); }
-  /* Disabled: still in its cell and recognisable, but flat and faded. Its
-     tooltip says why. */
-  .pab:disabled { background: var(--panel-sunk); border-color: var(--line); color: var(--muted); cursor: not-allowed; }
-  .pab:disabled :global(.icon) { opacity: 0.5; }
-  @media (pointer: coarse) {
-    .pab { border-radius: var(--radius-m); }
-    .pab :global(.icon) { width: 20px; height: 20px; }
-  }
-  .empty { color: var(--muted); }
-  /* Beside the modal on wide screens; over its right edge on narrow ones. */
+  /* The preview beside the view on wide screens, over its right edge on
+     narrow ones, above the dialog. */
   .preview {
+    --mw: min(1000px, 94vw);
     position: fixed;
-    z-index: 32;
+    z-index: 60;
     top: 6vh;
     left: min(calc(50% + var(--mw) / 2 + 16px), calc(100vw - var(--pw) - 16px));
     --pw: clamp(240px, calc(var(--cw) * 3), 600px);
@@ -576,27 +418,161 @@
     box-shadow: var(--shadow-dialog);
     pointer-events: none;
   }
-  .section {
-    margin: var(--space-4) 0 0;
-    font: var(--fw-label) var(--fs-label)/var(--lh-label) var(--font-sans);
-    letter-spacing: var(--ls-label);
-    text-transform: uppercase;
-    color: var(--muted);
+  /* The dialog and the ui components inside it: global under the view's
+     own class, since plain CSS here outranks the components' layered
+     Tailwind classes. */
+  :global {
+    .view-dialog {
+      --mw: min(1000px, 94vw);
+      --pa: 36px;
+      top: 6vh;
+      translate: -50% 0;
+      width: var(--mw);
+      max-width: var(--mw);
+      max-height: 86vh;
+      display: block;
+      border-radius: var(--radius-xl);
+      overflow-y: auto;
+      padding: var(--space-5) var(--space-6) var(--space-6);
+      font-family: var(--font-sans);
+      font-size: var(--fs-14);
+    }
+    .view-dialog.touch { --pa: var(--touch-target); }
+    .view-dialog.phone {
+      inset: 0;
+      translate: none;
+      width: 100vw;
+      max-width: none;
+      height: 100dvh;
+      max-height: none;
+      border-radius: 0;
+    }
+    /* A card dragged out of a view lands on the board: the view lets the
+       pointer through and fades while the drag lasts. Important, as
+       bits-ui sets the dialog's pointer events inline. */
+    .dragging .view-dialog,
+    .dragging [data-slot='dialog-overlay'] { pointer-events: none !important; opacity: 0.2; }
+    .view-dialog .card { touch-action: pan-y; }
+    /* The X: with a mouse as big as the Close button it replaces (58×32,
+       the recorded size), a fingertip on touch. */
+    .view-dialog > [data-slot='dialog-close'] { top: var(--space-4); right: var(--space-4); width: 58px; height: 32px; }
+    .view-dialog.touch > [data-slot='dialog-close'] { top: var(--space-3); right: var(--space-3); width: var(--touch-target); height: var(--touch-target); }
+    .view-dialog > [data-slot='dialog-close'] svg { width: 18px; height: 18px; }
+    .view-dialog .vt { margin: 0; display: flex; align-items: center; gap: var(--space-2); font: 600 var(--fs-18)/1.3 var(--font-sans); }
+    .view-dialog .vt .n { font-size: var(--fs-13); }
+    .view-dialog .hb { flex: none; height: auto; min-height: 32px; padding: 0 12px; font: 500 var(--fs-13) var(--font-sans); }
+    .view-dialog.touch .hb { min-height: var(--touch-target); }
+    /* The search field: an input joined to its Filter button. */
+    .view-dialog .field { display: flex; flex: 1; min-width: 0; }
+    .view-dialog .fgroup { flex: 1; width: auto; min-width: 0; }
+    .view-dialog .fgroup input { width: 0; flex: 1; min-width: 0; height: auto; min-height: 32px; }
+    .view-dialog .fgroup button { height: auto; min-height: 32px; width: 32px; }
+    .view-dialog.touch .fgroup input,
+    .view-dialog.touch .fgroup button { min-height: var(--touch-target); }
+    .view-dialog.touch .fgroup button { width: var(--touch-target); }
+    .view-dialog .dlh .show { height: auto; min-height: 32px; }
+    .view-dialog .dlh .find { width: 16rem; height: auto; min-height: 32px; }
+    .view-dialog.touch .dlh .show,
+    .view-dialog.touch .dlh .find { min-height: var(--touch-target); }
+    /* A row: the card, its name over its category, then the two groups of
+       cells. */
+    .view-dialog .prow {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: var(--space-3);
+      padding: 6px var(--space-2);
+      border: 0;
+      border-bottom: 1px solid var(--ui-border);
+      border-radius: 0;
+    }
+    .view-dialog .prow:last-child { border-bottom: 0; }
+    .view-dialog .prow .card { --w: 40px; }
+    .view-dialog.touch .prow .card { --w: var(--touch-target); }
+    .view-dialog .ptxt-wrap { min-width: 0; }
+    .view-dialog .ptxt {
+      width: 100%;
+      height: auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 0;
+      color: inherit;
+      text-align: left;
+      text-decoration: none;
+    }
+    .view-dialog.touch .ptxt { min-height: var(--touch-target); justify-content: center; }
+    .view-dialog .ptxt .nm { max-width: 100%; font: 600 var(--fs-14)/1.4 var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .view-dialog .ptxt .cat { max-width: 100%; font: 500 var(--fs-12)/1.35 var(--font-sans); color: var(--ui-muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .view-dialog .ptxt .ppos { font: 500 var(--fs-11)/1.3 var(--font-mono); }
+    .view-dialog .pa { display: flex; flex-wrap: nowrap; gap: var(--space-4); }
+    .view-dialog .pgroup { flex: none; }
+    .view-dialog .pab { width: var(--pa); height: var(--pa); min-width: 0; min-height: 0; padding: 0; }
+    .view-dialog .pab svg { width: 18px; height: 18px; }
+    .view-dialog .pabwrap { display: inline-flex; }
+    .view-dialog .pgroup > .pabwrap:not(:first-child) .pab { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-width: 0; }
+    .view-dialog .pgroup > .pabwrap:not(:last-child) .pab { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+    /* Disabled: still in its place and recognisable, but flat and faded. */
+    .view-dialog .pab:disabled { opacity: 1; background: var(--ui-muted); color: var(--ui-muted-foreground); }
+    .view-dialog .pab:disabled svg { opacity: 0.5; }
+    /* On touch each cell carries its word. */
+    .view-dialog.touch .pa { gap: var(--space-2); }
+    .view-dialog.touch .pab { width: auto; height: auto; min-height: var(--touch-target); padding: 0 var(--space-3); gap: 6px; font: 500 var(--fs-13) var(--font-sans); }
+    .view-dialog.touch .pab svg { width: 20px; height: 20px; }
+    /* On a phone the groups wrap under the name: three columns, one row
+       per group. */
+    .view-dialog.phone .prow { grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) 10px; padding: var(--space-2); }
+    .view-dialog.phone .pa { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+    .view-dialog.phone .pgroup { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+    .view-dialog.phone .pgroup > * { min-width: 0; }
+    .view-dialog.phone .pab { width: 100%; padding: 0 var(--space-1); }
+    .view-dialog.phone .pabwrap .pab { width: 100%; }
+    .view-dialog.phone .pabwrap { display: flex; }
+    .view-dialog .take { position: absolute; right: 6px; bottom: 6px; }
+    .view-dialog.touch .take { width: var(--touch-target); height: var(--touch-target); }
+    .view-dialog .count { position: absolute; top: -6px; right: 14px; z-index: 2; }
+    .view-dialog .place { font: 500 var(--fs-11) var(--font-sans); padding: 1px 6px; height: auto; }
+    .view-dialog .place.active,
+    .view-dialog .place.bench { background: var(--ui-primary); border-color: var(--ui-primary); color: var(--ui-primary-foreground); }
+    .view-dialog .place.hand { background: var(--selected); color: var(--ink); }
+    .view-dialog .place.prizes { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
+    .view-dialog .place.discard,
+    .view-dialog .place.lost { background: var(--danger-bg); border-color: var(--danger-line); color: var(--danger); }
   }
+  /* The views' own layout. */
+  .vh { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding: 0 70px var(--space-3) 0; border-bottom: 1px solid var(--ui-border); }
+  :global(.view-dialog.touch) .vh { padding-right: 56px; }
+  .hr { display: flex; align-items: center; gap: var(--space-2); min-width: 0; flex: 1; }
+  .hr :global(.vt) { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dlh :global(.vt) { margin-right: auto; }
+  .dlh .tools { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; }
+  /* The card-list views: the header stays put and the rows scroll. */
+  :global(.view-dialog.lv) { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; gap: 0; }
+  :global(.view-dialog.lv) .vh { flex-direction: column; align-items: stretch; flex-wrap: nowrap; flex: none; }
+  :global(.view-dialog.lv:not(.phone)) .vh.search { flex-direction: row; align-items: center; }
+  :global(.view-dialog.lv:not(.phone)) .vh.search .hr:first-child { flex: 0 1 auto; min-width: 8em; }
+  :global(.view-dialog.lv:not(.phone)) .vh.search .tools { flex: 1 1 auto; justify-content: flex-end; }
+  :global(.view-dialog.lv:not(.phone)) .vh.search .field { flex: 0 1 360px; }
+  :global(.view-dialog.lv.phone) { padding: 0; }
+  :global(.view-dialog.lv.phone) .vh { padding: var(--space-3) 56px var(--space-3) var(--space-4); gap: var(--space-2); }
+  .lvbody { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-3); }
+  :global(.view-dialog.phone) .lvbody { padding: var(--space-3) var(--space-4) 0; }
+  .vbody { padding-top: var(--space-2); }
+  :global(.view-dialog.lv) .note { margin: 0; line-height: 1.35; }
+  .plist { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 calc(-1 * var(--space-2)); padding-bottom: var(--space-4); }
+  .prizegrid { overflow-y: auto; min-height: 0; margin-top: var(--space-1); padding: 6px 0 var(--space-6); }
+  /* The Textarea is a ui component, so its rule is global. */
+  :global(.prompt-text) { field-sizing: fixed; min-height: 0; width: 100%; margin-top: 10px; box-sizing: border-box; padding: 6px var(--space-2); border: 1px solid var(--ui-input); border-radius: var(--radius-s); background: transparent; color: inherit; font: var(--fs-13) var(--font-mono); }
+  .about { max-width: 40rem; overflow-wrap: anywhere; }
+  .about p { margin: 10px 0 0; line-height: 1.45; }
+  .about a { color: var(--ui-primary); }
+  .note { color: var(--ui-muted-foreground); font-size: var(--fs-12); margin: var(--space-2) 0 6px; }
+  .grid { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-3); }
+  .entry { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); position: relative; }
+  .empty { color: var(--ui-muted-foreground); }
+  .section { margin: var(--space-4) 0 0; font: 500 var(--fs-12)/1.35 var(--font-sans); color: var(--ui-muted-foreground); }
   .dl { width: calc(var(--cw) * 0.62 + 40px); }
   .where { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
-  /* Where each copy is: a chip per place, tinted by kind of place. */
-  .place {
-    font: 500 var(--fs-11) var(--font-sans);
-    padding: 1px 6px;
-    border-radius: var(--radius-pill);
-    border: 1px solid var(--control-line);
-    background: var(--panel-sunk);
-    color: var(--ink-soft);
-    white-space: nowrap;
-  }
-  .place.active, .place.bench { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
-  .place.hand { background: var(--selected); color: var(--ink); }
-  .place.prizes { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
-  .place.discard, .place.lost { background: var(--danger-bg); border-color: var(--danger-line); color: var(--danger); }
 </style>

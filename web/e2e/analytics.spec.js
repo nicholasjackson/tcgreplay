@@ -14,7 +14,7 @@
 // server has its own game, so the shared game the other specs use is
 // untouched; these tests reset this server's game instead.
 import { test as base, expect } from '@playwright/test';
-import { act, isTouch, isPhone } from './fixtures.js';
+import { act, isTouch, isPhone, branchItems } from './fixtures.js';
 
 // The analytics server and its token, as playwright.config.js starts it.
 const server = 'http://127.0.0.1:7789';
@@ -24,7 +24,7 @@ const beacon = 'https://static.cloudflareinsights.com/beacon.min.js';
 const stub = 'window.__beacon = (window.__beacon || 0) + 1;';
 // The board's own settings (web/src/lib/playback.svelte.js and
 // web/src/lib/store.svelte.js): the only keys it may store.
-const settings = ['replaySpeed', 'autoplay', 'panelAt', 'prizeReminders', 'actionKey'];
+const settings = ['replaySpeed', 'autoplay', 'panelAt', 'prizeReminders'];
 
 // test starts every test from this server's fixed position, with every
 // other-host request routed first. blocked aborts the beacon instead of
@@ -78,7 +78,7 @@ async function zoom(page) {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page.locator('.zoom')).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.locator('.backdrop').first().click({ position: { x: 5, y: 5 } }).catch(() => {});
+  await page.mouse.click(5, 5);
   await expect(page.locator('.zoom')).toHaveCount(0);
 }
 
@@ -98,32 +98,35 @@ async function eventIds(page) {
   );
 }
 
-// branchPicker is the branch combobox: in the header on a mat, behind ☰
-// on a phone (opened here).
-async function branchPicker(page, testInfo) {
-  if (isPhone(testInfo)) await menu(page).tap();
+// branchPicker is the header's branch combobox on a mat.
+async function branchPicker(page) {
   return page.getByRole('combobox', { name: 'branch' });
 }
 
 // switchBranches rewinds onto a branch of its own, then picks main again
 // in the branch picker, as a player switching lines does. On a mat the
 // picker is the header's shadcn Select, whose shown value is "name · #n";
-// on a phone it is the native select behind ☰.
+// on a phone it is ☰'s Branch submenu.
 async function switchBranches(page, testInfo) {
   const ids = await eventIds(page);
   expect(ids.length).toBeGreaterThan(1);
   await act(page, 'rewind', { event: ids[0], name: 'other-line' });
-  let picker = await branchPicker(page, testInfo);
   if (isPhone(testInfo)) {
-    await expect(picker.locator('option')).toHaveCount(2);
-    await expect(picker).toHaveValue('other-line');
-    await picker.selectOption('main');
+    // On a phone the picker is ☰'s Branch submenu.
+    await menu(page).tap();
+    let items = await branchItems(page);
+    await expect(items).toHaveCount(2);
+    await expect(items.filter({ hasText: /^\s*other-line · / })).toHaveAttribute('aria-checked', 'true');
+    await items.filter({ hasText: /^\s*main · / }).tap();
     await page.keyboard.press('Escape');
-    picker = await branchPicker(page, testInfo);
-    await expect(picker).toHaveValue('main');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await menu(page).tap();
+    items = await branchItems(page);
+    await expect(items.filter({ hasText: /^\s*main · / })).toHaveAttribute('aria-checked', 'true');
     await page.keyboard.press('Escape');
     return;
   }
+  const picker = await branchPicker(page, testInfo);
   const shown = picker.locator('[data-slot="select-value"]');
   await expect(shown).toHaveText(/^other-line · #\d+$/);
   await picker.click();
@@ -138,7 +141,7 @@ async function switchBranches(page, testInfo) {
 // actionSheet opens a card's action sheet by touch, which pushes a history
 // entry, and closes it with its ✕ and then with Back.
 async function actionSheet(page) {
-  const sheet = page.locator('.sheet');
+  const sheet = page.locator('[data-mode]');
   await active(page).tap();
   await expect(sheet).toBeVisible();
   await sheet.getByRole('button', { name: 'Close' }).first().tap();
@@ -201,7 +204,7 @@ test.describe('with the beacon blocked', () => {
     await act(page, 'move', { iid: 'p1-2', to: 'bench:2' });
     await expect(region(page, 'p1 bench 3').locator('.card[title="Riolu (p1-2)"]')).toBeVisible();
 
-    await expect(page.locator('.toast.error'), 'no error toast').toHaveCount(0);
+    await expect(page.locator('[data-sonner-toast][data-type="error"]'), 'no error toast').toHaveCount(0);
     await expect(page.getByRole('alert'), 'no error shown').toHaveCount(0);
     expect(errors, 'page errors').toEqual([]);
     // The blocked beacon is the only Cloudflare address asked, and it never

@@ -15,6 +15,17 @@
 # move note may), and never say TCG Replay is in ChatGPT's directory while
 # site/src/lib/listing.ts says it is not listed.
 
+- date: 2026-12-07
+  title: A cleaner look for the board's menus, panels and timeline
+  refresh: false
+  changes:
+    - "The menus, panels, pile views, timeline and the controls on the mat have a new look, in both the light and dark interface and on every mat."
+    - "On a phone, a card's menu now rises from the bottom and leaves the top of the board in view. It still closes with ✕, a swipe down or Back."
+    - "In ☰, Hide timeline and Move timeline below the board are now in a Timeline submenu."
+    - "The pile views no longer show a key across the top. Point at an action to see its name, or on a touch screen read it on the button."
+    - "After a Knock Out, the prize reminder has a Take prize button."
+    - "Nothing changes for your assistant, so there is no need to refresh its connection to TCG Replay."
+
 - date: 2026-12-06
   title: The board's header, redrawn
   refresh: false

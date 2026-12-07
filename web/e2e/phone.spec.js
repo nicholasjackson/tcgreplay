@@ -2,7 +2,7 @@
 // player's piles and prizes, a bench row reaching all 8 slots, the header's
 // controls behind ☰, and a notice when the phone is held sideways. Tablets
 // and desktops keep the mat.
-import { test, expect, act, isPhone, isWide, pile } from './fixtures.js';
+import { test, expect, act, isPhone, isWide, pile, menuOf, branchItems, timelineItem } from './fixtures.js';
 
 const region = (page, name) => page.getByRole('region', { name, exact: true });
 const counters = (page, seat) => page.getByRole('group', { name: `${seat} counters` });
@@ -156,7 +156,7 @@ test('a Pokémon\'s attachments are listed last in its phone sheet, each opening
   await attached.getByRole('button', { name: /^Fighting Energy/ }).tap();
   const energy = page.getByRole('dialog', { name: 'Fighting Energy' });
   await expect(energy).toHaveClass(/\bzoom\b/);
-  await expect(page.locator('.sheet')).toHaveCount(0);
+  await expect(page.locator('[data-mode]')).toHaveCount(0);
   await expect(energy).toContainText('Energy on Active (Makuhita)');
   await energy.getByRole('button', { name: 'To hand' }).tap();
   await expect(energy).toHaveCount(0);
@@ -200,7 +200,7 @@ test('each player has counters for the deck, discard, Lost Zone and prizes', asy
 
 test('a counter opens its pile, the deck\'s actions or the prizes', async ({ page }, testInfo) => {
   test.skip(!isPhone(testInfo), 'the phone board');
-  const modal = page.locator('.modal');
+  const modal = page.locator('[data-kind]');
   const closeModal = () => modal.getByRole('button', { name: 'Close' }).tap();
 
   await chip(page, 'p1', 'Deck').tap();
@@ -208,18 +208,18 @@ test('a counter opens its pile, the deck\'s actions or the prizes', async ({ pag
   await page.getByRole('button', { name: 'Close' }).tap();
 
   await chip(page, 'p1', 'Discard').tap();
-  await expect(modal.locator('h2')).toHaveText('p1 discard · 1');
+  await expect(modal.locator('h2')).toHaveText(/^p1 discard\s*1$/);
   await closeModal();
 
   await chip(page, 'p2', 'Lost').tap();
-  await expect(modal.locator('h2')).toHaveText('p2 Lost Zone · 0');
+  await expect(modal.locator('h2')).toHaveText(/^p2 Lost Zone\s*0$/);
   await closeModal();
 
   // The prize view takes a prize.
   await chip(page, 'p1', 'Prizes').tap();
-  await expect(modal.locator('h2')).toHaveText('p1 prizes · 6 left');
+  await expect(modal.locator('h2')).toHaveText(/^p1 prizes\s*6\s*left$/);
   await modal.getByRole('button', { name: 'Take this prize into your hand', exact: true }).first().tap();
-  await expect(modal.locator('h2')).toHaveText('p1 prizes · 5 left');
+  await expect(modal.locator('h2')).toHaveText(/^p1 prizes\s*5\s*left$/);
   await closeModal();
   await expect(chip(page, 'p1', 'Prizes')).toHaveText('Prizes 5');
 });
@@ -265,24 +265,33 @@ test('the header keeps the dot, warnings and ☰, and ☰ reaches every other co
   await expect(header.getByRole('tablist', { name: 'Mode' })).toHaveCount(0);
 
   await menu(page).tap();
-  await expect(page.locator('.dropdown')).toContainText('board-test');
-  await expect(page.getByRole('combobox', { name: 'branch' })).toHaveValue('main');
+  await expect(menuOf(page)).toContainText('board-test');
+  // The Branch submenu lists the branches, the current one chosen.
+  const branches = await branchItems(page);
+  await expect(branches).toHaveCount(1);
+  await expect(branches.first()).toHaveText(/^\s*main · #\d+$/);
+  await expect(branches.first()).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await menu(page).tap();
   // Reveal all shows both hands.
-  await page.getByLabel('Reveal all').tap();
+  const reveal = page.getByRole('menuitemcheckbox', { name: 'Reveal all' });
+  const reviewMode = page.getByRole('menuitemcheckbox', { name: 'Review mode' });
+  await reveal.tap();
   await expect(page.locator('.reveal-banner')).toBeVisible();
-  await page.getByLabel('Reveal all').tap();
+  await reveal.tap();
   await expect(page.locator('.reveal-banner')).toHaveCount(0);
   // Review mode switches to play.
-  await page.getByLabel('Review mode').tap();
-  await expect(page.getByLabel('Review mode')).not.toBeChecked();
-  await expect(page.getByLabel('Reveal all')).toHaveCount(0);
-  await page.getByLabel('Review mode').tap();
-  await expect(page.getByLabel('Review mode')).toBeChecked();
+  await reviewMode.tap();
+  await expect(reviewMode).toHaveAttribute('aria-checked', 'false');
+  await expect(reveal).toHaveCount(0);
+  await reviewMode.tap();
+  await expect(reviewMode).toHaveAttribute('aria-checked', 'true');
 
   // The deck list.
   await page.getByRole('menuitem', { name: 'Deck list' }).tap();
-  await expect(page.locator('.modal h2')).toContainText('Your deck');
-  await page.locator('.modal').getByRole('button', { name: 'Close' }).tap();
+  await expect(page.locator('[data-kind] h2')).toContainText('Your deck');
+  await page.locator('[data-kind]').getByRole('button', { name: 'Close' }).tap();
 
   // The timeline opens full screen and closes.
   await menu(page).tap();
@@ -395,11 +404,13 @@ test('tablets and desktops use none of the phone board', async ({ page }, testIn
   await expect(header.getByRole('tablist', { name: 'Mode' }).getByRole('tab', { name: 'Review', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(header.getByRole('switch', { name: 'Reveal all' })).toBeVisible();
   await page.getByRole('button', { name: 'Menu' }).click();
-  await expect(page.getByRole('menuitem', { name: 'Hide timeline' })).toBeVisible();
+  await expect(await timelineItem(page, 'Hide timeline')).toBeVisible();
   // Beside the board the timeline's control row has no room for the dock
   // button (the Studio design), so moving the timeline is in ☰.
   await expect(page.getByRole('menuitem', { name: 'Move timeline below the board' })).toBeVisible();
   await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
 
   // The timeline sits beside the board, and the cards keep the mat's
   // size: --cw from the root rule (timeline beside: the height, and the
@@ -431,7 +442,7 @@ test('☰ moves the timeline below the board, and the docked timeline\'s dock bu
   test.skip(isPhone(testInfo), 'the phone timeline is a sheet');
   const aside = page.locator('aside');
   await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('menuitem', { name: 'Move timeline below the board' }).click();
+  await (await timelineItem(page, 'Move timeline below the board')).click();
   await expect(page.locator('.body')).toHaveClass(/\bbottom\b/);
   let [a, m] = [await aside.boundingBox(), await page.locator('main').boundingBox()];
   expect(a.y).toBeGreaterThanOrEqual(m.y + m.height - 1);

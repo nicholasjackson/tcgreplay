@@ -112,7 +112,7 @@ test('a copy with a content version is requested with it, and the fallback witho
   // The preview beside a pile's view follows the mouse: desktop only.
   if (!isTouch(testInfo)) {
     await pile(page, 'Discard').click();
-    await page.locator('.modal .card[title="Fighting Energy (p1-16)"]').hover();
+    await page.locator('[data-kind] .card[title="Fighting Energy (p1-16)"]').hover();
     const preview = page.locator('img.preview');
     await expect(preview).toHaveAttribute('src', `${CDN}/sve-006/high.webp?v=${v}`);
     await loaded(preview);
@@ -148,7 +148,7 @@ test('when the image address fails, the card, the zoom and the preview load the 
   // The preview beside a pile's view follows the mouse: desktop only.
   if (isTouch(testInfo)) return;
   await pile(page, 'Discard').click();
-  await page.locator('.modal .card[title="Fighting Energy (p1-16)"]').hover();
+  await page.locator('[data-kind] .card[title="Fighting Energy (p1-16)"]').hover();
   const preview = page.locator('img.preview');
   await expect(preview).toHaveAttribute('src', `${TCGDEX}/sve-006/high.webp`);
   await loaded(preview);
@@ -183,7 +183,7 @@ test('a complete image file is loaded as is on the mat, in the zoom and in the p
 
   if (isTouch(testInfo)) return;
   await pile(page, 'Discard').click();
-  await page.locator('.modal .card[title="Fighting Energy (p1-16)"]').hover();
+  await page.locator('[data-kind] .card[title="Fighting Energy (p1-16)"]').hover();
   const preview = page.locator('img.preview');
   await expect(preview).toHaveAttribute('src', file('sve-006'));
   await loaded(preview);

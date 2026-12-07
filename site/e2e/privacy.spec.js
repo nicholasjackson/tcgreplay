@@ -172,8 +172,10 @@ test('its older statements match the playmat: sign-ins, disconnecting, card imag
   await expect(signIn).toContainText('keeps your sign-ins in its memory');
   await expect(signIn).toContainText('encrypted');
   await expect(signIn).toContainText('stay signed in when the playmat is updated');
-  await expect(signIn).toContainText('seven display settings');
-  for (const word of ['replay speed', 'autoplay', 'where the panel sits', 'prize reminders', 'the interface theme', 'the mat', 'the key to the action buttons']) await expect(signIn, word).toContainText(word);
+  await expect(signIn).toContainText('six display settings');
+  for (const word of ['replay speed', 'autoplay', 'where the panel sits', 'prize reminders', 'the interface theme', 'the mat']) await expect(signIn, word).toContainText(word);
+  // The pile views' key is gone, and with it the setting that showed it.
+  await expect(signIn).not.toContainText('the key to the action buttons');
 
   const howLong = section('How long it is kept');
   await expect(howLong).toContainText('does not tell the playmat');

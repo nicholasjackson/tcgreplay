@@ -4,7 +4,7 @@
 // the defaults when the browser's storage is unavailable. The board's text
 // is set in IBM Plex, served here from testdata/fonts in place of Google
 // Fonts, with system fonts standing in when Google Fonts cannot be reached.
-import { test, expect } from './fixtures.js';
+import { test, expect, isTouch, pile } from './fixtures.js';
 
 const menu = (page) => page.getByRole('button', { name: 'Menu' });
 
@@ -38,10 +38,11 @@ function plexLoaded(page) {
 // choose opens ☰ and picks a radio by its name, then closes the menu.
 async function choose(page, name) {
   await menu(page).click();
-  await page.getByRole('radio', { name, exact: true }).check();
+  const item = page.getByRole('menuitemradio', { name, exact: true });
+  await item.click();
+  await expect(item).toHaveAttribute('aria-checked', 'true');
   await page.keyboard.press('Escape');
-  if (await page.locator('.dropdown').isVisible()) await menu(page).click();
-  await expect(page.locator('.dropdown')).toHaveCount(0);
+  await expect(page.getByRole('menu')).toHaveCount(0);
 }
 
 // boxes records where the board's cards and controls are, settled (gotcha
@@ -56,8 +57,12 @@ async function boxes(page) {
         .map((a) => a.finished.catch(() => {})),
     ),
   );
-  return page.locator('header, main .card, .strip button, aside').evaluateAll((els) =>
-    els.map((e) => {
+  // The board's cards and controls, and those of whatever is open: ☰, a
+  // card's menu, a pile view, the timeline's controls (not its lines,
+  // which scroll).
+  const open = '[role=menu] [role^=menuitem], [data-mode] :is(button, [role=menuitem], input), [data-kind] :is(button, input, .card), aside :is(button, [role=slider], [data-slot=select-trigger])';
+  return page.locator(`header, main .card, .strip button, aside, ${open}`).evaluateAll((els) =>
+    els.filter((e) => !e.closest('.timeline')).map((e) => {
       const r = e.getBoundingClientRect();
       return [e.tagName, e.getAttribute('title'), Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)];
     }),
@@ -67,8 +72,8 @@ async function boxes(page) {
 test('a first visit shows the light interface with the slate mat', async ({ page }) => {
   expect(await root(page)).toEqual({ theme: 'light', mat: 'slate', panel: '#FFFFFF', surface: '#252A33' });
   await menu(page).click();
-  await expect(page.getByRole('radio', { name: 'Light', exact: true })).toBeChecked();
-  await expect(page.getByRole('radio', { name: 'Slate', exact: true })).toBeChecked();
+  await expect(page.getByRole('menuitemradio', { name: 'Light', exact: true })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('menuitemradio', { name: 'Slate', exact: true })).toHaveAttribute('aria-checked', 'true');
 });
 
 test('each of the six interface-and-mat pairs can be chosen from ☰ and survives a reload', async ({ page }) => {
@@ -93,6 +98,92 @@ test('changing the theme and the mat changes colours only: every element keeps i
   await choose(page, 'Dark');
   await choose(page, 'Navy');
   await expect.poll(() => boxes(page)).toEqual(before);
+});
+
+// PARTS opens each part of the board in turn: none, ☰, a card's menu (a
+// tap, or with a mouse a right click) and a pile view.
+const PARTS = {
+  board: async () => {},
+  '☰': async (page) => {
+    await menu(page).click();
+    await expect(page.getByRole('menu').first()).toBeVisible();
+  },
+  'a card menu': async (page, testInfo) => {
+    const makuhita = page.getByRole('region', { name: 'p1 Active', exact: true }).locator('.card[title="Makuhita (p1-5)"]');
+    if (isTouch(testInfo)) await makuhita.tap();
+    else await makuhita.click({ button: 'right' });
+    await expect(page.locator('[data-mode]')).toBeVisible();
+  },
+  'a pile view': async (page) => {
+    await pile(page, 'Discard').click();
+    await expect(page.locator('[data-kind]')).toBeVisible();
+  },
+};
+
+// SAMPLES are controls and containers whose colours are a role's, read at
+// the element so the mat's scope applies: [selector, background role,
+// text role].
+const SAMPLES = [
+  ['[data-slot=button][data-variant=default]:not(:disabled)', '--ui-primary', '--ui-primary-foreground'],
+  ['[data-slot=button][data-variant=secondary]:not(:disabled)', '--ui-secondary', '--ui-secondary-foreground'],
+  ['[data-slot=button][data-variant=outline]:not(:disabled)', null, '--ui-foreground'],
+  ['[role=tab][aria-selected=true]', '--ui-primary', '--ui-primary-foreground'],
+  ['[data-slot=select-trigger]', null, '--ui-foreground'],
+  ['[data-slot=dropdown-menu-content]', '--ui-popover', '--ui-popover-foreground'],
+  ['[data-mode]', '--ui-popover', '--ui-popover-foreground'],
+  ['[data-slot=dialog-content]', '--ui-popover', '--ui-popover-foreground'],
+  ['aside', '--ui-sidebar', '--ui-sidebar-foreground'],
+];
+
+// offColour lists every sampled element whose painted colours are not its
+// roles' for the theme and mat showing.
+function offColour(page) {
+  return page.evaluate((samples) => {
+    const out = [];
+    let n = 0;
+    for (const [sel, bg, fg] of samples) {
+      for (const e of document.querySelectorAll(sel)) {
+        if (!e.checkVisibility({ opacityProperty: true })) continue;
+        const probe = (v) => {
+          const i = document.createElement('i');
+          i.style.color = `var(${v})`;
+          e.append(i);
+          const c = getComputedStyle(i).color;
+          i.remove();
+          return c;
+        };
+        const cs = getComputedStyle(e);
+        const name = `${sel} "${(e.getAttribute('aria-label') || e.textContent).trim().slice(0, 20)}"`;
+        n++;
+        if (bg && cs.backgroundColor !== probe(bg)) out.push(`${name}: background ${cs.backgroundColor}, ${bg} is ${probe(bg)}`);
+        if (fg && cs.color !== probe(fg)) out.push(`${name}: text ${cs.color}, ${fg} is ${probe(fg)}`);
+      }
+    }
+    return { out, n };
+  }, SAMPLES);
+}
+
+test('for each theme and mat, with ☰, a card menu and a pile view open in turn, nothing moves and the controls take that pair\'s colours', async ({ page }, testInfo) => {
+  for (const [part, open] of Object.entries(PARTS)) {
+    let before;
+    for (const theme of ['light', 'dark']) {
+      for (const mat of ['slate', 'felt', 'navy']) {
+        await page.evaluate(([t, m]) => (localStorage.setItem('theme', t), localStorage.setItem('mat', m)), [theme, mat]);
+        await page.reload();
+        await expect(page.locator('header .dot.on')).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('data-mat', mat);
+        await open(page, testInfo);
+        const now = await boxes(page);
+        if (!before) {
+          before = now;
+          expect(before.length, part).toBeGreaterThan(10);
+        } else expect(now, `${part}, ${theme} with ${mat}`).toEqual(before);
+        const { out, n } = await offColour(page);
+        expect(n, `${part}: colours sampled`).toBeGreaterThan(3);
+        expect(out, `${part}, ${theme} with ${mat}`).toEqual([]);
+      }
+    }
+  }
 });
 
 test('with the browser storage unavailable the board shows the defaults and still switches for the visit', async ({ page }) => {

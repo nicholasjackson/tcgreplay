@@ -5,22 +5,30 @@
   // ("T4 · Bob"), and setup's; each half and each line can be rewound to
   // (on a branch of its own) or played from. With rail,
   // a list of the turns beside the lines jumps to any player's half and
-  // shows the prizes left after each turn (the docked timeline).
+  // shows the prizes left after each turn (the docked timeline). The lines
+  // scroll in a ScrollArea whose viewport keeps the .timeline class.
   import { app } from '../lib/store.svelte.js';
   import { act } from '../lib/ws.js';
   import { startReplay } from '../lib/playback.svelte.js';
   import { groupTurns, prizeScores, startOf } from '../lib/timeline.js';
+  import * as ScrollArea from '$lib/components/ui/scroll-area/index.js';
+  import { Badge } from '$lib/components/ui/badge/index.js';
+  import { Button } from '$lib/components/ui/button/index.js';
+  import PlayIcon from '@lucide/svelte/icons/play';
+  import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
+  import PencilIcon from '@lucide/svelte/icons/pencil';
 
   let { rail = false } = $props();
   // bare drops the per-line and heading buttons, as the design has the
   // docked timeline and a touch screen's timeline beside the board: there
-  // the turn list rewinds each half (docked), and tapping a line shows its
-  // Play and Rewind. A phone's sheet keeps the buttons.
+  // tapping a line or a heading shows its Play and Rewind (and, docked, the
+  // turn list rewinds each half). A phone's sheet keeps the buttons.
   const bare = $derived(rail || app.layout === 'tablet');
   let picked = $state(null);
   const pick = (id) => (picked = picked === id ? null : id);
 
-  let list = $state();
+  // list is the ScrollArea's viewport, the element that scrolls.
+  let list = $state(null);
   const log = $derived(app.snap?.log || []);
   const lastId = $derived(log.at(-1)?.id);
   const turns = $derived(groupTurns(log));
@@ -68,11 +76,34 @@
   });
 </script>
 
-{#snippet rewindIcon()}
-  <svg class="rw" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7" /><path d="M4 4v4.5h4.5" /></svg>
+<!-- A half's heading: the turn in a badge (or Setup), the player's dot and
+     name; then its Rewind and Play. -->
+{#snippet headWords(h)}
+  {#if h.seat}
+    <Badge variant="secondary" class="tag">T{h.turn}</Badge>
+    <span class="dot seat-{h.seat}"></span>
+    <span class="title">{nameOf(h.seat)}</span>
+  {:else}
+    <Badge variant="secondary" class="tag">Setup</Badge>
+    <span class="title"></span>
+  {/if}
 {/snippet}
-{#snippet playIcon()}
-  <svg class="solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l14-8z" /></svg>
+{#snippet headButtons(h)}
+  {#if h.seat}
+    {@render rewindButton(`Rewind to the start of ${whose(h.seat)} turn ${h.turn}`, "Rewind to the start of this player's turn", () => rewindHalf(h))}
+    {@render playButton(`Play from the start of ${whose(h.seat)} turn ${h.turn}`, "Play from the start of this player's turn", () => playStart(h))}
+  {:else}
+    {@render rewindButton('Rewind to the end of setup', 'Rewind to the end of setup', () => jump(startOf(h), 'setup'))}
+    {@render playButton('Play from the end of setup', 'Play from the end of setup', () => playStart(h))}
+  {/if}
+{/snippet}
+
+<!-- A heading's or a picked line's Rewind and Play: an icon and one word. -->
+{#snippet rewindButton(label, title, onclick)}
+  <Button variant="ghost" size="sm" class="tl-btn" {onclick} aria-label={label} {title}><RotateCcwIcon aria-hidden="true" />Rewind</Button>
+{/snippet}
+{#snippet playButton(label, title, onclick)}
+  <Button variant="ghost" size="sm" class="tl-btn" {onclick} aria-label={label} {title}><PlayIcon class="solid" aria-hidden="true" />Play</Button>
 {/snippet}
 
 {#if rail}
@@ -84,9 +115,9 @@
         <span class="score" aria-label="Prizes left after {t.turn === 0 ? 'setup' : `turn ${t.turn}`}: {nameOf('p1')} {s.p1}, {nameOf('p2')} {s.p2}">{s.p1}–{s.p2}</span>
         {#each t.halves as h (h.seat)}
           {#if h.seat}
-            <button onclick={() => rewindHalf(h)} aria-label="Rewind to {whose(h.seat)} turn {h.turn}" title="Rewind to {whose(h.seat)} turn {h.turn}">
+            <Button variant="ghost" size="icon-xs" onclick={() => rewindHalf(h)} aria-label="Rewind to {whose(h.seat)} turn {h.turn}" title="Rewind to {whose(h.seat)} turn {h.turn}">
               <span class="dot seat-{h.seat}"></span>
-            </button>
+            </Button>
           {/if}
         {/each}
       </div>
@@ -94,113 +125,104 @@
   </nav>
 {/if}
 
-<div class="timeline" class:bare bind:this={list}>
-  {#each halves as h (h.lines[0].id)}
-    <!-- One section per player's half of a turn (and one for setup), so
-         each heading sticks only while its half is in view and the next
-         heading pushes it out instead of piling on. -->
-    <section>
-      <h3>
-        {#if h.seat}
-          <span class="tag">T{h.turn}</span>
-          <span class="dot seat-{h.seat}"></span>
-          <span class="title">{nameOf(h.seat)}</span>
-          {#if !bare}
-            <button class="head-btn" onclick={() => rewindHalf(h)} aria-label="Rewind to the start of {whose(h.seat)} turn {h.turn}" title="Rewind to the start of this player's turn">
-              {@render rewindIcon()}Rewind
-            </button>
-            <button class="head-btn" onclick={() => playStart(h)} aria-label="Play from the start of {whose(h.seat)} turn {h.turn}" title="Play from the start of this player's turn">
-              {@render playIcon()}Play
-            </button>
-          {/if}
-        {:else}
-          <span class="tag">Setup</span>
-          <span class="title"></span>
-          {#if !bare}
-            <button class="head-btn" onclick={() => jump(startOf(h), 'setup')} aria-label="Rewind to the end of setup" title="Rewind to the end of setup">
-              {@render rewindIcon()}Rewind
-            </button>
-            <button class="head-btn" onclick={() => playStart(h)} aria-label="Play from the end of setup" title="Play from the end of setup">
-              {@render playIcon()}Play
-            </button>
-          {/if}
-        {/if}
-      </h3>
-      {#each h.lines as l (l.id)}
-        <div
-          class="line seat-{l.seat}"
-          class:fresh={fresh && l.id > fresh}
-          class:ahead={ahead(l.id)}
-          class:now={step && l.id >= step.first && l.id <= step.last}
-          class:picked={bare && picked === l.id}
-        >
+<ScrollArea.Root class="tl-scroll" viewportClass="timeline" bind:viewportRef={list}>
+  <div class="lines" class:bare>
+    {#each halves as h (h.lines[0].id)}
+      <!-- One section per player's half of a turn (and one for setup), so
+           each heading sticks only while its half is in view and the next
+           heading pushes it out instead of piling on. -->
+      <section>
+        <h3>
           {#if bare}
-            <!-- Without per-line buttons (a touch screen beside the board,
-                 or docked below), tapping a line shows its Play and Rewind,
-                 the half headings' buttons: an icon and one word. -->
-            <div class="row" role="button" tabindex="0" aria-expanded={picked === l.id} onclick={() => pick(l.id)} onkeydown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && (ev.preventDefault(), pick(l.id))}>
-              <span class="id">#{l.id}</span>
-              <span class="words">
-                {#if l.label}<span class="label">{l.label}</span>{/if}
-                <span class="text">{l.text}</span>
-              </span>
-            </div>
-            {#if picked === l.id}
-              <div class="line-acts">
-                <button class="head-btn" onclick={() => playFrom(l.id)} aria-label="Play from #{l.id}" title="Play from here">{@render playIcon()}Play</button>
-                {#if l.id !== lastId}
-                  <button class="head-btn" onclick={() => jump(l.id)} aria-label="Rewind to just after #{l.id}" title="Rewind to here">{@render rewindIcon()}Rewind</button>
-                {/if}
+            <!-- Without heading buttons (as for lines), tapping the heading
+                 shows its Rewind and Play. -->
+            {@const hk = h.seat ? `${h.turn}-${h.seat}` : 'setup'}
+            <Button variant="ghost" class="tap hrow" aria-expanded={picked === hk} onclick={() => pick(hk)}>
+              {@render headWords(h)}
+            </Button>
+            {#if picked === hk}{@render headButtons(h)}{/if}
+          {:else}
+            {@render headWords(h)}
+            {@render headButtons(h)}
+          {/if}
+        </h3>
+        {#each h.lines as l (l.id)}
+          <div
+            class="line seat-{l.seat}"
+            class:fresh={fresh && l.id > fresh}
+            class:ahead={ahead(l.id)}
+            class:now={step && l.id >= step.first && l.id <= step.last}
+            class:picked={bare && picked === l.id}
+          >
+            {#if bare}
+              <!-- Without per-line buttons (a touch screen beside the board,
+                   or docked below), tapping a line shows its Play and Rewind,
+                   the half headings' buttons: an icon and one word. The row
+                   is a line, not a control of its own. -->
+              <Button variant="ghost" class="tap row" aria-expanded={picked === l.id} onclick={() => pick(l.id)}>
+                <span class="id">#{l.id}</span>
+                <span class="words">
+                  {#if l.label}<span class="label">{l.label}</span>{/if}
+                  <span class="text">{l.text}</span>
+                </span>
+              </Button>
+              {#if picked === l.id}
+                <div class="line-acts">
+                  {@render playButton(`Play from #${l.id}`, 'Play from here', () => playFrom(l.id))}
+                  {#if l.id !== lastId}
+                    {@render rewindButton(`Rewind to just after #${l.id}`, 'Rewind to here', () => jump(l.id))}
+                  {/if}
+                </div>
+              {/if}
+            {:else}
+              <div class="row">
+                <span class="acts">
+                  <Button variant="ghost" size="icon-xs" onclick={() => playFrom(l.id)} aria-label="Play from #{l.id}" title="Play from here"><PlayIcon class="solid" aria-hidden="true" /></Button>
+                  <!-- Rewinding to just after the last event would change nothing. -->
+                  {#if l.id !== lastId}
+                    <Button variant="ghost" size="icon-xs" onclick={() => jump(l.id)} aria-label="Rewind to just after #{l.id}" title="Rewind to here"><RotateCcwIcon aria-hidden="true" /></Button>
+                  {/if}
+                </span>
+                <span class="id">#{l.id}</span>
+                <span class="words">
+                  {#if l.label}<span class="label">{l.label}</span>{/if}
+                  <span class="text">{l.text}</span>
+                </span>
               </div>
             {/if}
-          {:else}
-            <div class="row">
-              <span class="acts">
-                <button onclick={() => playFrom(l.id)} aria-label="Play from #{l.id}" title="Play from here">{@render playIcon()}</button>
-                <!-- Rewinding to just after the last event would change nothing. -->
-                {#if l.id !== lastId}
-                  <button onclick={() => jump(l.id)} aria-label="Rewind to just after #{l.id}" title="Rewind to here">{@render rewindIcon()}</button>
-                {/if}
-              </span>
-              <span class="id">#{l.id}</span>
-              <span class="words">
-                {#if l.label}<span class="label">{l.label}</span>{/if}
-                <span class="text">{l.text}</span>
-              </span>
-            </div>
-          {/if}
-          {#each l.annotations || [] as a}
-            <div class="note">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>
-              <span>{a}</span>
-            </div>
-          {/each}
-        </div>
-      {/each}
-    </section>
-  {:else}
-    <p class="empty">No events yet.</p>
-  {/each}
-</div>
+            {#each l.annotations || [] as a}
+              <div class="note">
+                <PencilIcon aria-hidden="true" />
+                <span>{a}</span>
+              </div>
+            {/each}
+          </div>
+        {/each}
+      </section>
+    {:else}
+      <p class="empty">No events yet.</p>
+    {/each}
+  </div>
+</ScrollArea.Root>
 
 <style>
-  /* Text keeps the design's 13px up to 1920px wide and grows a little
-     above it, to 1.15 times at 3840px (--fs-grow-*, app.css). */
-  .timeline {
-    overflow-y: auto;
-    flex: 1;
-    min-width: 0;
-    min-height: 0; /* fill what the panel's heading leaves, and scroll */
-    padding: 0 0 40px;
-    font-size: var(--fs-grow-13);
-    line-height: 1.4;
-  }
-  svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-  svg.solid { fill: currentColor; stroke: none; width: 0.85em; height: 0.85em; }
+  /* The ScrollArea fills what the panel's heading leaves; its viewport
+     (.timeline) scrolls. Text keeps the design's 13px up to 1920px wide
+     and grows a little above it, to 1.15 times at 3840px (--fs-grow-*,
+     app.css). The buttons are ui components, so their sizes are set
+     through :global (plain CSS outranks their layered Tailwind classes);
+     with a mouse they keep the sizes the hand-built ones had
+     (mouse-sizes.spec.js). */
+  /* The viewport is sized by flex, not its 100% height, so it scrolls
+     wherever the panel's height comes from (a grid row, or only a
+     max-height). The scrollbar is positioned over it. */
+  :global(.tl-scroll) { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  :global(.tl-scroll > .timeline) { flex: 1; min-height: 0; height: auto; font-size: var(--fs-grow-13); line-height: 1.4; }
+  .lines { padding: 0 0 40px; }
   .dot { width: 8px; height: 8px; flex: none; border-radius: 50%; }
   .dot.seat-p1 { background: var(--seat-p1); }
   .dot.seat-p2 { background: var(--seat-p2); }
-  /* A half's heading: the turn tag in mono ink, the player's dot and name
+  /* A half's heading: the turn in a mono badge, the player's dot and name
      in muted, then its Rewind and Play. */
   h3 {
     position: sticky;
@@ -211,56 +233,70 @@
     gap: var(--space-2);
     margin: 0;
     padding: 10px 10px var(--space-1) 14px;
-    background: var(--panel);
+    background: var(--ui-card);
     font-size: var(--fs-grow-12);
     font-weight: 600;
-    color: var(--muted);
+    color: var(--ui-muted-foreground);
   }
   .bare h3 { padding-block: 10px 6px; }
-  .tag { font-family: var(--font-mono); color: var(--ink); }
+  h3 :global(.tag) { height: auto; padding: 1px 6px; font: 600 1em var(--font-mono); }
   .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* A heading's Rewind and Play: small outlined buttons, icon and word. */
-  .head-btn {
-    display: inline-flex;
+  /* Without per-line buttons, a line's row and a heading's words are ghost
+     Buttons that read as the line: its text, not a button's look. The
+     Button is a ui component, so these rules are global, under .bare. */
+  .bare :global(.tap) {
+    display: flex;
     align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-2);
+    width: 100%;
+    height: auto;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    white-space: normal;
+    user-select: auto;
+    cursor: pointer;
+    transition: none;
+    translate: none;
+    box-shadow: none;
+  }
+  .bare :global(.tap:focus-visible) { outline: 2px solid var(--ui-ring); outline-offset: 1px; }
+  .bare :global(.hrow) { flex: 1; min-width: 0; }
+  @media (pointer: coarse) {
+    .bare :global(.tap) { min-height: var(--touch-target); }
+  }
+  /* A heading's or a picked line's Rewind and Play: 26px tall, an icon
+     and a word at the line's small size. */
+  h3 :global(.tl-btn), .line-acts :global(.tl-btn) {
     gap: var(--space-1);
     height: 26px;
     padding: 0 var(--space-2);
-    border-radius: var(--radius-s);
-    border: 1px solid var(--control-line);
-    background: var(--panel);
-    color: var(--ink);
     font: 500 var(--fs-grow-11) var(--font-sans);
     white-space: nowrap;
   }
-  .head-btn:hover:not(:disabled) { border-color: var(--control-line); background: var(--hover); }
-  button:focus-visible, .row:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+  h3 :global(.tl-btn svg), .line-acts :global(.tl-btn svg) { width: 1em; height: 1em; }
+  .lines :global(svg.solid) { fill: currentColor; stroke: none; }
+  h3 :global(.tl-btn svg.solid), .line-acts :global(.tl-btn svg.solid) { width: 0.85em; height: 0.85em; }
   /* A line: its play and rewind first, then its number and its text. */
   .line { padding: var(--space-1) 14px var(--space-1) 6px; }
   .bare .line { padding-left: 14px; }
-  .line.fresh { background: var(--hover); }
-  .line:hover { background: var(--hover); }
+  .line.fresh { background: var(--ui-accent); }
+  .line:hover { background: var(--ui-accent); }
   .line.now { background: var(--current); }
   .line.ahead { opacity: 0.5; }
   .row { display: flex; align-items: center; gap: var(--space-2); }
-  .bare .row { cursor: pointer; border-radius: var(--radius-xs); }
+  /* A line's Play and Rewind: 24px icon buttons in muted. */
   .acts { flex: none; display: flex; gap: 2px; align-self: flex-start; width: 50px; }
-  .acts button {
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    border: 0;
-    border-radius: 5px;
-    background: none;
-    color: var(--muted);
-    font-size: var(--fs-grow-11);
-  }
-  .acts button:hover:not(:disabled) { background: var(--panel-sunk); color: var(--ink); }
-  .line.now .acts button { background: var(--panel); color: var(--ink); }
-  .id { flex: none; width: 34px; color: var(--muted); font: 500 var(--fs-grow-11) var(--font-mono); font-variant-numeric: tabular-nums; }
-  .words { min-width: 0; overflow-wrap: anywhere; color: var(--ink); }
+  .acts :global(button) { width: 24px; height: 24px; padding: 0; color: var(--ui-muted-foreground); font-size: var(--fs-grow-11); }
+  .acts :global(button:hover) { background: var(--ui-muted); color: var(--ui-foreground); }
+  .line.now .acts :global(button) { background: var(--ui-card); color: var(--ui-foreground); }
+  .id { flex: none; width: 34px; color: var(--ui-muted-foreground); font: 500 var(--fs-grow-11) var(--font-mono); font-variant-numeric: tabular-nums; }
+  .words { min-width: 0; overflow-wrap: anywhere; color: var(--ui-foreground); }
   .label { font-weight: 600; margin-right: 4px; }
   .label::after { content: ':'; }
   /* A picked line's Play and Rewind, under its text. */
@@ -277,49 +313,36 @@
     line-height: 1.45;
   }
   .bare .note { margin-left: calc(34px + var(--space-2)); }
-  .note svg { margin-top: 0.15em; stroke: var(--primary); stroke-width: 2; }
-  .empty { color: var(--muted); padding: 0 var(--space-3); }
+  .note :global(svg) { width: 1em; height: 1em; flex: none; margin-top: 0.15em; color: var(--ui-primary); }
+  .empty { color: var(--ui-muted-foreground); padding: 0 var(--space-3); }
 
   /* The docked timeline's turn list: a row per turn with its prizes left
-     and a rewind per player's half, in play order. */
+     and a rewind per player's half (its dot), in play order. */
   .rail {
     flex: none;
     width: 200px;
     overflow-y: auto;
     padding: var(--space-2);
-    border-right: 1px solid var(--line);
+    border-right: 1px solid var(--ui-border);
     display: flex;
     flex-direction: column;
     gap: 2px;
   }
   .turn-row { display: flex; align-items: center; gap: 6px; padding: 6px var(--space-2); border-radius: var(--radius-s); }
   .turn-row.current { background: var(--current); }
-  .turn-label { flex: 1; font: 600 var(--fs-13) var(--font-mono); color: var(--muted); }
-  .turn-row.current .turn-label { color: var(--ink); }
-  .score { font: 500 var(--fs-11) var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
-  .turn-row button {
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 24px;
-    padding: 0;
-    border-radius: 5px;
-    border: 1px solid var(--control-line);
-    background: var(--panel);
-    color: var(--ink);
-    font-size: var(--fs-12);
-  }
-  .turn-row button:hover:not(:disabled) { border-color: var(--control-line); background: var(--hover); }
+  .turn-label { flex: 1; font: 600 var(--fs-13) var(--font-mono); color: var(--ui-muted-foreground); }
+  .turn-row.current .turn-label { color: var(--ui-foreground); }
+  .score { font: 500 var(--fs-11) var(--font-mono); color: var(--ui-muted-foreground); font-variant-numeric: tabular-nums; }
+  .turn-row :global(button) { width: 26px; height: 24px; padding: 0; }
 
   /* On a touch screen every button is a fingertip's 44px, and every line
      at least as tall. */
   @media (pointer: coarse) {
     .acts { width: calc(2 * var(--touch-target) + 2px); }
-    .acts button { width: var(--touch-target); height: var(--touch-target); }
+    .acts :global(button) { width: var(--touch-target); height: var(--touch-target); }
     .note { margin-left: calc(2 * var(--touch-target) + 2px + 34px + 2 * var(--space-2)); }
     .bare .note { margin-left: calc(34px + var(--space-2)); }
-    .bare .row { min-height: var(--touch-target); }
-    .head-btn { min-height: var(--touch-target); min-width: var(--touch-target); border-radius: var(--radius-m); }
-    .turn-row button { width: var(--touch-target); height: var(--touch-target); }
+    h3 :global(.tl-btn), .line-acts :global(.tl-btn) { min-height: var(--touch-target); min-width: var(--touch-target); }
+    .turn-row :global(button) { width: var(--touch-target); height: var(--touch-target); }
   }
 </style>

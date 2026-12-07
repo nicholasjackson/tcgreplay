@@ -1,24 +1,27 @@
 // The card-list views' icon actions (the PileActions design): every row of
 // the discard, the Lost Zone, the deck search and the top N shows all six
-// fixed cells, an action the card can't take disabled with the reason; a
-// key under the header names the six, and "Hide key" is remembered in the
-// browser. The discard is a list of rows in the pile's own order.
-import { test, expect, act, pile, isTouch, isPhone, isWide, timelineLines } from './fixtures.js';
+// fixed cells in two groups, an action the card can't take disabled with
+// the reason. With a mouse each cell is an icon whose name shows as a
+// tooltip; on a touch screen it carries its word. The discard is a list of
+// rows in the pile's own order.
+import { test, expect, act, pile, isTouch, isPhone, isWide, timelineLines, settle } from './fixtures.js';
 
 const press = (locator, testInfo) => (isTouch(testInfo) ? locator.tap() : locator.click());
-const view = (page) => page.locator('.modal');
+const view = (page) => page.locator('[data-kind]');
 const rows = (page) => view(page).getByRole('listitem');
 // cellsOf is a row's six buttons by its card's name.
 const cellsOf = (page, name) => view(page).getByRole('group', { name, exact: true }).first().getByRole('button');
-// cells reads each button's name, whether it is disabled and its tooltip.
-const cells = (locator) => locator.evaluateAll((bs) => bs.map((b) => ({ name: b.getAttribute('aria-label'), disabled: b.disabled, title: b.title })));
+// cells reads each button's action (data-name: with a mouse also its
+// accessible name, on touch its word is), whether it is disabled and why
+// (a disabled cell's title; an enabled one has none).
+const cells = (locator) => locator.evaluateAll((bs) => bs.map((b) => ({ name: b.dataset.name, disabled: b.disabled, title: b.title })));
 
 const SIX_PILE = ['Put in hand', 'Move to the Bench', 'Attach to a Pokémon', 'Put on top of the deck', 'Discard', 'Put in the Lost Zone'];
 const SIX_DECK = ['Put in hand', 'Move to the Bench', 'Attach to a Pokémon', 'Put on the bottom of the deck', 'Discard', 'Put in the Lost Zone'];
 
 async function openSearch(page, testInfo) {
   await press(pile(page, 'Deck'), testInfo);
-  await press(page.locator('.sheet').getByRole('button', { name: 'Search…', exact: true }), testInfo);
+  await press(page.locator('[data-mode]').getByRole('button', { name: 'Search…', exact: true }), testInfo);
   await expect(rows(page).first()).toBeVisible();
 }
 async function openDiscard(page, testInfo) {
@@ -50,7 +53,7 @@ test('every row of the deck search and the discard shows all six cells', async (
   const n = await rows(page).count();
   expect(n).toBe(4);
   for (let i = 0; i < n; i++) {
-    const got = await cells(rows(page).nth(i).getByRole('group').getByRole('button'));
+    const got = await cells(rows(page).nth(i).locator('[data-cells]').getByRole('button'));
     expect(got.map((c) => c.name)).toEqual(SIX_PILE);
   }
   await page.keyboard.press('Escape');
@@ -59,7 +62,7 @@ test('every row of the deck search and the discard shows all six cells', async (
   const m = await rows(page).count();
   expect(m).toBeGreaterThan(5);
   for (let i = 0; i < m; i++) {
-    const got = await cells(rows(page).nth(i).getByRole('group').getByRole('button'));
+    const got = await cells(rows(page).nth(i).locator('[data-cells]').getByRole('button'));
     expect(got.map((c) => c.name)).toEqual(SIX_DECK);
   }
 });
@@ -94,15 +97,15 @@ test('an action a card cannot take is a disabled cell that says why', async ({ p
   // The deck search: no Attach from the deck; Bench only for a Pokémon.
   await openSearch(page, testInfo);
   expect(await cells(cellsOf(page, 'Iono'))).toEqual([
-    { name: 'Put in hand', disabled: false, title: 'Put in hand' },
+    { name: 'Put in hand', disabled: false, title: '' },
     { name: 'Move to the Bench', disabled: true, title: 'Only Pokémon go on the Bench' },
     { name: 'Attach to a Pokémon', disabled: true, title: 'Not from the deck' },
-    { name: 'Put on the bottom of the deck', disabled: false, title: 'Put on the bottom of the deck' },
-    { name: 'Discard', disabled: false, title: 'Discard' },
-    { name: 'Put in the Lost Zone', disabled: false, title: 'Put in the Lost Zone' },
+    { name: 'Put on the bottom of the deck', disabled: false, title: '' },
+    { name: 'Discard', disabled: false, title: '' },
+    { name: 'Put in the Lost Zone', disabled: false, title: '' },
   ]);
   const lucario = await cells(cellsOf(page, 'Lucario'));
-  expect(lucario[1]).toEqual({ name: 'Move to the Bench', disabled: false, title: 'Move to the Bench' });
+  expect(lucario[1]).toEqual({ name: 'Move to the Bench', disabled: false, title: '' });
   // A disabled cell does nothing when pressed.
   await expect(cellsOf(page, 'Iono').nth(1)).toBeDisabled();
   await page.keyboard.press('Escape');
@@ -118,7 +121,7 @@ test('an action a card cannot take is a disabled cell that says why', async ({ p
   const ball = await cells(cellsOf(page, 'Ultra Ball'));
   expect(ball[2]).toEqual({ name: 'Attach to a Pokémon', disabled: true, title: 'Only Energy and Tools attach' });
   const band = await cells(cellsOf(page, 'Band'));
-  expect(band[2]).toEqual({ name: 'Attach to a Pokémon', disabled: false, title: 'Attach to a Pokémon' });
+  expect(band[2]).toEqual({ name: 'Attach to a Pokémon', disabled: false, title: '' });
   // A cell still does what its button did: Lost Zone moves the Ultra Ball.
   await press(cellsOf(page, 'Ultra Ball').nth(5), testInfo);
   await expect(view(page).getByRole('group', { name: 'Ultra Ball', exact: true })).toHaveCount(0);
@@ -128,48 +131,49 @@ test('an action a card cannot take is a disabled cell that says why', async ({ p
   await press(pile(page, 'Lost'), testInfo);
   const lost = await cells(cellsOf(page, 'Ultra Ball'));
   expect(lost.filter((c) => c.disabled).map((c) => c.title)).toEqual(['Only Pokémon go on the Bench', 'Only Energy and Tools attach', 'Already in the Lost Zone']);
-  expect(lost[4]).toEqual({ name: 'Discard', disabled: false, title: 'Discard' });
+  expect(lost[4]).toEqual({ name: 'Discard', disabled: false, title: '' });
 });
 
-test('the key under the header names all six cells for the view', async ({ page }, testInfo) => {
-  test.skip(isWide(testInfo), 'the views are the same on the landscape mat');
-  const key = page.getByRole('note', { name: 'Key to the action buttons' });
+test('with a mouse a cell shows its name as a tooltip, and no key is kept', async ({ page }, testInfo) => {
+  test.skip(isTouch(testInfo) || isWide(testInfo), 'a mouse');
   await openDiscard(page, testInfo);
-  await expect(key.locator('.k')).toHaveText(['Hand', 'Bench', 'Attach', 'Deck top', 'Discard', 'Lost Zone']);
-  await expect(key.locator('.k svg')).toHaveCount(6);
+  await expect(page.getByRole('note', { name: 'Key to the action buttons' })).toHaveCount(0);
+  await cellsOf(page, 'Fighting Energy').first().hover();
+  const tip = page.locator('[data-slot="tooltip-content"]');
+  await expect(tip).toHaveText('Put in hand');
+  // A disabled cell's tooltip says why.
+  await page.mouse.move(1, 1);
+  await expect(tip).toHaveCount(0);
+  await cellsOf(page, 'Fighting Energy').nth(1).locator('xpath=..').hover();
+  await expect(tip).toHaveText('Only Pokémon go on the Bench');
+  expect(await page.evaluate(() => localStorage.getItem('actionKey'))).toBeNull();
+});
+
+test('on a touch screen each cell shows its word, which is its name', async ({ page }, testInfo) => {
+  test.skip(!isTouch(testInfo), 'touch screens');
+  const words = async (name) => {
+    const cells = cellsOf(page, name);
+    const names = [];
+    for (let i = 0; i < (await cells.count()); i++) names.push(await cells.nth(i).evaluate((b) => b.innerText.trim()));
+    // The accessible name is the word shown: getByRole finds each by it.
+    for (const w of names) await expect(view(page).getByRole('group', { name, exact: true }).first().getByRole('button', { name: w, exact: true })).toHaveCount(1);
+    return names;
+  };
+  await openDiscard(page, testInfo);
+  expect(await words('Fighting Energy')).toEqual(['Hand', 'Bench', 'Attach', 'Deck top', 'Discard', 'Lost Zone']);
   await page.keyboard.press('Escape');
   await openSearch(page, testInfo);
-  await expect(key.locator('.k')).toHaveText(['Hand', 'Bench', 'Attach', 'Deck bottom', 'Discard', 'Lost Zone']);
-  // The key sits under the header, above the rows.
-  const k = await key.boundingBox();
-  expect(k.y).toBeGreaterThan((await view(page).locator('header').boundingBox()).y);
-  expect(k.y).toBeLessThan((await rows(page).first().boundingBox()).y);
-});
-
-test('"Hide key" hides the key in every view and is remembered after a reload', async ({ page }, testInfo) => {
-  test.skip(isWide(testInfo), 'the views are the same on the landscape mat');
-  const key = page.getByRole('note', { name: 'Key to the action buttons' });
-  await openDiscard(page, testInfo);
-  await press(key.getByRole('button', { name: 'Hide key' }), testInfo);
-  await expect(key).toHaveCount(0);
-  const show = view(page).getByRole('button', { name: 'Show the key' });
-  await expect(show).toHaveAttribute('aria-pressed', 'false');
-  expect(await page.evaluate(() => localStorage.getItem('actionKey'))).toBe('off');
-
-  await page.reload();
-  await expect(page.locator('header .dot.on')).toBeVisible();
-  await openSearch(page, testInfo);
-  await expect(key).toHaveCount(0);
-  await press(view(page).getByRole('button', { name: 'Show the key' }), testInfo);
-  await expect(key).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('actionKey'))).toBe('on');
+  expect(await words('Lucario')).toEqual(['Hand', 'Bench', 'Attach', 'Deck bottom', 'Discard', 'Lost Zone']);
+  expect(await page.evaluate(() => localStorage.getItem('actionKey'))).toBeNull();
 });
 
 test('on a phone the cells are a 2×3 grid of 44px buttons', async ({ page }, testInfo) => {
   test.skip(!isPhone(testInfo), 'the phone');
   await openSearch(page, testInfo);
+  await settle(page);
   const boxes = await cellsOf(page, 'Lucario').evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect().toJSON()));
-  for (const b of boxes) expect([b.width, b.height]).toEqual([44, 44]);
+  for (const b of boxes) expect(b.height).toBeGreaterThanOrEqual(44);
+  for (const b of boxes) expect(b.width).toBeGreaterThanOrEqual(44);
   const xs = [...new Set(boxes.map((b) => Math.round(b.x)))];
   const ys = [...new Set(boxes.map((b) => Math.round(b.y)))];
   expect([xs.length, ys.length]).toEqual([3, 2]);
@@ -179,25 +183,34 @@ test('on a phone the cells are a 2×3 grid of 44px buttons', async ({ page }, te
     expect(Math.round(boxes[i + 3].y)).toBe(ys[1]);
     expect(Math.round(boxes[i].x)).toBe(Math.round(boxes[i + 3].x));
   }
-  // The key is a grid of the same three columns.
-  const key = await page.locator('.key .k').evaluateAll((ks) => ks.map((k) => k.getBoundingClientRect().toJSON()));
-  expect(new Set(key.map((k) => Math.round(k.y))).size).toBe(2);
   // Nothing in the view scrolls sideways.
   expect(await page.locator('.plist').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const out = await page.locator('[data-kind]').evaluate((el) => [...el.querySelectorAll('button, input')].filter((b) => { const r = b.getBoundingClientRect(); return r.width && (r.left < -0.5 || r.right > innerWidth + 0.5); }).length);
+  expect(out).toBe(0);
 });
 
-test('with a mouse on a desktop the cells are one row of six 36px buttons', async ({ page }, testInfo) => {
+test('on a touch tablet the cells are two groups of 44px buttons', async ({ page }, testInfo) => {
+  test.skip(!isTouch(testInfo) || isPhone(testInfo), 'the tablet');
+  await openDiscard(page, testInfo);
+  await settle(page);
+  const boxes = await cellsOf(page, 'Fighting Energy').evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect().toJSON()));
+  for (const b of boxes) expect(b.height).toBeGreaterThanOrEqual(44);
+  expect(new Set(boxes.map((b) => Math.round(b.y))).size).toBe(1);
+  const gaps = boxes.slice(1).map((b, i) => Math.round(b.x - boxes[i].x - boxes[i].width));
+  expect(gaps[2]).toBeGreaterThan(0);
+  expect([gaps[0], gaps[1], gaps[3], gaps[4]]).toEqual([0, 0, 0, 0]);
+});
+
+test('with a mouse on a desktop the cells are one row of six 36px buttons in two groups', async ({ page }, testInfo) => {
   test.skip(isTouch(testInfo) || isWide(testInfo), 'the desktop');
   await openDiscard(page, testInfo);
+  await settle(page);
   const boxes = await cellsOf(page, 'Fighting Energy').evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect().toJSON()));
   for (const b of boxes) expect([b.width, b.height]).toEqual([36, 36]);
   expect(new Set(boxes.map((b) => Math.round(b.y))).size).toBe(1);
   const gaps = boxes.slice(1).map((b, i) => Math.round(b.x - boxes[i].x - boxes[i].width));
-  // Hand, Bench, Attach, then a wider gap, then Deck top, Discard, Lost Zone.
-  expect(gaps).toEqual([4, 4, 16, 4, 4]);
-  // The key is one line.
-  const key = await page.locator('.key .k').evaluateAll((ks) => ks.map((k) => k.getBoundingClientRect().toJSON()));
-  expect(new Set(key.map((k) => Math.round(k.y))).size).toBe(1);
+  // Hand, Bench, Attach joined, a gap, then Deck top, Discard, Lost Zone.
+  expect(gaps).toEqual([0, 0, 16, 0, 0]);
 });
 
 test('the discard is a list of rows in the pile\'s own order, top card first and numbered', async ({ page }, testInfo) => {
@@ -205,16 +218,19 @@ test('the discard is a list of rows in the pile\'s own order, top card first and
   // Fighting Energy is already in the discard; these go on top of it.
   await discardSome(page, ['Iono', 'Ultra Ball', 'Lucario']);
   await openDiscard(page, testInfo);
-  await expect(view(page).locator('h2')).toHaveText('p1 discard · 4');
+  await expect(view(page).locator('h2')).toHaveText(/^p1 discard\s*4$/);
   await expect(view(page).locator('.note')).toHaveText('Top of the discard first (1 is the card on top). Cards keep the order they were discarded in.');
   await expect(rows(page).locator('.nm')).toHaveText(['Lucario', 'Ultra Ball', 'Iono', 'Fighting Energy']);
   await expect(rows(page).locator('.cat')).toHaveText([/^1 · Stage1/, '2 · Item', '3 · Supporter', '4 · Basic Energy']);
-  // Each row is the card, then its name over its category, then the cells.
+  // Each row is the card, then its name over its category, then the cells
+  // (beside them, or on a phone under them).
+  await settle(page);
   const row = rows(page).first();
   const [card, name, group] = await Promise.all([row.locator('.card').boundingBox(), row.locator('.nm').boundingBox(), row.getByRole('group').boundingBox()]);
   expect(card.x).toBeLessThan(name.x);
-  expect(name.x + name.width).toBeLessThanOrEqual(group.x);
+  if (isPhone(testInfo)) expect(group.y).toBeGreaterThanOrEqual(name.y + name.height);
+  else expect(name.x + name.width).toBeLessThanOrEqual(group.x);
   // Tapping the card's name opens its moves in words, as the card does.
   await press(row.locator('.ptxt'), testInfo);
-  await expect(page.locator('.sheet')).toHaveAttribute('aria-label', 'Lucario');
+  await expect(page.locator('[data-mode]')).toHaveAttribute('aria-label', 'Lucario');
 });

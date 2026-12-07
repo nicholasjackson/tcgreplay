@@ -116,3 +116,11 @@
 .targeting .card:not(.lit) { filter: brightness(0.45); }
 .targeting .card.target-source { opacity: 0.35; }
 .targeting [data-drop]:has(.card.lit) { cursor: pointer; }
+
+/* A toast never takes a touch unless it has an action: on a phone it lies
+   over the hand, where the card it talks about (a pair's second half)
+   waits to be dragged. Unlayered and important, as Sonner's own styles
+   set the toast's pointer events. */
+[data-sonner-toast]:not(.has-action) {
+  pointer-events: none !important;
+}

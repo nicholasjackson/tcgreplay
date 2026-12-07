@@ -14,7 +14,7 @@ async function withSession(page, body) {
 
 test('a password account shows its username, not a Google sign-in', async ({ page }) => {
   await withSession(page, { email: 'openai-reviewer', provider: 'password' });
-  const account = page.locator('header .account[title]');
+  const account = page.getByRole('menu').locator('.account[title]');
   await expect(account).toHaveText('openai-reviewer');
   await expect(account).toHaveAttribute('title', 'Signed in with a reviewer account');
   await expect(account).not.toHaveAttribute('title', /Google/);
@@ -22,12 +22,12 @@ test('a password account shows its username, not a Google sign-in', async ({ pag
 
 test('a Google account keeps its label and tooltip', async ({ page }) => {
   await withSession(page, { email: 'player@example.com', provider: 'google' });
-  const account = page.locator('header .account[title]');
+  const account = page.getByRole('menu').locator('.account[title]');
   await expect(account).toHaveText('player@example.com');
   await expect(account).toHaveAttribute('title', 'Signed in with Google');
 });
 
 test('a session from before the provider was reported reads as Google', async ({ page }) => {
   await withSession(page, { email: 'player@example.com' });
-  await expect(page.locator('header .account[title]')).toHaveAttribute('title', 'Signed in with Google');
+  await expect(page.getByRole('menu').locator('.account[title]')).toHaveAttribute('title', 'Signed in with Google');
 });

@@ -34,6 +34,16 @@ var designRoles = []struct{ name, value, mat string }{
 	{"border", "{line}", "{mat-slot-line}"},
 	{"input", "{control-line}", "{mat-slot-line}"},
 	{"ring", "{brand-cyan}", ""},
+	// The Sidebar's roles (the timeline panel), from the interface's panel
+	// and the mat's zone, as the other surface roles.
+	{"sidebar", "{panel}", "{mat-zone}"},
+	{"sidebar-foreground", "{ink}", "{mat-ink}"},
+	{"sidebar-border", "{line}", "{mat-slot-line}"},
+	{"sidebar-accent", "{hover}", "{mat-chip}"},
+	{"sidebar-accent-foreground", "{ink}", "{mat-ink}"},
+	{"sidebar-primary", "{primary}", "{accent}"},
+	{"sidebar-primary-foreground", "{on-primary}", "{on-accent}"},
+	{"sidebar-ring", "{brand-cyan}", ""},
 	{"radius", "calc(var(--radius-s) + 2px)", ""},
 }
 

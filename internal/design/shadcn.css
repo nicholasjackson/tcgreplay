@@ -20,6 +20,14 @@
   --ui-border: var(--line);
   --ui-input: var(--control-line);
   --ui-ring: var(--brand-cyan);
+  --ui-sidebar: var(--panel);
+  --ui-sidebar-foreground: var(--ink);
+  --ui-sidebar-border: var(--line);
+  --ui-sidebar-accent: var(--hover);
+  --ui-sidebar-accent-foreground: var(--ink);
+  --ui-sidebar-primary: var(--primary);
+  --ui-sidebar-primary-foreground: var(--on-primary);
+  --ui-sidebar-ring: var(--brand-cyan);
   --ui-radius: calc(var(--radius-s) + 2px);
 }
 [data-scope='mat'] {
@@ -40,6 +48,13 @@
   --ui-destructive: var(--damage-ink);
   --ui-border: var(--mat-slot-line);
   --ui-input: var(--mat-slot-line);
+  --ui-sidebar: var(--mat-zone);
+  --ui-sidebar-foreground: var(--mat-ink);
+  --ui-sidebar-border: var(--mat-slot-line);
+  --ui-sidebar-accent: var(--mat-chip);
+  --ui-sidebar-accent-foreground: var(--mat-ink);
+  --ui-sidebar-primary: var(--accent);
+  --ui-sidebar-primary-foreground: var(--on-accent);
 }
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, [data-scope=mat], [data-scope=mat] *));
 @theme inline {
@@ -62,6 +77,14 @@
   --color-border: var(--ui-border);
   --color-input: var(--ui-input);
   --color-ring: var(--ui-ring);
+  --color-sidebar: var(--ui-sidebar);
+  --color-sidebar-foreground: var(--ui-sidebar-foreground);
+  --color-sidebar-border: var(--ui-sidebar-border);
+  --color-sidebar-accent: var(--ui-sidebar-accent);
+  --color-sidebar-accent-foreground: var(--ui-sidebar-accent-foreground);
+  --color-sidebar-primary: var(--ui-sidebar-primary);
+  --color-sidebar-primary-foreground: var(--ui-sidebar-primary-foreground);
+  --color-sidebar-ring: var(--ui-sidebar-ring);
   --radius-sm: calc(var(--ui-radius) - 4px);
   --radius-md: calc(var(--ui-radius) - 2px);
   --radius-lg: var(--ui-radius);

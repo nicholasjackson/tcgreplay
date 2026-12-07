@@ -8,7 +8,7 @@
 // fingertip wide and tall. A phone's header is the dot, the turn, the
 // warnings and ☰ alone. (Its height is header-height.spec.js's, the board
 // below it below-header.spec.js's.)
-import { test, expect, act, isTouch, isPhone } from './fixtures.js';
+import { test, expect, act, isTouch, isPhone, settle } from './fixtures.js';
 import { readFileSync } from 'node:fs';
 
 // mark is the TCG Replay mark the header shows (the build may inline it
@@ -185,10 +185,58 @@ test('☰ opens the menu and closes it again', async ({ page }, testInfo) => {
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
   await press(menu, testInfo);
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('.dropdown[role="menu"]')).toBeVisible();
+  await expect(page.getByRole('menu')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.locator('.dropdown')).toHaveCount(0);
+  await expect(page.getByRole('menu')).toHaveCount(0);
+});
+
+// The ☰ menu is the design's DropdownMenu: settings are checkable items
+// that stay open and remember the choice, the interface and mat are radio
+// choices, and the timeline items sit in a Timeline submenu (a phone's
+// Show timeline is a plain item).
+test('☰ holds checkable settings, radio choices and a Timeline submenu', async ({ page }, testInfo) => {
+  await press(menuButton(page), testInfo);
+  const menu = page.getByRole('menu').first();
+  for (const name of ['Prize reminders', /^Autoplay /]) {
+    const item = menu.getByRole('menuitemcheckbox', { name });
+    await expect(item).toHaveAttribute('aria-checked', 'true');
+    await press(item, testInfo);
+    await expect(item, 'a setting keeps the menu open').toHaveAttribute('aria-checked', 'false');
+  }
+  expect(await page.evaluate(() => [localStorage.getItem('prizeReminders'), localStorage.getItem('autoplay')])).toEqual(['off', 'off']);
+  await expect(menu.getByRole('menuitemradio')).toHaveText(['Light', 'Dark', 'Slate', 'Felt', 'Navy']);
+  await expect(menu.getByRole('group', { name: 'Interface' }).getByRole('menuitemradio')).toHaveCount(2);
+  await expect(menu.getByRole('group', { name: 'Mat' }).getByRole('menuitemradio')).toHaveCount(3);
+  for (const name of ['Deck list', 'About tcgreplay']) await expect(menu.getByRole('menuitem', { name, exact: true })).toBeVisible();
+  if (isPhone(testInfo)) {
+    await expect(menu.getByRole('menuitem', { name: 'Show timeline', exact: true })).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: 'Timeline', exact: true })).toHaveCount(0);
+    return;
+  }
+  await expect(menu.getByRole('menuitem', { name: 'Hide timeline' })).toHaveCount(0);
+  const sub = menu.getByRole('menuitem', { name: 'Timeline', exact: true });
+  await expect(sub).toHaveAttribute('aria-haspopup', 'menu');
+  await press(sub, testInfo);
+  const timeline = page.getByRole('menu').last();
+  await expect(timeline.getByRole('menuitem')).toHaveText(['Hide timeline', 'Move timeline below the board']);
+});
+
+test('every ☰ item, and every item of its submenus, is a fingertip tall on a touch screen', async ({ page }, testInfo) => {
+  test.skip(!isTouch(testInfo), 'touch screens');
+  await press(menuButton(page), testInfo);
+  const items = page.locator('[role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"])');
+  const tall = async (where) => {
+    await settle(page); // the menu zooms in as it opens
+    const boxes = await items.evaluateAll((els) => els.map((e) => [e.textContent.trim(), e.getBoundingClientRect().height]));
+    expect(boxes.length, where).toBeGreaterThan(5);
+    for (const [name, h] of boxes) expect(h, `${where}: ${name}`).toBeGreaterThanOrEqual(FINGERTIP);
+  };
+  await tall('☰');
+  const sub = page.getByRole('menuitem', { name: isPhone(testInfo) ? 'Branch' : 'Timeline', exact: true });
+  await press(sub, testInfo);
+  await expect(page.getByRole('menu')).toHaveCount(2);
+  await tall('☰ and its submenu');
 });
 
 test('on a tablet the header button hides and shows the timeline', async ({ page }, testInfo) => {
@@ -412,8 +460,11 @@ test("an element in the mat scope takes the current mat's colours for its roles"
       return { got, want };
     });
     expect(got, `${mat} mat`).toEqual(want);
-    // And the mat's colours differ from the interface's, so the scope matters.
-    const iface = await page.evaluate(() => getComputedStyle(document.querySelector('main')).getPropertyValue('--ui-card').trim());
+    // And the mat's colours differ from the interface's, so the scope
+    // matters. The board's main is itself in the mat scope now, so the
+    // interface's are read from the page root.
+    await expect(page.locator('main')).toHaveAttribute('data-scope', 'mat');
+    const iface = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ui-card').trim());
     expect(iface, `${mat} mat: the interface card is not the mat's`).not.toBe(got.card);
   }
 });

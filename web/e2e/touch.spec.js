@@ -1,19 +1,20 @@
 // Touch-friendly controls: fingertip-sized targets, no hover-only effects
 // on a touch screen (hover kept for the mouse), the timeline's buttons
 // shown without a hover, and cards a long touch cannot select.
-import { test, expect, act, isTouch, pile, isPhone } from './fixtures.js';
+import { test, expect, act, isTouch, pile, isPhone, branchItems, settle } from './fixtures.js';
 
 const hand = (page) => page.getByRole('list', { name: 'p1 hand' });
 const region = (page, name) => page.getByRole('region', { name, exact: true });
 const titled = (scope, title) => scope.locator(`.card[title="${title}"]`);
-const sheet = (page) => page.locator('.sheet');
+const sheet = (page) => page.locator('[data-mode]');
 
 // tooSmall lists every control and card on screen smaller than 44×44 CSS
-// px: buttons, anything acting as one, selects, text inputs, a checkbox's
-// label (its target) and cards.
+// px: buttons, anything acting as one (menu items, tabs, switches,
+// options, sliders, comboboxes), selects, text inputs, a checkbox's label
+// (its target) and cards.
 function tooSmall(page) {
   return page.evaluate(() => {
-    const sel = 'button, [role="button"], select, input:not([type="checkbox"]), label:has(> input[type="checkbox"]), .card';
+    const sel = 'button, [role="button"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="tab"], [role="switch"], [role="option"], [role="slider"], [role="combobox"], select, input:not([type="checkbox"]), label:has(> input[type="checkbox"]), .card';
     return [...document.querySelectorAll(sel)]
       .filter((el) => {
         const r = el.getBoundingClientRect();
@@ -48,14 +49,59 @@ test('every control in the action sheet is at least 44×44 on a touch screen', a
   test.skip(!isTouch(testInfo), 'touch screens');
   await titled(region(page, 'p1 Active'), 'Makuhita (p1-5)').tap();
   await expect(sheet(page)).toBeVisible();
+  await settle(page); // the dialog zooms in as it opens
   expect(await tooSmall(page)).toEqual([]);
+});
+
+test('every control in the attack and count panels and the target banner is at least 44×44 on a touch screen', async ({ page }, testInfo) => {
+  test.skip(!isTouch(testInfo), 'touch screens');
+  // The attack panel, then the target banner its Change › shows.
+  await titled(region(page, 'p1 Active'), 'Makuhita (p1-5)').tap();
+  await sheet(page).getByRole('group', { name: 'Attack' }).getByRole('button').first().tap();
+  await expect(sheet(page).getByRole('textbox', { name: 'Attack damage' })).toBeVisible();
+  await settle(page);
+  expect(await tooSmall(page), 'attack panel').toEqual([]);
+  await sheet(page).getByRole('button', { name: 'Change ›' }).tap();
+  await expect(page.getByRole('alert', { name: 'Choose a target' })).toBeVisible();
+  expect(await tooSmall(page), 'target banner').toEqual([]);
+  await page.getByRole('alert', { name: 'Choose a target' }).getByRole('button', { name: 'Cancel' }).tap();
+  await page.keyboard.press('Escape');
+  await expect(sheet(page)).toHaveCount(0);
+  // Draw N from the deck's menu.
+  await pile(page, 'Deck').tap();
+  await sheet(page).getByRole('button', { name: 'Draw N…' }).tap();
+  await expect(sheet(page).getByRole('textbox', { name: 'Cards to draw' })).toBeVisible();
+  await settle(page);
+  expect(await tooSmall(page), 'count panel').toEqual([]);
 });
 
 test('every control in a pile view is at least 44×44 on a touch screen', async ({ page }, testInfo) => {
   test.skip(!isTouch(testInfo), 'touch screens');
   await pile(page, 'Discard').tap();
-  await expect(page.locator('.modal')).toBeVisible();
+  await expect(page.locator('[data-kind]')).toBeVisible();
   expect(await tooSmall(page)).toEqual([]);
+});
+
+test('every control in ☰, its Timeline submenu and a phone\'s timeline sheet is at least 44×44 on a touch screen', async ({ page }, testInfo) => {
+  test.skip(!isTouch(testInfo), 'touch screens');
+  await page.getByRole('button', { name: 'Menu' }).tap();
+  await expect(page.getByRole('menu').first()).toBeVisible();
+  await settle(page);
+  expect(await tooSmall(page)).toEqual([]);
+  const sub = page.getByRole('menuitem', { name: 'Timeline', exact: true });
+  if (await sub.count()) {
+    // A tablet's Timeline submenu.
+    await sub.tap();
+    await expect(page.getByRole('menu')).toHaveCount(2);
+    await settle(page);
+    expect(await tooSmall(page)).toEqual([]);
+  } else {
+    // A phone shows the timeline in a sheet.
+    await page.getByRole('menuitem', { name: 'Show timeline' }).tap();
+    await expect(page.locator('aside.sheet')).toBeVisible();
+    await settle(page);
+    expect(await tooSmall(page)).toEqual([]);
+  }
 });
 
 // scaleOf is a card's current scale from its computed transform.
@@ -108,7 +154,11 @@ test('the timeline shows its rewind and play buttons on a touch screen, and they
   await expect(rewind).toHaveCSS('opacity', '1');
   await expect(play).toBeVisible();
   // The heading's rewind and play show too, on a phone.
-  if (!tablet) await expect(page.locator('h3 .rw').first()).toHaveCSS('opacity', '1');
+  if (!tablet) {
+    const heading = page.locator('h3').first();
+    await expect(heading.getByRole('button', { name: /^Rewind to the (start|end) of / })).toHaveCSS('opacity', '1');
+    await expect(heading.getByRole('button', { name: /^Play from the (start|end) of / })).toBeVisible();
+  }
 
   const id = Number((await line.locator('.id').innerText()).slice(1));
   await rewind.tap();
@@ -121,7 +171,10 @@ test('the timeline shows its rewind and play buttons on a touch screen, and they
     await page.getByRole('button', { name: 'Menu' }).tap();
   }
   if (isPhone(testInfo)) {
-    await expect(page.getByRole('combobox', { name: 'branch' }).locator('option')).toHaveCount(2);
+    await expect(await branchItems(page)).toHaveCount(2);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Menu' }).tap();
     await page.getByRole('menuitem', { name: 'Show timeline' }).tap();
   } else {
     // The tablet's header Select lists its branches once opened.
@@ -140,16 +193,16 @@ test('the timeline shows its rewind and play buttons on a touch screen, and they
 test('tapping a card in a pile or search view shows it large with its actions', async ({ page }, testInfo) => {
   test.skip(!isTouch(testInfo), 'touch screens');
   await pile(page, 'Discard').tap();
-  await titled(page.locator('.modal'), 'Fighting Energy (p1-16)').tap();
+  await titled(page.locator('[data-kind]'), 'Fighting Energy (p1-16)').tap();
   await expect(titled(sheet(page), 'Fighting Energy (p1-16)')).toBeVisible();
   // The mouse-only preview beside the view does not stick after a tap.
   await expect(page.locator('img.preview')).toHaveCount(0);
   await sheet(page).getByRole('button', { name: 'Close' }).tap();
-  await page.locator('.modal').getByRole('button', { name: 'Close' }).tap();
+  await page.locator('[data-kind]').getByRole('button', { name: 'Close' }).tap();
 
   await pile(page, 'Deck').tap();
   await sheet(page).getByRole('button', { name: 'Search…', exact: true }).tap();
-  const first = page.locator('.modal .prow .card').first();
+  const first = page.locator('[data-kind] .prow .card').first();
   const title = await first.getAttribute('title');
   await first.tap();
   await expect(titled(sheet(page), title)).toBeVisible();
@@ -159,7 +212,7 @@ test('tapping a card in the deck list shows it enlarged with its text', async ({
   test.skip(!isTouch(testInfo), 'touch screens');
   await pile(page, 'Deck').tap();
   await sheet(page).getByRole('button', { name: 'Deck list…', exact: true }).tap();
-  await page.locator('.modal .card[title^="Lucario ("]').tap();
+  await page.locator('[data-kind] .card[title^="Lucario ("]').tap();
   await expect(page.locator('.zoom')).toBeVisible();
   await expect(page.locator('.zoom pre')).toContainText('Lucario (tst-2)');
 });
@@ -178,25 +231,34 @@ test('a long touch on a card selects nothing and opens no callout', async ({ pag
 
 test('on a touch screen the pile and deck views close with an X icon, full screen on a phone', async ({ page }, testInfo) => {
   test.skip(!isTouch(testInfo), 'touch screens');
-  const modal = page.locator('.modal');
+  const modal = page.locator('[data-kind]');
   for (const open of [() => pile(page, 'Discard').tap(), () => openSearch(page)]) {
     await open();
     await expect(modal).toBeVisible();
-    // One close, the X icon (as in the action sheet): no Close or Done
-    // text button.
-    await expect(modal.getByRole('button', { name: /^(Close|Done)$/ })).toHaveCount(1);
-    await expect(modal.getByRole('button', { name: 'Close' })).toHaveText('');
-    await expect(modal.getByRole('button', { name: 'Close' }).locator('svg')).toHaveCount(1);
+    await settle(page); // the dialog zooms in as it opens
+    // One close, the X icon (as in the action sheet), at least 44px; the
+    // deck search keeps Done beside it.
+    const close = modal.getByRole('button', { name: 'Close', exact: true });
+    await expect(close).toHaveCount(1);
+    await expect(close.locator('svg')).toHaveCount(1);
+    // An icon, no visible word (the sr-only name is clipped to 1px).
+  expect(await close.evaluate((b) => [...b.querySelectorAll('*')].filter((e) => !e.closest('svg') && e.getBoundingClientRect().width > 1 && e.textContent.trim()).length)).toBe(0);
+    expect((await close.boundingBox()).height).toBeGreaterThanOrEqual(44);
     if (isPhone(testInfo)) expect(await modal.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
     await modal.getByRole('button', { name: 'Close' }).tap();
     await expect(modal).toHaveCount(0);
   }
 });
 
-test('with a mouse the pile view keeps its Close button', async ({ page }, testInfo) => {
+test('with a mouse the pile view closes with the same X', async ({ page }, testInfo) => {
   test.skip(isTouch(testInfo), 'mouse');
   await pile(page, 'Discard').click();
-  await expect(page.locator('.modal').getByRole('button', { name: 'Close' })).toHaveText('Close');
+  const close = page.locator('[data-kind]').getByRole('button', { name: 'Close', exact: true });
+  await expect(close.locator('svg')).toHaveCount(1);
+  // An icon, no visible word (the sr-only name is clipped to 1px).
+  expect(await close.evaluate((b) => [...b.querySelectorAll('*')].filter((e) => !e.closest('svg') && e.getBoundingClientRect().width > 1 && e.textContent.trim()).length)).toBe(0);
+  await close.click();
+  await expect(page.locator('[data-kind]')).toHaveCount(0);
 });
 
 // openSearch opens the deck search from the deck's actions.

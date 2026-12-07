@@ -3,7 +3,7 @@
 // they and the caption centre on the board area, not the window; on screens wider
 // than 1920px the header and timeline text grow and the timeline widens.
 // The board knows when its area is wide enough for the landscape mat.
-import { test, expect, isPhone, isWide } from './fixtures.js';
+import { test, expect, isPhone, isWide, timelineItem } from './fixtures.js';
 
 // offCentre is how far the floating playback bar's and the caption's
 // horizontal centres sit from the board area's (main's), null for one not
@@ -16,7 +16,7 @@ async function offCentre(page) {
     };
     const main = mid(document.querySelector('main'));
     const caption = document.querySelector('.overlay .caption');
-    const bar = document.querySelector('.overlay .bar');
+    const bar = document.querySelector('.overlay [role="toolbar"][aria-label="Playback"]');
     return {
       bar: bar ? Math.abs(mid(bar) - main) : null,
       caption: caption ? Math.abs(mid(caption) - main) : null,
@@ -48,16 +48,16 @@ test('during a replay the playback controls head the timeline beside or below th
 
   // Beside the board, the dock button is in ☰ (the Studio design).
   await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('menuitem', { name: 'Move timeline below the board' }).click();
+  await (await timelineItem(page, 'Move timeline below the board')).click();
   await expect(page.locator('.body')).toHaveClass(/\bbottom\b/);
   await expect(controls).toBeVisible();
   await check('below');
 
   await aside.getByRole('button', { name: 'Move timeline beside the board' }).click();
   await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('menuitem', { name: 'Hide timeline' }).click();
+  await (await timelineItem(page, 'Hide timeline')).click();
   await expect(aside).toHaveCount(0);
-  const bar = page.locator('.overlay .bar');
+  const bar = page.locator('.overlay').getByRole('toolbar', { name: 'Playback' });
   await expect(bar).toBeVisible();
   await check('hidden');
 
@@ -138,16 +138,16 @@ test('the board is wide when its area beside the timeline is 1600px or more, and
   // ...but moving the timeline below gives the board the full width,
   // Beside the board, the dock button is in ☰ (the Studio design).
   await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('menuitem', { name: 'Move timeline below the board' }).click();
+  await (await timelineItem(page, 'Move timeline below the board')).click();
   await expect(page.locator('.app')).toHaveAttribute('data-wide', 'true');
   await page.locator('aside').getByRole('button', { name: 'Move timeline beside the board' }).click();
   await expect(page.locator('.app')).toHaveAttribute('data-wide', 'false');
   // ...and so does hiding it.
   await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('menuitem', { name: 'Hide timeline' }).click();
+  await (await timelineItem(page, 'Hide timeline')).click();
   await expect(page.locator('.app')).toHaveAttribute('data-wide', 'true');
   await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('menuitem', { name: 'Show timeline' }).click();
+  await (await timelineItem(page, 'Show timeline')).click();
   await expect(page.locator('.app')).toHaveAttribute('data-wide', 'false');
   expect(await page.evaluate(() => window.__samePage)).toBe(true);
 });

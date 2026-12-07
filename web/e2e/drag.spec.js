@@ -108,7 +108,7 @@ const drops = [
       if (!isPhone(testInfo)) return titled(discardTop(page), 'Fighting Energy (p1-16)');
       await hand(page).scrollIntoViewIfNeeded();
       await pile(page, 'Discard').tap();
-      return titled(page.locator('.modal'), 'Fighting Energy (p1-16)');
+      return titled(page.locator('[data-kind]'), 'Fighting Energy (p1-16)');
     },
     sideways: true,
     // Low in the hand: on the landscape mat only the hand's strip along the
@@ -273,6 +273,12 @@ test('a press that barely moves is a tap, not a drag', async ({ page }, testInfo
   const before = await timelineLines(page);
   const riolu = titled(hand(page), 'Riolu (p1-2)');
   await riolu.scrollIntoViewIfNeeded();
+  // With a mouse the card rises out of the hand as the pointer reaches it:
+  // press where it settles, as a person would.
+  if (!isTouch(testInfo)) {
+    await riolu.hover();
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => {}))));
+  }
   const box = await riolu.boundingBox();
   const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   const h = await press(page, at, testInfo);
@@ -303,10 +309,10 @@ async function standingWarnings(page, testInfo) {
     return lines;
   }
   await page.getByRole('button', { name: 'Menu' }).tap();
-  const dropdown = page.locator('.dropdown');
+  const dropdown = page.getByRole('menu');
   await expect(dropdown).toBeVisible();
   const lines = (await dropdown.locator('.warning').allInnerTexts()).map((w) => w.replace(/^⚠\s*/, ''));
-  await page.locator('.more .backdrop').tap({ position: { x: 5, y: 200 } });
+  await page.keyboard.press('Escape');
   await expect(dropdown).toHaveCount(0);
   return lines;
 }
@@ -363,7 +369,7 @@ test('a Stadium pair stands as one card, and either half zooms to the whole pair
     await expect(zoom.locator('.joined')).toHaveCount(1);
     await expect(zoom.locator('.meta').first()).toContainText(`${a} · tst-10 + ${b} · tst-11`);
     await page.keyboard.press('Escape');
-    await page.locator('.backdrop').first().click({ position: { x: 5, y: 5 } }).catch(() => {});
+    if (await page.locator('.zoom').count()) await page.mouse.click(5, 5);
     await expect(page.locator('.zoom')).toHaveCount(0);
   }
 });

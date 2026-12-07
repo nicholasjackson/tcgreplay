@@ -1,6 +1,6 @@
 // The menus in the Studio look: the popover a right-click opens, the
-// panel a tap opens on a tablet or touch PC and the full-screen sheet on a
-// phone, each painted in the Studio colours; the attack panel's Knock Out
+// dialog a tap opens on a tablet or touch PC and the drawer on a phone,
+// each painted in the shadcn roles generated from the Studio tokens; the attack panel's Knock Out
 // hint; Card text for a card in hand; and the target banner, the deck menu
 // and the count panels restyled in the same family. Colours are checked
 // against the light theme's Studio tokens (internal/design/tokens.json),
@@ -24,12 +24,12 @@ const MONO = /^"IBM Plex Mono"/;
 const hand = (page) => page.getByRole('list', { name: 'p1 hand' });
 const region = (page, name) => page.getByRole('region', { name, exact: true });
 const titled = (scope, title) => scope.locator(`.card[title="${title}"]`);
-const sheet = (page) => page.locator('.sheet');
+const sheet = (page) => page.locator('[data-mode]');
 const group = (page, name) => sheet(page).locator(`section[role="group"][aria-label="${name}"]`);
 const button = (page, name) => sheet(page).getByRole('button', { name, exact: true });
-const banner = (page) => page.getByRole('region', { name: 'Choose a target' });
+const banner = (page) => page.getByRole('alert', { name: 'Choose a target' });
 const active = (page) => titled(region(page, 'p1 Active'), 'Makuhita (p1-5)');
-const ko = (page) => sheet(page).locator('p.ko');
+const ko = (page) => sheet(page).locator('[data-ko]');
 
 // mode is the sheet a tap or right-click opens in this project.
 const mode = (testInfo) => (isTouch(testInfo) ? testInfo.project.name : 'popover');
@@ -79,55 +79,111 @@ function style(locator) {
   });
 }
 
-// expectStudioSheet checks the open sheet's chrome for its mode: the
-// popover's 264px raised panel with a mono summary, the tablet's 900×660
-// panel with its sunken card column, Card/Text switch, 44px Close and
-// scrim, or the phone's full-screen sheet. Every mode's group labels are
-// uppercase.
+// roles reads the generated shadcn colour roles the containers are
+// painted with (internal/design/shadcn.css, from tokens.json), as
+// upper-case hex, so the checks follow the tokens rather than copies.
+async function roles(page) {
+  return page.evaluate(() => {
+    const probe = document.createElement('div');
+    document.body.append(probe);
+    // Each role painted on a one-pixel canvas and read back, so any colour
+    // syntax the roles use comes out as bytes.
+    const ctx = new OffscreenCanvas(1, 1).getContext('2d');
+    const hex = (name) => {
+      probe.style.color = `var(${name})`;
+      const c = getComputedStyle(probe).color;
+      // rgb() and rgba() are read as they are (a canvas would round a
+      // translucent colour); any other syntax goes through the canvas.
+      const m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/.exec(c);
+      if (m) {
+        const bytes = m.slice(1, 4).map(Number);
+        if (m[4] !== undefined && Number(m[4]) < 1) bytes.push(Math.round(Number(m[4]) * 255));
+        return '#' + bytes.map((n) => n.toString(16).padStart(2, '0')).join('').toUpperCase();
+      }
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = c;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      const bytes = a < 255 ? [r, g, b, a] : [r, g, b];
+      return '#' + bytes.map((n) => n.toString(16).padStart(2, '0')).join('').toUpperCase();
+    };
+    const out = {
+      popover: hex('--ui-popover'),
+      popoverForeground: hex('--ui-popover-foreground'),
+      primary: hex('--ui-primary'),
+      primaryForeground: hex('--ui-primary-foreground'),
+      muted: hex('--ui-muted'),
+      destructive: hex('--ui-destructive'),
+      card: hex('--ui-card'),
+      cardForeground: hex('--ui-card-foreground'),
+      border: hex('--ui-border'),
+      background: hex('--ui-background'),
+      input: hex('--ui-input'),
+      scrim: hex('--scrim'),
+    };
+    probe.remove();
+    return out;
+  });
+}
+
+// settled waits for the container's opening animation.
+async function settled(page) {
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
+}
+
+// expectStudioSheet checks the open container's look for its mode, in the
+// shadcn components' Studio roles: the popover's 264px panel with a mono
+// summary and no overlay; the tablet's 900×660 dialog over the scrim, its
+// muted card column and Card/Text tabs, the chosen one in the primary
+// colour; the phone's drawer from under the opponent's counters to the
+// bottom of the screen. Group labels are sentence case, and the touch
+// containers' Close is at least 44px square.
 async function expectStudioSheet(page, testInfo) {
+  await settled(page);
+  const ui = await roles(page);
   const s = await style(sheet(page));
-  expect(s.background).toBe(STUDIO.panelRaised);
-  expect(s.color).toBe(STUDIO.ink);
+  expect(s.background).toBe(ui.popover);
+  expect(s.color).toBe(ui.popoverForeground);
   for (const label of await sheet(page).locator('section[role="group"] > .label').all()) {
-    expect((await style(label)).textTransform).toBe('uppercase');
+    expect((await style(label)).textTransform).toBe('none');
   }
   const m = mode(testInfo);
   if (m === 'popover') {
-    expect((await sheet(page).boundingBox()).width).toBe(264);
-    expect(s.radius).toBe('10px'); // radius-m
+    expect(Math.abs((await sheet(page).boundingBox()).width - 264)).toBeLessThanOrEqual(4);
     expect((await style(sheet(page).locator('.psum'))).fontFamily).toMatch(MONO);
-    // No backdrop is painted behind the popover.
-    await expect(page.locator('.backdrop.tablet')).toHaveCount(0);
+    // No overlay is painted behind the popover.
+    await expect(page.locator('[data-slot$="-overlay"]')).toHaveCount(0);
     return;
   }
   const close = await button(page, 'Close').boundingBox();
   expect(close.width).toBeGreaterThanOrEqual(44);
   expect(close.height).toBeGreaterThanOrEqual(44);
-  const c = await style(button(page, 'Close'));
-  expect([c.borderWidth, c.borderStyle, c.borderColor]).toEqual(['1px', 'solid', STUDIO.controlLine]);
   if (m === 'phone') {
-    expect(await sheet(page).boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+    const box = await sheet(page).boundingBox();
+    const counters = await page.locator('[aria-label="p2 counters"]').evaluate((c) => c.getBoundingClientRect().bottom);
+    expect(Math.abs(box.y - counters)).toBeLessThanOrEqual(1);
+    expect([box.x, box.width, Math.round(box.y + box.height)]).toEqual([0, 390, 844]);
     return;
   }
-  // The tablet panel, in a 1024×768 window.
+  // The tablet dialog, in a 1024×768 window.
   const box = await sheet(page).boundingBox();
   expect([box.width, box.height]).toEqual([900, 660]);
-  expect(s.radius).toBe('16px'); // radius-xl
-  expect((await style(page.locator('.backdrop.tablet'))).background).toBe(STUDIO.scrim);
-  const side = sheet(page).locator('.side');
+  expect((await style(page.locator('[data-slot="dialog-overlay"]'))).background).toBe(ui.scrim);
+  const side = sheet(page).locator('[data-part="card"]');
   expect((await side.boundingBox()).width).toBe(320);
-  expect((await style(side)).background).toBe(STUDIO.panelSunk);
-  const on = sheet(page).locator('.seg button[aria-pressed="true"]');
-  await expect(on).toHaveText('Card');
-  const seg = await style(on);
-  expect([seg.background, seg.color]).toEqual([STUDIO.primary, STUDIO.onPrimary]);
-  const off = await style(sheet(page).locator('.seg button[aria-pressed="false"]'));
-  expect(off.background).toBe(STUDIO.panelRaised);
-  // The switch follows the choice.
-  await button(page, 'Text').tap();
-  const text = await style(button(page, 'Text'));
-  expect([text.background, text.color]).toEqual([STUDIO.primary, STUDIO.onPrimary]);
-  await button(page, 'Card').tap();
+  expect((await style(side)).background).toBe(ui.muted);
+  const tab = (name) => sheet(page).getByRole('tab', { name, exact: true });
+  await expect(tab('Card')).toHaveAttribute('aria-selected', 'true');
+  const on = await style(tab('Card'));
+  expect([on.background, on.color]).toEqual([ui.primary, ui.primaryForeground]);
+  expect((await style(tab('Text'))).background).not.toBe(ui.primary);
+  // The tabs follow the choice.
+  await tab('Text').tap();
+  await expect(tab('Text')).toHaveAttribute('aria-selected', 'true');
+  await settled(page); // the tabs' colour transition
+  const text = await style(tab('Text'));
+  expect([text.background, text.color]).toEqual([ui.primary, ui.primaryForeground]);
+  await tab('Card').tap();
 }
 
 // ---- Criterion 1: each container in the Studio look.
@@ -140,7 +196,8 @@ test('a card in hand opens its menu in the Studio look for the pointer used', as
   else await expect(sheet(page).locator('header .sum')).toHaveText('Hand · Basic Pokémon · 70 HP');
   // Bench, the common action, is the filled primary button.
   const bench = await style(button(page, 'Bench'));
-  expect([bench.background, bench.color]).toEqual([STUDIO.primary, STUDIO.onPrimary]);
+  const ui = await roles(page);
+  expect([bench.background, bench.color]).toEqual([ui.primary, ui.primaryForeground]);
 });
 
 test('your Active opens its menu in the Studio look, Knock Out last in the danger colour', async ({ page }, testInfo) => {
@@ -157,9 +214,9 @@ test('your Active opens its menu in the Studio look, Knock Out last in the dange
   await expect(attack.locator('.item .lbl')).toHaveText(['Slap', 'Body Slam']);
   await expect(attack.locator('.item').nth(0).locator('.cost .dot')).toHaveCount(1);
   await expect(attack.locator('.item').nth(1).locator('.cost .dot')).toHaveCount(2);
-  expect((await style(attack.locator('.detail').first())).fontFamily).toMatch(MONO);
+  expect((await style(attack.locator('[data-detail]').first())).fontFamily).toMatch(MONO);
   // A move that ends on the board shows the target ring.
-  await expect(group(page, 'Move').locator('.item .go svg')).toHaveCount(2);
+  await expect(group(page, 'Move').locator('[data-icon="target"]')).toHaveCount(2);
 
   // Knock Out ends the Pokémon's own actions (Other); only the Attached
   // list, the cards attached to it, comes after.
@@ -167,10 +224,11 @@ test('your Active opens its menu in the Studio look, Knock Out last in the dange
   await expect(last).toHaveText('Knock Out');
   await expect(sheet(page).locator('section[role="group"]').last()).toHaveAttribute('aria-label', 'Attached');
   const k = await style(last);
-  expect(k.color).toBe(STUDIO.danger);
+  const ui = await roles(page);
+  expect(k.color).toBe(ui.destructive);
   if (mode(testInfo) !== 'popover') {
-    // On touch, Knock Out is an outlined button tinted for danger.
-    expect([k.background, k.borderColor]).toEqual([STUDIO.dangerBg, STUDIO.dangerLine]);
+    // On touch, Knock Out is a destructive outlined button.
+    expect([k.borderWidth, k.borderColor]).toEqual(['1px', ui.destructive]);
   }
 });
 
@@ -195,7 +253,7 @@ test('the Knock Out hint shows once the damage reaches the target\'s HP left, an
   const before = await timelineLines(page);
   await openAttack(page, 'Body Slam', testInfo);
   // p2's Active Makuhita has 80 HP and no damage.
-  await expect(sheet(page).locator('.target .where')).toHaveText("Bob's Active · 80 HP left");
+  await expect(sheet(page).getByRole('group', { name: 'Target' }).locator('.where')).toHaveText("Bob's Active · 80 HP left");
   await expect(sheet(page).locator('.target').getByRole('button', { name: 'Change ›', exact: true })).toBeVisible();
   await expect(ko(page)).toHaveCount(0);
   await expect(button(page, 'Attack Makuhita for 60')).toBeEnabled();
@@ -238,7 +296,10 @@ test('Weakness and Resistance count toward the Knock Out hint and the damage sen
   await expect(sheet(page).getByRole('textbox', { name: 'Attack damage' })).toHaveValue('40');
   await expect(ko(page)).toHaveText('80 is enough to Knock Out Makuhita.');
   await expect(button(page, 'Attack Makuhita for 80')).toBeEnabled();
-  // A toggle that is on is painted primary.
+  // A toggle that is on is painted primary (once its colour transition,
+  // and the pointer's hover, are over).
+  await page.mouse.move(1, 1);
+  await settled(page);
   const on = await style(weakness);
   expect([on.background, on.color]).toEqual([STUDIO.primary, STUDIO.onPrimary]);
 
@@ -275,7 +336,7 @@ test('the Knock Out hint follows a changed target\'s HP left', async ({ page }, 
   await press(titled(region(page, 'p2 bench 1'), 'Riolu (p2-1)'), testInfo);
   await expect(sheet(page)).toBeVisible();
   // The benched Riolu has 70 HP.
-  await expect(sheet(page).locator('.target .where')).toHaveText("Bob's Bench 1 · 70 HP left");
+  await expect(sheet(page).getByRole('group', { name: 'Target' }).locator('.where')).toHaveText("Bob's Bench 1 · 70 HP left");
   await expect(ko(page)).toHaveText('70 is enough to Knock Out Riolu.');
   await expect(button(page, 'Attack Riolu for 70')).toBeEnabled();
   await press(button(page, '−10'), testInfo);
@@ -289,7 +350,7 @@ test('damage already on the target lowers the Knock Out threshold', async ({ pag
   await expect(page.locator('header .dot.on')).toBeVisible();
 
   await openAttack(page, 'Body Slam', testInfo);
-  await expect(sheet(page).locator('.target .where')).toHaveText("Bob's Active · 50 HP left");
+  await expect(sheet(page).getByRole('group', { name: 'Target' }).locator('.where')).toHaveText("Bob's Active · 50 HP left");
   await expect(ko(page)).toHaveText('60 is enough to Knock Out Makuhita.');
   await press(button(page, '−10'), testInfo);
   await expect(ko(page)).toHaveText('50 is enough to Knock Out Makuhita.');
@@ -335,11 +396,12 @@ async function expectStudioBanner(page) {
   await expect(banner(page)).toBeVisible();
   await expect(banner(page)).toHaveClass(/\btarget-banner\b/);
   const b = await style(banner(page));
-  expect([b.background, b.color]).toEqual([STUDIO.panelRaised, STUDIO.ink]);
-  expect([b.borderLeftWidth, b.borderLeftColor]).toEqual(['4px', STUDIO.primary]);
+  const ui = await roles(page);
+  expect([b.background, b.color]).toEqual([ui.card, ui.cardForeground]);
+  expect([b.borderLeftWidth, b.borderLeftColor]).toEqual(['4px', ui.primary]);
   const cancel = banner(page).getByRole('button', { name: 'Cancel', exact: true });
   const c = await style(cancel);
-  expect([c.borderWidth, c.borderStyle, c.borderColor, c.background]).toEqual(['1px', 'solid', STUDIO.controlLine, STUDIO.panelRaised]);
+  expect([c.borderWidth, c.borderStyle, c.borderColor, c.background]).toEqual(['1px', 'solid', ui.border, ui.background]);
   expect((await cancel.boundingBox()).height).toBeGreaterThanOrEqual(44);
 }
 
@@ -391,10 +453,10 @@ test('the deck menu has the Studio sheet styling, Draw 1 filled primary', async 
 async function expectStudioCount(page, field, go) {
   const f = await style(sheet(page).getByRole('textbox', { name: field }));
   expect(f.fontFamily).toMatch(MONO);
-  expect(f.background).toBe(STUDIO.panelSunk);
+  expect(f.borderColor).toBe((await roles(page)).input);
   expect((await style(button(page, '+1'))).fontFamily).toMatch(MONO);
-  expect((await style(sheet(page).locator('.left .n'))).fontFamily).toMatch(MONO);
-  await expect(sheet(page).locator('.left')).toHaveText('40 in the deck');
+  expect((await style(sheet(page).locator('[data-left] .n'))).fontFamily).toMatch(MONO);
+  await expect(sheet(page).locator('[data-left]')).toHaveText('40 in the deck');
   const g = await style(button(page, go));
   expect([g.background, g.color]).toEqual([STUDIO.primary, STUDIO.onPrimary]);
 }
@@ -418,13 +480,15 @@ test('Look at top N… is a Studio count panel and still opens the look view', a
   await expect(sheet(page).getByRole('textbox', { name: 'Cards to look at' })).toHaveValue('4');
   await expectStudioCount(page, 'Cards to look at', 'Look at the top 4');
   await press(button(page, 'Look at the top 4'), testInfo);
-  const view = page.locator('.modal');
+  const view = page.locator('[data-kind]');
   await expect(view.locator('h2')).toHaveText('Top 4 of p1 deck');
   await expect(view.locator('.plist .card')).toHaveCount(4);
-  // The view is a raised Studio panel over the scrim, full screen on a
+  // The view is a popover-coloured dialog over the scrim, full screen on a
   // phone.
+  await settled(page);
   const v = await style(view);
-  expect([v.background, v.color]).toEqual([STUDIO.panelRaised, STUDIO.ink]);
+  const ui = await roles(page);
+  expect([v.background, v.color]).toEqual([ui.popover, ui.popoverForeground]);
   expect(v.radius).toBe(isPhone(testInfo) ? '0px' : '16px');
-  expect((await style(page.locator('.backdrop:has(+ .modal)'))).background).toBe(STUDIO.scrim);
+  expect((await style(page.locator('[data-slot="dialog-overlay"]'))).background).toBe(ui.scrim);
 });

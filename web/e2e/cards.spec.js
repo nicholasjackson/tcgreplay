@@ -59,12 +59,12 @@ test('every face-down card on the board shows the Studio back with the mark', as
   // face-down cards are the prizes, seen in the prize view.
   if (isPhone(testInfo)) {
     await page.getByRole('group', { name: 'p2 counters' }).getByRole('button', { name: /^Prizes / }).click();
-    await expect(page.locator('.modal .card.back').first()).toBeVisible();
+    await expect(page.locator('[data-kind] .card.back').first()).toBeVisible();
   } else if (!isWide(testInfo)) {
     // Today's mat counts the opponent's hand in a chip; its view shows the
     // face-down cards.
     await page.getByRole('region', { name: 'p2 side' }).getByRole('button', { name: 'Hand 6' }).click();
-    await expect(page.locator('.modal .card.back').first()).toBeVisible();
+    await expect(page.locator('[data-kind] .card.back').first()).toBeVisible();
   }
   const found = await backs(page);
   expect(found.length, 'the board shows some face-down cards').toBeGreaterThan(0);

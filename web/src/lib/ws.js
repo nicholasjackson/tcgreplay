@@ -100,8 +100,12 @@ export async function act(verb, args = {}) {
       return undefined;
     }
     for (const w of r.warnings || []) {
+      // A Knock Out's prize reminder offers Take prize, which takes the
+      // named player's first remaining prize card.
+      const ko = /^Knocked Out: (p[12]) takes \d+ prize card/.exec(w);
       if (!app.prizeReminders && w.startsWith('Knocked Out:')) continue;
-      toast(w, 'warn');
+      const take = ko && { label: 'Take prize', run: () => act('take_prize', ko[1] === app.human ? {} : { seat: ko[1] }) };
+      toast(w, 'warn', take || undefined);
     }
     return r.data ?? true;
   } catch (e) {

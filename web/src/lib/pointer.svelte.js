@@ -70,7 +70,7 @@ const SLOP = 4;
 function mayLift(dx, dy) {
   if (g.type === 'mouse') return true;
   if (g.el.closest('[data-scroll-x]')) return -dy > Math.abs(dx);
-  if (g.el.closest('.modal')) return Math.abs(dx) > Math.abs(dy);
+  if (g.el.closest('.view-dialog')) return Math.abs(dx) > Math.abs(dy);
   return true;
 }
 
