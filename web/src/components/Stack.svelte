@@ -11,6 +11,11 @@
   import { draggable, dropZone } from '../lib/pointer.svelte.js';
   import { act } from '../lib/ws.js';
   import Card from './Card.svelte';
+  import { Badge } from '$lib/components/ui/badge/index.js';
+  import { Button } from '$lib/components/ui/button/index.js';
+  import { Progress } from '$lib/components/ui/progress/index.js';
+  import MinusIcon from '@lucide/svelte/icons/minus';
+  import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
 
   // reserve is how many tucked strips a benched slot leaves room for above
   // its card: the most any slot in its Bench row shows, so the row's cards
@@ -25,6 +30,9 @@
   // not turned as at a real table: an upside-down card read as a fault.
   const CONDITION_LABELS = [['asleep', 'Asleep'], ['burned', 'Burned'], ['confused', 'Confused'], ['paralyzed', 'Paralyzed'], ['poisoned', 'Poisoned']];
   const condLabels = $derived(CONDITION_LABELS.filter(([c]) => conds.includes(c)));
+  // Poisoned and Burned are badges in their own colours, white text on
+  // them; the others the mat's chip (the secondary badge).
+  const HOT = { poisoned: 'bg-(--condition-poisoned) text-(--glyph-ink)', burned: 'bg-(--condition-burned) text-(--glyph-ink)' };
   const hp = $derived(hpOf(stack));
   const left = $derived(hpLeft(stack));
   const shown = $derived(left === null ? null : Math.max(left, 0));
@@ -102,13 +110,15 @@
           </div>
         {/if}
         <div class="badges">
-          {#if stack.damage_turn}<span class="dmg" title="{stack.damage_turn} damage this turn; {stack.damage} in total">+{stack.damage_turn}</span>{/if}
+          {#if stack.damage_turn}<Badge class="dmg font-mono bg-(--damage-bg) text-(--damage-ink) border-0" title="{stack.damage_turn} damage this turn; {stack.damage} in total">+{stack.damage_turn}</Badge>{/if}
         </div>
+        <!-- The quick damage buttons: small secondary Buttons (the mat
+             chip), each named by its title. -->
         <div class="controls">
-          <button onclick={() => dmg(-10)} title="Heal 10">−</button>
-          <button onclick={() => dmg(10)} title="+10 damage">+10</button>
-          <button onclick={() => dmg(50)} title="+50 damage">+50</button>
-          <button onclick={menu} title="More">⋯</button>
+          <Button variant="secondary" size="xs" onclick={() => dmg(-10)} title="Heal 10"><MinusIcon aria-hidden="true" /></Button>
+          <Button variant="secondary" size="xs" onclick={() => dmg(10)} title="+10 damage">+10</Button>
+          <Button variant="secondary" size="xs" onclick={() => dmg(50)} title="+50 damage">+50</Button>
+          <Button variant="secondary" size="xs" onclick={menu} title="More"><EllipsisIcon aria-hidden="true" /></Button>
         </div>
       </div>
     </div>
@@ -119,11 +129,11 @@
         <span class="name">{top?.name || ''}</span>
         {#if hp && shown !== null}
           <span class="hp"><span class="hpleft" class:low={shown <= hp * 0.3}><b>{shown}</b><span class="of"><span class="slash">/</span>{hp}</span></span>{#if !phone}<span class="unit">HP</span>{/if}</span>
-          <span class="bar" aria-hidden="true"><span style:width="{pct}%"></span></span>
+          <Progress value={pct} class="bar bg-(--mat-track)" indicatorClass="bg-(--hp)" aria-label="HP" aria-valuetext="{shown} of {hp} HP" />
         {/if}
         <span class="tags">
-          {#if damage}<span class="tag" title="{damage} damage">−{damage}</span>{/if}
-          {#each condLabels as [c, name] (c)}<span class="cond" data-c={c}>{name}</span>{/each}
+          {#if damage}<Badge class="tag font-mono bg-(--damage-bg) text-(--damage-ink) border-0" title="{damage} damage">−{damage}</Badge>{/if}
+          {#each condLabels as [c, name] (c)}<Badge variant={HOT[c] ? 'default' : 'secondary'} class="cond {HOT[c] || ''}" data-c={c}>{name}</Badge>{/each}
           {@render dots('lg')}
           {#if energy.length && !phone}<span class="count">{energy.length} Energy</span>{/if}
           {#if !phone}{#each tools as t (t.iid)}<span class="tool" title="Tool: {t.name}">{t.name}</span>{/each}{/if}
@@ -216,8 +226,12 @@
     aspect-ratio: 63 / 88;
     justify-content: center;
     background: var(--mat-slot);
-    box-shadow: inset 0 0 0 1px var(--mat-slot-line);
   }
+  /* An empty Bench space is a dashed outline in the mat scope's border
+     colour. It is a border inside the box (border-box), so the box keeps
+     its size; not an outline, which the drag's drop outline (app.css)
+     uses. The empty Active keeps its ring in the player's colour. */
+  .slot.empty:not(.active) { border: 1px dashed var(--ui-border); }
   .hint { color: var(--mat-muted); font-size: max(var(--fs-label), 0.85em); font-weight: var(--fw-label); text-transform: uppercase; letter-spacing: var(--ls-label); }
   .pile { display: flex; flex-direction: column; align-items: center; cursor: grab; touch-action: none; }
   .main { position: relative; z-index: 1; order: 0; }
@@ -231,14 +245,19 @@
     gap: 3px;
     pointer-events: none;
   }
-  .badges .dmg { pointer-events: auto; cursor: help; }
-  .badges span {
-    font: var(--fw-num) max(var(--fs-num-s), 0.85em)/1 var(--font-mono);
+  /* The damage this turn: a Badge in the damage colours (a ui component,
+     so its box is set through :global; plain CSS outranks its layered
+     Tailwind classes), the size of the tag before the restyle. */
+  .badges :global(.dmg) {
+    height: auto;
     padding: 0.25em 0.45em;
+    border: 0;
     border-radius: var(--radius-xs);
     box-shadow: var(--shadow-badge);
+    font: var(--fw-num) max(var(--fs-num-s), 0.85em)/1 var(--font-mono);
+    pointer-events: auto;
+    cursor: help;
   }
-  .dmg { background: var(--damage-bg); color: var(--damage-ink); }
   .controls {
     position: absolute;
     bottom: var(--space-1);
@@ -258,15 +277,20 @@
   @media (hover: none) {
     .controls { display: none; }
   }
-  .controls button {
-    font: var(--fw-num) max(var(--fs-num-s), 0.8em) var(--font-mono);
+  /* The quick buttons are secondary Buttons (the mat chip) at the size
+     the hand-drawn ones had: the padding and font set here outrank the
+     xs size's, and the 1px border is kept as the hairline. Icons are a
+     line of text tall. */
+  .controls :global(button) {
+    height: auto;
+    gap: 0;
     padding: 0.2em 0.45em;
+    border: 1px solid var(--ui-border);
     border-radius: var(--radius-xs);
-    border: 1px solid var(--mat-slot-line);
-    background: var(--mat-strip);
-    color: var(--mat-ink);
-    cursor: pointer;
+    font: var(--fw-num) max(var(--fs-num-s), 0.8em) var(--font-mono);
+    transition-property: color, background-color, border-color, box-shadow;
   }
+  .controls :global(svg) { width: 1em; height: 1em; }
 
   /* Energy dots, in each Energy type's colour. */
   .dots { display: inline-flex; flex-wrap: wrap; gap: 2px; }
@@ -302,8 +326,8 @@
   .left { font: var(--fw-num) max(var(--fs-num-s), 0.92em)/1 var(--font-mono); color: var(--mat-ink); }
   .left.hurt { color: var(--damage-ink); }
 
-  /* The Active Spot: a zone panel edged in the player's colour, the card
-     on the left and the readout beside it. */
+  /* The Active Spot: a card in the mat scope (the mat zone) edged in the
+     player's colour, the card on the left and the readout beside it. */
   .slot.active {
     --pw: calc(var(--cw) * 1.25);
     width: auto;
@@ -312,7 +336,7 @@
     gap: var(--space-3);
     padding: calc(var(--space-1) * 1.5) var(--space-3);
     border-radius: var(--radius-m);
-    background: var(--mat-zone);
+    background: var(--ui-card);
     box-shadow: inset 0 0 0 1.5px var(--seat-c);
   }
   .slot.active.empty { aspect-ratio: auto; justify-content: center; min-width: calc(var(--sw) * 1.25 + var(--space-6)); min-height: calc(var(--sw) * 1.25 * 88 / 63 + var(--space-4)); }
@@ -337,17 +361,20 @@
   .hpleft b { font-size: max(var(--fs-hp-xl), 2em); font-weight: var(--fw-hp-xl); line-height: var(--lh-hp-xl); }
   .hpleft .of, .unit { font-size: max(var(--fs-num), 1.08em); font-weight: 500; color: var(--mat-muted); }
   .slash { margin: 0 0.3em; }
-  .bar { display: block; height: max(6px, 0.5em); border-radius: var(--radius-pill); background: var(--mat-track); overflow: hidden; }
-  .bar span { display: block; height: 100%; border-radius: inherit; background: var(--hp); }
+  /* The HP bar: a Progress (the mat track, the HP colour filling it), the
+     bar's height before the restyle. */
+  .readout :global(.bar) { flex: none; height: max(6px, 0.5em); border-radius: var(--radius-pill); overflow: hidden; }
+  .readout :global(.bar > [data-slot='progress-indicator']) { border-radius: inherit; }
   .tags { display: flex; align-items: center; gap: 0.6em; white-space: nowrap; min-height: 1.4em; font-size: max(var(--fs-ui-s), 1em); color: var(--mat-muted); }
   /* A Tool's name, so the Active's readout says what it holds. */
   .tool { padding: 1px 0.5em; border-radius: var(--radius-xs); background: var(--mat-chip); color: var(--mat-ink); font: var(--fw-ui) max(var(--fs-ui-s), 0.92em) var(--font-sans); }
   /* A Special Condition's name: Poisoned and Burned in their colours, the
      others in the mat's chip. */
-  .cond { padding: 1px 0.5em; border-radius: var(--radius-xs); background: var(--mat-chip); color: var(--mat-ink); font: var(--fw-ui) max(var(--fs-ui-s), 0.92em) var(--font-sans); }
-  .cond[data-c='poisoned'] { background: var(--condition-poisoned); color: var(--glyph-ink); }
-  .cond[data-c='burned'] { background: var(--condition-burned); color: var(--glyph-ink); }
-  .tag { padding: 1px 0.5em; border-radius: var(--radius-xs); background: var(--damage-bg); color: var(--damage-ink); font: var(--fw-num) max(var(--fs-ui-s), 1em) var(--font-mono); }
+  /* Its damage tag and Special Conditions are Badges (colours from their
+     classes), each the size of the tag it replaces. */
+  .readout :global(:is(.cond, .tag)) { height: auto; padding: 1px 0.5em; border: 0; border-radius: var(--radius-xs); overflow: visible; }
+  .readout :global(.cond) { font: var(--fw-ui) max(var(--fs-ui-s), 0.92em) var(--font-sans); }
+  .readout :global(.tag) { font: var(--fw-num) max(var(--fs-ui-s), 1em) var(--font-mono); }
 
   /* The phone (the PhoneBoard design): flat cards. A benched card is one
      --cw (56px on a 390 × 844 phone) with a 14px line under it, 3px below
@@ -375,9 +402,9 @@
   :global(.app.phone) .hpleft b { font-size: var(--fs-22); line-height: 1; }
   :global(.app.phone) .hpleft .of { font-size: var(--fs-12); }
   :global(.app.phone) .slash { margin: 0 var(--space-1); }
-  :global(.app.phone) .bar { height: 5px; border-radius: 3px; }
+  :global(.app.phone) .readout :global(.bar) { height: 5px; border-radius: 3px; }
   :global(.app.phone) .tags { gap: 6px; min-height: 0; font-size: var(--fs-11); line-height: normal; }
-  :global(.app.phone) .tag, :global(.app.phone) .cond { padding: 0 5px; font-size: var(--fs-11); line-height: normal; }
+  :global(.app.phone) .readout :global(:is(.tag, .cond)) { padding: 0 5px; font-size: var(--fs-11); line-height: normal; }
   :global(.app.phone) .dots.lg { gap: 6px; }
   :global(.app.phone) .dots.lg i { width: 9px; }
 </style>

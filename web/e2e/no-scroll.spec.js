@@ -1,7 +1,7 @@
 // The main view never scrolls vertically, in any layout: the board takes
 // exactly what is left under the header and any banners (Reveal all, game
 // over), its cards sizing to that room, and the hand stays on screen.
-import { test, expect, act, isPhone, isTouch } from './fixtures.js';
+import { test, expect, act, isPhone, isTouch, timelineItem } from './fixtures.js';
 
 // sizes are the window sizes each profile checks, with the timeline where
 // it starts; the desktop also checks the narrow board (timeline docked
@@ -39,8 +39,9 @@ async function expectNoScroll(page, at) {
 async function setReveal(page, on, testInfo) {
   const tap = (l) => (isTouch(testInfo) ? l.tap() : l.click());
   if (isPhone(testInfo)) await tap(page.getByRole('button', { name: 'Menu' }));
-  const box = page.getByLabel('Reveal all');
-  if ((await box.isChecked()) !== on) await tap(box);
+  // On a phone Reveal all is a checkable item in ☰; elsewhere the header's switch.
+  const box = isPhone(testInfo) ? page.getByRole('menuitemcheckbox', { name: 'Reveal all' }) : page.getByLabel('Reveal all');
+  if ((await box.getAttribute('aria-checked')) !== String(on)) await tap(box);
   if (isPhone(testInfo)) await page.keyboard.press('Escape');
   await expect(page.locator('.reveal-banner')).toHaveCount(on ? 1 : 0);
 }
@@ -52,7 +53,7 @@ async function layout(page, size) {
   await expect(page.locator('header .dot.on')).toBeVisible();
   if (size.hidden) {
     await page.getByRole('button', { name: 'Menu' }).click();
-    await page.getByRole('menuitem', { name: 'Hide timeline' }).click();
+    await (await timelineItem(page, 'Hide timeline')).click();
     await expect(page.locator('aside')).toHaveCount(0);
   }
 }

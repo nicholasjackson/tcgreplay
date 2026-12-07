@@ -5,7 +5,7 @@
 // touch screen; and, docked below the board, the timeline shares the
 // height with the board through its handle, and its turn list jumps to any
 // player's half and shows the prizes left after each turn.
-import { test, expect, act, isTouch, isPhone, mouseStart, touchStart } from './fixtures.js';
+import { test, expect, act, isTouch, isPhone, mouseStart, touchStart, branchItems, timelineItem } from './fixtures.js';
 
 // snapshot reads the board's state from the server, as the board gets it:
 // the branch, its head, its log and the branches.
@@ -163,7 +163,7 @@ test('a line\'s Play from here plays on from its event, and its Rewind to here r
   await expect(nowLine(page)).toHaveText(`#${id}`);
   await expect(page.locator('.line.now')).toHaveCount(1);
   // The position reads that event, of the head.
-  await expect(page.getByRole('toolbar', { name: 'Playback' }).locator('.pos')).toHaveText(`#${id} / ${id + 1}`);
+  await expect(page.getByRole('toolbar', { name: 'Playback' }).locator('[data-pos]')).toHaveText(`#${id} / ${id + 1}`);
   await goLive(page, testInfo);
 
   // Rewind to here: the board is at just after that event, on a new
@@ -180,13 +180,13 @@ test('a line\'s Play from here plays on from its event, and its Rewind to here r
     await hit(page.getByRole('button', { name: 'Close the timeline' }), testInfo);
     await hit(page.getByRole('button', { name: 'Menu' }), testInfo);
   }
-  const branch = page.getByRole('combobox', { name: 'branch' });
   if (isPhone(testInfo)) {
-    await expect(branch.locator('option')).toHaveCount(2);
-    await expect(branch).toHaveValue(`at-${id}`);
-    await expect(branch.locator('option:checked')).toHaveText(`at-${id} · #${id}`);
+    const items = await branchItems(page);
+    await expect(items).toHaveCount(2);
+    await expect(items.and(page.locator('[aria-checked="true"]'))).toHaveText(`at-${id} · #${id}`);
     return;
   }
+  const branch = page.getByRole('combobox', { name: 'branch' });
   // On a mat the header's Select shows the chosen branch and its step, and
   // lists both branches once opened.
   await expect(branch.locator('[data-slot="select-value"]')).toHaveText(`at-${id} · #${id}`);
@@ -203,10 +203,13 @@ test('each player\'s half\'s Rewind lands on its start, and setup\'s on the end 
   const { log, head } = await snapshot(page);
   const tl = page.locator('.timeline');
   for (const [rewind, , start] of starts(log)) {
-    // A touch screen's headings have no buttons: the start's own line
-    // rewinds there.
-    if (bare(testInfo)) await hit(await lineButton(lineAt(page, start), `Rewind to just after #${start}`, testInfo), testInfo);
-    else await hit(tl.getByRole('button', { name: rewind, exact: true }), testInfo);
+    // A touch screen's headings show their buttons on a tap.
+    if (bare(testInfo)) {
+      const h = tl.locator('h3').filter({ has: page.locator('.title') }).nth(starts(log).findIndex(([r]) => r === rewind));
+      await h.scrollIntoViewIfNeeded();
+      await hit(h.locator('.hrow'), testInfo);
+    }
+    await hit(tl.getByRole('button', { name: rewind, exact: true }), testInfo);
     await expectHead(page, start, rewind);
     await backToMain(page, head);
   }
@@ -247,10 +250,22 @@ test('the timeline\'s play and rewind show without a hover, a fingertip\'s 44px 
     // A touch screen's timeline beside the board, as the design has it:
     // no per-line or heading buttons, each line at least 44px tall, and a
     // tapped line shows its Play and Rewind (an icon and one word, as on
-    // the half headings), 44px each.
-    await expect(tl.locator('.acts')).toHaveCount(0);
-    await expect(tl.locator('.head-btn')).toHaveCount(0);
+    // the half headings), 44px each. A tapped heading shows its own.
+    await expect(tl.getByRole('button', { name: /^(Play from|Rewind to just after) #/ })).toHaveCount(0);
+    await expect(tl.locator('h3 button:not(.hrow)')).toHaveCount(0);
     await expect(tl.locator('h3')).toHaveCount(5);
+    const head = tl.locator('h3').nth(1);
+    await head.scrollIntoViewIfNeeded();
+    await hit(head.locator('.hrow'), testInfo);
+    for (const name of [/^Rewind to the start of /, /^Play from the start of /]) {
+      const c = head.getByRole('button', { name });
+      await expect(c).toBeVisible();
+      const box = await c.boundingBox();
+      expect(box.height).toBeGreaterThanOrEqual(43.5);
+      expect(box.width).toBeGreaterThanOrEqual(43.5);
+    }
+    await hit(head.locator('.hrow'), testInfo);
+    await expect(tl.locator('h3 button:not(.hrow)')).toHaveCount(0);
     for (const l of [lines.first(), lines.nth(Math.floor(n / 2)), lines.nth(n - 2)]) {
       await l.scrollIntoViewIfNeeded();
       expect((await l.locator('.row').boundingBox()).height).toBeGreaterThanOrEqual(43.5);
@@ -261,7 +276,6 @@ test('the timeline\'s play and rewind show without a hover, a fingertip\'s 44px 
         await expect(c).toBeVisible();
         await expect(c).toHaveCSS('opacity', '1');
         await expect(c).toHaveText(title === 'Play from here' ? 'Play' : 'Rewind');
-        await expect(c).toHaveClass(/\bhead-btn\b/);
         const box = await c.boundingBox();
         expect(box.width, name).toBeGreaterThanOrEqual(43.5);
         expect(box.height, name).toBeGreaterThanOrEqual(43.5);
@@ -272,19 +286,19 @@ test('the timeline\'s play and rewind show without a hover, a fingertip\'s 44px 
     await expect(lines.last().getByTitle('Play from here')).toHaveCount(1);
     await expect(lines.last().getByTitle('Rewind to here')).toHaveCount(0);
   } else {
-    await expect(lines.locator('.acts button[title="Play from here"]')).toHaveCount(n);
+    await expect(lines.getByRole('button', { name: /^Play from #/ })).toHaveCount(n);
     // Every line but the last has its rewind.
-    await expect(lines.locator('.acts button[title="Rewind to here"]')).toHaveCount(n - 1);
+    await expect(lines.getByRole('button', { name: /^Rewind to just after #/ })).toHaveCount(n - 1);
     // One heading per player's half, and setup's, each with Rewind and
     // Play; no heading for a whole turn.
     await expect(tl.locator('h3')).toHaveCount(5);
-    await expect(tl.locator('h3 .head-btn')).toHaveCount(2 * 5);
+    await expect(tl.locator('h3').getByRole('button', { name: /^(Rewind to|Play from) the (start|end) of / })).toHaveCount(2 * 5);
 
     // Every control: opaque all the way up (no hover reveals it), shown,
     // and, on a touch screen, at least 44×44.
     const faults = await tl.evaluate((el, touch) => {
       const out = [];
-      for (const b of el.querySelectorAll('.acts button, .head-btn')) {
+      for (const b of el.querySelectorAll('.line button, h3 button')) {
         const name = b.getAttribute('aria-label');
         for (let e = b; e && e !== el; e = e.parentElement) {
           const cs = getComputedStyle(e);
@@ -301,7 +315,7 @@ test('the timeline\'s play and rewind show without a hover, a fingertip\'s 44px 
     // Scrolled to, the first, a middle and the last lines' controls and
     // every heading's are on screen, at full opacity, with nothing hovered.
     const some = [lines.first(), lines.nth(Math.floor(n / 2)), lines.nth(n - 2), lines.last()];
-    const controls = [...some.flatMap((l) => [l.getByTitle('Play from here'), l.getByTitle('Rewind to here')]), ...(await tl.locator('.head-btn').all())];
+    const controls = [...some.flatMap((l) => [l.getByTitle('Play from here'), l.getByTitle('Rewind to here')]), ...(await tl.locator('h3').getByRole('button').all())];
     for (const c of controls) {
       if (!(await c.count())) continue; // the last line has no rewind
       await c.scrollIntoViewIfNeeded();
@@ -334,6 +348,7 @@ test('the timeline\'s play and rewind show without a hover, a fingertip\'s 44px 
     await expect(bar.getByRole('button', { name: 'Go live', exact: true })).toHaveCount(bare(testInfo) ? 0 : 1);
     await expect(bar.getByRole('slider', { name: 'Position' })).toBeVisible();
     await expect(bar.getByRole('combobox')).toBeVisible();
+    await expect(bar.getByRole('combobox')).toHaveAccessibleName('Speed');
     if (touch) {
       for (const name of ['Previous step', 'Play', 'Next step']) {
         const box = await bar.getByRole('button', { name, exact: true }).boundingBox();
@@ -344,11 +359,22 @@ test('the timeline\'s play and rewind show without a hover, a fingertip\'s 44px 
   }
 });
 
+test('choosing a speed in the playback controls\' Select stores it', async ({ page }, testInfo) => {
+  test.skip(isPhone(testInfo), "a phone's playback controls show only during a replay");
+  const speed = page.getByRole('toolbar', { name: 'Playback' }).getByRole('combobox', { name: 'Speed' });
+  await expect(speed).toHaveText('1×');
+  await hit(speed, testInfo);
+  await hit(page.getByRole('option', { name: '2×', exact: true }), testInfo);
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await expect(speed).toHaveText('2×');
+  expect(await page.evaluate(() => localStorage.getItem('replaySpeed'))).toBe('2');
+});
+
 // dock moves the timeline below the board.
 async function dock(page, testInfo) {
   // Beside the board, the dock button is in ☰ (the Studio design).
   await hit(page.getByRole('button', { name: 'Menu' }), testInfo);
-  await hit(page.getByRole('menuitem', { name: 'Move timeline below the board' }), testInfo);
+  await hit(await timelineItem(page, 'Move timeline below the board'), testInfo);
   await expect(page.locator('.body')).toHaveClass(/\bbottom\b/);
 }
 const grip = (page) => page.getByRole('separator', { name: 'Resize the timeline' });

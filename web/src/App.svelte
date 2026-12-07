@@ -19,11 +19,14 @@
   import * as Select from '$lib/components/ui/select/index.js';
   import * as Tabs from '$lib/components/ui/tabs/index.js';
   import * as Popover from '$lib/components/ui/popover/index.js';
+  import * as DropdownMenu from '$lib/components/ui/dropdown-menu/index.js';
   import { Switch } from '$lib/components/ui/switch/index.js';
   import { Label } from '$lib/components/ui/label/index.js';
   import { Badge, badgeVariants } from '$lib/components/ui/badge/index.js';
   import { Button, buttonVariants } from '$lib/components/ui/button/index.js';
   import { Separator } from '$lib/components/ui/separator/index.js';
+  import { Toaster } from '$lib/components/ui/sonner/index.js';
+  import * as Sidebar from '$lib/components/ui/sidebar/index.js';
   import { cn } from '$lib/utils.js';
   import GitBranchIcon from '@lucide/svelte/icons/git-branch';
   import MenuIcon from '@lucide/svelte/icons/menu';
@@ -31,6 +34,12 @@
   import ContrastIcon from '@lucide/svelte/icons/contrast';
   import PanelRightIcon from '@lucide/svelte/icons/panel-right';
   import PanelBottomIcon from '@lucide/svelte/icons/panel-bottom';
+  import ListIcon from '@lucide/svelte/icons/list';
+  import EyeIcon from '@lucide/svelte/icons/eye';
+  import EyeOffIcon from '@lucide/svelte/icons/eye-off';
+  import InfoIcon from '@lucide/svelte/icons/info';
+  import LogOutIcon from '@lucide/svelte/icons/log-out';
+  import XIcon from '@lucide/svelte/icons/x';
 
   const snap = $derived(app.snap);
   const review = $derived(snap?.mode === 'review');
@@ -215,30 +224,20 @@
   let menuOpen = $state(false);
   // warnOpen shows the header's warnings in their popover, under the badge.
   let warnOpen = $state(false);
-  function menu(run) {
-    menuOpen = false;
-    run();
-  }
+  // signOutForm is the account's sign-out form in ☰, which its menu
+  // item submits.
+  let signOutForm = $state(null);
 
-  function setMode(ev) {
-    act('set_mode', { mode: ev.target.checked ? 'review' : 'play' });
-  }
   function pickMode(mode) {
     act('set_mode', { mode });
   }
-  function setReveal(ev) {
-    revealAll(ev.target.checked);
-  }
-  // revealAll is the header's Reveal all switch; setReveal the phone
-  // menu's checkbox.
+  // revealAll is the header's Reveal all switch and the phone menu's
+  // checkable item.
   function revealAll(reveal) {
     act('set_reveal', { reveal });
   }
-  function checkout(ev) {
-    checkoutBranch(ev.target.value);
-  }
-  // checkoutBranch is the header's branch select; checkout the phone
-  // menu's native select.
+  // checkoutBranch is the header's branch select and the phone menu's
+  // Branch submenu.
   function checkoutBranch(branch) {
     act('checkout', { branch });
   }
@@ -306,16 +305,9 @@
      next. -->
 {#snippet dockButton()}
   {@const where = bottom ? 'beside' : 'below'}
-  <button class="dock" aria-label="Move timeline {where} the board" title="Move timeline {where} the board" onclick={() => setPanelAt(bottom ? 'side' : 'bottom')}>
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-      <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor" />
-      {#if bottom}
-        <rect x="10" y="3" width="4" height="10" fill="currentColor" />
-      {:else}
-        <rect x="2" y="9.5" width="12" height="3.5" fill="currentColor" />
-      {/if}
-    </svg>
-  </button>
+  <Button variant="ghost" size="icon" class="dock-btn" aria-label="Move timeline {where} the board" title="Move timeline {where} the board" onclick={() => setPanelAt(bottom ? 'side' : 'bottom')}>
+    {#if bottom}<PanelRightIcon aria-hidden="true" />{:else}<PanelBottomIcon aria-hidden="true" />{/if}
+  </Button>
 {/snippet}
 
 <!-- The warnings badge opens the warnings, listed in a popover under it:
@@ -337,7 +329,7 @@
   {/if}
 {/snippet}
 
-<svelte:window bind:innerHeight={screenH} onkeydown={(ev) => ev.key === 'Escape' && (menuOpen = false)} />
+<svelte:window bind:innerHeight={screenH} />
 
 <!-- One provider for every shadcn Tooltip on the board. -->
 <Tooltip.Provider>
@@ -429,77 +421,94 @@
         </Tooltip.Root>
       {/if}
     {/if}
-    <div class="more">
-      <Button variant="outline" size="icon" class="burger" aria-label="Menu" aria-haspopup="menu" aria-expanded={menuOpen} onclick={() => (menuOpen = !menuOpen)}>
-        <MenuIcon aria-hidden="true" />{#if phone && snap?.warnings?.length}<span class="badge" aria-label="{snap.warnings.length} warnings">{snap.warnings.length}</span>{/if}
-      </Button>
-      {#if menuOpen}
-        <div class="backdrop" onclick={() => (menuOpen = false)} role="presentation"></div>
-        <div class="dropdown" role="menu">
-          {#if snap && phone}
-            <!-- The header's controls, which a phone's header has no room for. -->
-            <div class="account">{snap.game}</div>
-            {#each snap.warnings || [] as w, i (i)}
-              <div class="warning">⚠ {w}</div>
-            {/each}
-            <label class="menu-check">
-              Branch
-              <select value={snap.branch} onchange={checkout} aria-label="branch">
+    <DropdownMenu.Root bind:open={menuOpen}>
+      <DropdownMenu.Trigger>
+        {#snippet child({ props })}
+          <Button {...props} variant="outline" size="icon" class="burger" aria-label="Menu">
+            <MenuIcon aria-hidden="true" />{#if phone && snap?.warnings?.length}<span class="badge" aria-label="{snap.warnings.length} warnings">{snap.warnings.length}</span>{/if}
+          </Button>
+        {/snippet}
+      </DropdownMenu.Trigger>
+      <!-- ☰'s menu: the design's DropdownMenu, at today's 264px wide and
+           34px rows with a mouse (mouse-sizes.spec), 44px rows on touch.
+           Settings and choices keep the menu open, as today's checkboxes
+           and radios did; commands close it. -->
+      <DropdownMenu.Content align="end" sideOffset={6} class="board-menu" collisionPadding={8}>
+        {#if snap && phone}
+          <!-- The header's controls, which a phone's header has no room for. -->
+          <div class="account">{snap.game}</div>
+          {#each snap.warnings || [] as w, i (i)}
+            <div class="warning">⚠ {w}</div>
+          {/each}
+          <DropdownMenu.Sub>
+            <DropdownMenu.SubTrigger class="menu-row"><GitBranchIcon aria-hidden="true" />Branch</DropdownMenu.SubTrigger>
+            <DropdownMenu.SubContent class="board-menu">
+              <DropdownMenu.RadioGroup value={snap.branch} onValueChange={(b) => b && b !== snap.branch && checkoutBranch(b)}>
                 {#each snap.branches as b (b.name)}
-                  <option value={b.name}>{b.name} · #{b.head}</option>
+                  <DropdownMenu.RadioItem value={b.name} class="menu-row font-mono">{branchLabel(b)}</DropdownMenu.RadioItem>
                 {/each}
-              </select>
-            </label>
-            <label class="menu-check"><input type="checkbox" checked={review} onchange={setMode} /> Review mode</label>
-            {#if review}
-              <label class="menu-check"><input type="checkbox" checked={app.reveal} onchange={setReveal} /> Reveal all</label>
-            {/if}
-            <div class="sep"></div>
+              </DropdownMenu.RadioGroup>
+            </DropdownMenu.SubContent>
+          </DropdownMenu.Sub>
+          <DropdownMenu.CheckboxItem closeOnSelect={false} class="menu-row" checked={review} onCheckedChange={(c) => pickMode(c ? 'review' : 'play')}>Review mode</DropdownMenu.CheckboxItem>
+          {#if review}
+            <DropdownMenu.CheckboxItem closeOnSelect={false} class="menu-row" checked={app.reveal} onCheckedChange={(c) => revealAll(c)}>Reveal all</DropdownMenu.CheckboxItem>
           {/if}
-          {#if snap}
-            <button role="menuitem" onclick={() => menu(() => openDeckList(app.human))} title="Every card in your deck and where each copy is">Deck list</button>
-          {/if}
-          {#if phone}
-            <button role="menuitem" onclick={() => menu(() => (timelineOpen = true))}>Show timeline</button>
-          {:else}
-            <button role="menuitem" onclick={() => menu(() => (app.panelOpen = !app.panelOpen))}>{app.panelOpen ? 'Hide' : 'Show'} timeline</button>
-            {#if app.panelOpen}
-              <!-- Beside the board the timeline's control row has no room for
-                   the dock button, so it is here. -->
-              {@const where = bottom ? 'beside' : 'below'}
-              <button role="menuitem" onclick={() => menu(() => setPanelAt(bottom ? 'side' : 'bottom'))}>Move timeline {where} the board</button>
-            {/if}
-          {/if}
-          <label class="menu-check" title="After a Knock Out, remind me how many prize cards to take">
-            <input type="checkbox" checked={app.prizeReminders} onchange={(ev) => setPrizeReminders(ev.target.checked)} /> Prize reminders
-          </label>
-          <label class="menu-check" title="Play the assistant's moves on the board as they arrive">
-            <input type="checkbox" checked={app.autoplay} onchange={(ev) => setAutoplay(ev.target.checked)} /> Autoplay {app.assistant}'s moves
-          </label>
-          <div class="sep"></div>
-          <div class="menu-group" role="radiogroup" aria-label="Interface">
-            <span class="menu-label">Interface</span>
+          <DropdownMenu.Separator />
+        {/if}
+        {#if snap}
+          <DropdownMenu.Item class="menu-row" title="Every card in your deck and where each copy is" onSelect={() => openDeckList(app.human)}><ListIcon aria-hidden="true" />Deck list</DropdownMenu.Item>
+        {/if}
+        {#if phone}
+          <DropdownMenu.Item class="menu-row" onSelect={() => (timelineOpen = true)}><PanelRightIcon aria-hidden="true" />Show timeline</DropdownMenu.Item>
+        {:else}
+          <DropdownMenu.Sub>
+            <DropdownMenu.SubTrigger class="menu-row"><PanelRightIcon aria-hidden="true" />Timeline</DropdownMenu.SubTrigger>
+            <DropdownMenu.SubContent class="board-menu">
+              <DropdownMenu.Item class="menu-row" onSelect={() => (app.panelOpen = !app.panelOpen)}>
+                {#if app.panelOpen}<EyeOffIcon aria-hidden="true" />{:else}<EyeIcon aria-hidden="true" />{/if}{app.panelOpen ? 'Hide' : 'Show'} timeline
+              </DropdownMenu.Item>
+              {#if app.panelOpen}
+                <!-- Beside the board the timeline's control row has no room for
+                     the dock button, so it is here. -->
+                <DropdownMenu.Item class="menu-row" onSelect={() => setPanelAt(bottom ? 'side' : 'bottom')}>
+                  {#if bottom}<PanelRightIcon aria-hidden="true" />{:else}<PanelBottomIcon aria-hidden="true" />{/if}Move timeline {bottom ? 'beside' : 'below'} the board
+                </DropdownMenu.Item>
+              {/if}
+            </DropdownMenu.SubContent>
+          </DropdownMenu.Sub>
+        {/if}
+        <DropdownMenu.CheckboxItem closeOnSelect={false} class="menu-row" title="After a Knock Out, remind me how many prize cards to take" checked={app.prizeReminders} onCheckedChange={(c) => setPrizeReminders(c)}>Prize reminders</DropdownMenu.CheckboxItem>
+        <DropdownMenu.CheckboxItem closeOnSelect={false} class="menu-row" title="Play the assistant's moves on the board as they arrive" checked={app.autoplay} onCheckedChange={(c) => setAutoplay(c)}>Autoplay {app.assistant}'s moves</DropdownMenu.CheckboxItem>
+        <DropdownMenu.Separator />
+        <DropdownMenu.Group aria-labelledby="menu-interface">
+          <DropdownMenu.GroupHeading id="menu-interface">Interface</DropdownMenu.GroupHeading>
+          <DropdownMenu.RadioGroup value={app.theme} onValueChange={(t) => t && setTheme(t)}>
             {#each THEMES as t (t)}
-              <label class="menu-check"><input type="radio" name="theme" value={t} checked={app.theme === t} onchange={() => setTheme(t)} /> {t === 'light' ? 'Light' : 'Dark'}</label>
+              <DropdownMenu.RadioItem closeOnSelect={false} value={t} class="menu-row">{t === 'light' ? 'Light' : 'Dark'}</DropdownMenu.RadioItem>
             {/each}
-          </div>
-          <div class="menu-group" role="radiogroup" aria-label="Mat">
-            <span class="menu-label">Mat</span>
+          </DropdownMenu.RadioGroup>
+        </DropdownMenu.Group>
+        <DropdownMenu.Group aria-labelledby="menu-mat">
+          <DropdownMenu.GroupHeading id="menu-mat">Mat</DropdownMenu.GroupHeading>
+          <DropdownMenu.RadioGroup value={app.mat} onValueChange={(m) => m && setMat(m)}>
             {#each MATS as m (m)}
-              <label class="menu-check"><input type="radio" name="mat" value={m} checked={app.mat === m} onchange={() => setMat(m)} /> {m[0].toUpperCase() + m.slice(1)}</label>
+              <DropdownMenu.RadioItem closeOnSelect={false} value={m} class="menu-row">{m[0].toUpperCase() + m.slice(1)}</DropdownMenu.RadioItem>
             {/each}
-          </div>
-          <!-- At every layout and in the desktop app alike, outside the hosted-only account block. -->
-          <div class="sep"></div>
-          <button role="menuitem" onclick={() => menu(() => (app.modal = { kind: 'about' }))}>About tcgreplay</button>
-          {#if app.account}
-            <div class="sep"></div>
-            <div class="account" title={app.accountProvider === 'password' ? 'Signed in with a reviewer account' : 'Signed in with Google'}>{app.account}</div>
-            <form method="POST" action="/auth/logout" onsubmit={() => (app.signingOut = true)}><button role="menuitem" type="submit">Sign out</button></form>
-          {/if}
-        </div>
-      {/if}
-    </div>
+          </DropdownMenu.RadioGroup>
+        </DropdownMenu.Group>
+        <!-- At every layout and in the desktop app alike, outside the hosted-only account block. -->
+        <DropdownMenu.Separator />
+        <DropdownMenu.Item class="menu-row" onSelect={() => (app.modal = { kind: 'about' })}><InfoIcon aria-hidden="true" />About tcgreplay</DropdownMenu.Item>
+        {#if app.account}
+          <DropdownMenu.Separator />
+          <div class="account" title={app.accountProvider === 'password' ? 'Signed in with a reviewer account' : 'Signed in with Google'}>{app.account}</div>
+          <form method="POST" action="/auth/logout" onsubmit={() => (app.signingOut = true)} bind:this={signOutForm}>
+            <DropdownMenu.Item class="menu-row" onSelect={() => signOutForm.requestSubmit()}><LogOutIcon aria-hidden="true" />Sign out</DropdownMenu.Item>
+          </form>
+        {/if}
+      </DropdownMenu.Content>
+    </DropdownMenu.Root>
   </header>
 
   {#if app.board?.winner}
@@ -517,7 +526,7 @@
         <p>Turn your phone upright to see the board.</p>
       </div>
     {:else}
-    <main {@attach measureMain} {@attach phone ? fitBoard : measureBoard} {@attach !phone && !app.wide && fitBoard} {@attach !phone && !app.wide && measureBlocks}>
+    <main data-scope="mat" {@attach measureMain} {@attach phone ? fitBoard : measureBoard} {@attach !phone && !app.wide && fitBoard} {@attach !phone && !app.wide && measureBlocks}>
       {#if app.board && app.wide}
         <!-- The landscape mat sizes its cards from the board area, so it
              sits in a box whose container units measure <main>. -->
@@ -539,47 +548,61 @@
     {/if}
     {#if showTimeline}
       <aside class:sheet={phone} aria-label="Timeline">
-        {#if phone}
-          <h2>Timeline</h2>
-          <button class="close" aria-label="Close the timeline" onclick={() => (timelineOpen = false)}>✕</button>
-          <Timeline />
-        {:else}
-          {#if bottom}
-            <!-- Drag (or key) the handle to share the height between the
-                 board and the timeline. A focusable separator is a
-                 widget, which Svelte's check does not know. -->
-            <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-            <div
-              class="grip"
-              role="separator"
-              aria-orientation="horizontal"
-              aria-label="Resize the timeline"
-              aria-valuenow={dockPx}
-              aria-valuemin={DOCK_MIN}
-              aria-valuemax={dockMax}
-              tabindex="0"
-              onpointerdown={dragDock}
-              onkeydown={keyDock}
-            >
-              <span></span>
-            </div>
-          {/if}
-          <!-- Beside the board the playback controls head the timeline (the
-               dock button is in ☰, the row having no room for it); docked
-               below, one row under the handle ends with the dock button. -->
-          {#if bottom}
-            <div class="aside-head dock-row">
-              <h2>Timeline</h2>
-              <PlaybackBar where="dock" />
-              {@render dockButton()}
-            </div>
-          {:else}
-            <PlaybackBar where="side" />
-          {/if}
-          <div class="aside-body">
-            <Timeline rail={bottom} />
+        {#if !phone && bottom}
+          <!-- Drag (or key) the handle to share the height between the
+               board and the timeline. A focusable separator is a
+               widget, which Svelte's check does not know. -->
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+          <div
+            class="grip"
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label="Resize the timeline"
+            aria-valuenow={dockPx}
+            aria-valuemin={DOCK_MIN}
+            aria-valuemax={dockMax}
+            tabindex="0"
+            onpointerdown={dragDock}
+            onkeydown={keyDock}
+          >
+            <span></span>
           </div>
         {/if}
+        <!-- The panel is a fixed (collapsible="none") Sidebar filling the
+             aside: its header holds the playback controls (or a phone's
+             title and close), its content the timeline. -->
+        <Sidebar.Provider class="timeline-frame min-h-0">
+          <Sidebar.Root collapsible="none" class="timeline-panel w-full h-full">
+            <Sidebar.Header class="timeline-head">
+              {#if phone}
+                <h2>Timeline</h2>
+                <Button variant="ghost" size="icon" class="close" aria-label="Close the timeline" onclick={() => (timelineOpen = false)}><XIcon aria-hidden="true" /></Button>
+              {:else if bottom}
+                <!-- Docked below, one row under the handle ends with the
+                     dock button. -->
+                <div class="aside-head dock-row">
+                  <h2>Timeline</h2>
+                  <PlaybackBar where="dock" />
+                  {@render dockButton()}
+                </div>
+              {:else}
+                <!-- Beside the board the playback controls head the
+                     timeline (the dock button is in ☰, the row having no
+                     room for it). -->
+                <PlaybackBar where="side" />
+              {/if}
+            </Sidebar.Header>
+            <Sidebar.Content class="timeline-content">
+              {#if phone}
+                <Timeline />
+              {:else}
+                <div class="aside-body">
+                  <Timeline rail={bottom} />
+                </div>
+              {/if}
+            </Sidebar.Content>
+          </Sidebar.Root>
+        </Sidebar.Provider>
       </aside>
     {/if}
   </div>
@@ -594,11 +617,15 @@
     {/if}
   </div>
 
-  <div class="toasts" aria-live="polite">
-    {#each app.toasts as t (t.id)}
-      <div class="toast {t.kind}">{t.text}</div>
-    {/each}
-  </div>
+  <!-- The board's notices: Sonner's toasts in the interface theme, the
+       error and warning kinds in the board's danger and warning colours
+       (Sonner's own variables, which its styles read). -->
+  <Toaster
+    theme={app.theme}
+    position="bottom-right"
+    richColors
+    style="--error-bg: var(--danger-bg); --error-border: var(--danger-line); --error-text: var(--danger); --warning-bg: var(--warn-bg); --warning-border: var(--warn-line); --warning-text: var(--warn-ink);"
+  />
 
   <TargetBanner />
   <ActionSheet />
@@ -768,7 +795,6 @@
     .app.phone main { row-gap: 0; }
     .app.phone header { position: absolute; top: 0; left: 0; z-index: 6; min-height: 0; gap: 6px; padding: var(--space-1) 4px var(--space-1) 8px; background: none; border: 0; }
     .app.phone header :is(.turn-tag, .whose, .spacer), .app.phone header :global(.warn) { display: none; }
-    .app.phone .dropdown { right: auto; left: 0; }
     .app.phone .badge {
       display: block;
       position: absolute;
@@ -803,7 +829,10 @@
     border: 0;
     border-radius: 0;
   }
-  aside.sheet .close { position: absolute; top: 4px; right: 8px; z-index: 3; width: 44px; height: 44px; padding: 0; border-radius: 50%; }
+  /* A phone's sheet heads its lines with the title and a round close. */
+  aside.sheet :global(.timeline-head) { flex-direction: row; align-items: center; justify-content: space-between; padding: var(--space-1) var(--space-2) var(--space-1) 14px; border-bottom: 1px solid var(--ui-border); }
+  aside.sheet :global(.close) { width: var(--touch-target); height: var(--touch-target); padding: 0; }
+  aside.sheet :global(.close svg) { width: 18px; height: 18px; }
   .upright { background: var(--mat-surface); color: var(--mat-ink); font-size: var(--fs-16); flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; text-align: center; }
   .phone-icon { font-size: var(--fs-40); display: inline-block; transform: rotate(90deg); }
 
@@ -873,49 +902,15 @@
     header :is(.branch-label, .warn-word), header :global(:is(.crumb, .theme)) { display: none; }
   }
   .app.tablet header :is(.branch-label, .warn-word), .app.tablet header :global(.crumb) { display: none; }
-  .more { position: relative; }
-  .backdrop { position: fixed; inset: 0; z-index: 70; }
-
-  /* ☰'s menu: a raised panel of rows. */
-  .dropdown {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 6px);
-    z-index: 71;
-    min-width: var(--popover-width);
-    display: flex;
-    flex-direction: column;
-    padding: var(--space-1);
-    background: var(--panel-raised);
-    color: var(--ink);
-    border-radius: var(--radius-m);
-    box-shadow: var(--shadow-menu);
-    font-size: var(--fs-grow-13);
+  /* ☰'s menu (a DropdownMenu, portalled to the body): today's 264px panel
+     with 34px rows for a mouse, which mouse-sizes.spec holds; the rows
+     reach 44px on touch inside the ui component. */
+  :global(.board-menu) { width: var(--popover-width); max-width: calc(100vw - 16px); }
+  :global(.board-menu .menu-row) { min-height: 34px; padding-inline: var(--space-3); }
+  :global(.board-menu .menu-row:is([data-slot='dropdown-menu-checkbox-item'], [data-slot='dropdown-menu-radio-item'])) { padding-right: 32px; }
+  @media (pointer: coarse) {
+    :global(.board-menu .menu-row) { min-height: var(--touch-target); }
   }
-  /* On a phone the menu scrolls if it is taller than the screen. */
-  .app.phone .dropdown { max-height: calc(100dvh - 60px); overflow-y: auto; max-width: calc(100vw - 16px); }
-  .dropdown button {
-    display: flex;
-    align-items: center;
-    width: 100%;
-    min-height: 34px;
-    padding: 0 var(--space-3);
-    text-align: left;
-    font-size: inherit;
-    border: 0;
-    border-radius: var(--radius-s);
-    background: none;
-    color: var(--ink);
-  }
-  .dropdown button:hover:not(:disabled) { background: var(--hover); }
-  .dropdown form { margin: 0; }
-  .menu-check { display: flex; align-items: center; gap: var(--space-2); min-height: 34px; padding: 0 var(--space-3); cursor: pointer; border-radius: var(--radius-s); }
-  .menu-check:hover { background: var(--hover); }
-  .menu-check input { margin: 0; accent-color: var(--primary); }
-  .menu-check select { height: 30px; padding: 0 var(--space-2); border-radius: var(--radius-s); border: 1px solid var(--control-line); background: var(--panel); color: var(--ink); font-family: var(--font-mono); font-size: var(--fs-ui); }
-  .sep { height: 1px; background: var(--line); margin: var(--space-1) 0; }
-  .menu-group { display: flex; flex-wrap: wrap; align-items: center; }
-  .menu-label { flex-basis: 100%; padding: var(--space-2) var(--space-3) var(--space-1); color: var(--muted); font-size: var(--fs-label); font-weight: var(--fw-label); letter-spacing: var(--ls-label); text-transform: uppercase; }
   .account { color: var(--muted); padding: var(--space-1) var(--space-3); font-size: var(--fs-ui-s); }
 
   header, .over-banner, .reveal-banner { flex: none; }
@@ -980,22 +975,25 @@
   }
   aside h2 { font-size: var(--fs-grow-13); font-weight: var(--fw-ui-title); color: var(--muted); margin: 0; white-space: nowrap; }
   .aside-head { display: flex; align-items: center; justify-content: space-between; padding-right: var(--space-2); }
-  aside .dock {
-    display: grid; place-items: center; flex: none; width: 30px; height: 30px; padding: 0; margin-top: var(--space-2);
-    background: var(--panel); border: 1px solid var(--control-line); border-radius: var(--radius-s); color: var(--ink); cursor: pointer;
-  }
+  /* The Sidebar fills the aside under the handle: no viewport height of
+     its own (the Provider's min-h-svh), no padding in its header, and
+     only the timeline's ScrollArea scrolls. */
+  aside :global(.timeline-frame) { flex: 1; min-width: 0; min-height: 0; }
+  aside :global(.timeline-panel) { height: auto; min-height: 0; }
+  aside :global(.timeline-head) { flex: none; gap: 0; padding: 0; }
+  aside :global(.timeline-content) { overflow: hidden; }
+  /* The dock button: a ghost icon button, 30px square. */
+  aside :global(.dock-btn) { flex: none; width: 30px; height: 30px; padding: 0; }
   /* Docked, one row: the heading, the playback controls and the dock
      button, under the handle. */
   .aside-head.dock-row { gap: var(--space-2); padding: 2px 14px var(--space-2); border-bottom: 1px solid var(--line); }
   .aside-head.dock-row h2 { margin: 0 var(--space-2) 0 0; }
-  .aside-head.dock-row .dock { margin: 0; }
   .aside-body { flex: 1; min-height: 0; display: flex; }
   /* The handle: a strip with a centred grip, a fingertip tall on touch. */
   .grip { flex: none; height: 10px; display: flex; justify-content: center; align-items: center; cursor: row-resize; touch-action: none; }
   .grip span { width: 44px; height: 4px; border-radius: 2px; background: var(--control-line); }
   .grip:hover span, .grip:focus-visible span { background: var(--muted); }
   .grip:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
-  aside .dock:hover, aside .dock:focus-visible { color: var(--ink); background: var(--hover); border-color: var(--control-line); }
   .seat-name { text-align: center; color: var(--mat-muted); font-size: 0.85em; padding: 0.15em; }
   .opp-status { margin-left: 0.6em; padding: 0.05em 0.6em; border-radius: var(--radius-pill); border: 1px solid var(--mat-slot-line); color: var(--mat-ink); }
   .opp-status.acting { border-color: var(--accent); color: var(--accent); }
@@ -1031,31 +1029,6 @@
     max-width: min(80vw, calc(100vw - var(--panel-w) - 32px));
     text-align: center;
   }
-  .toasts {
-    position: fixed;
-    right: var(--space-4);
-    bottom: var(--space-4);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    z-index: 60;
-    max-width: min(420px, calc(100vw - 32px));
-    /* A toast never takes a touch: on a phone it lies over the hand, where
-       the card it talks about (a pair's second half) waits to be dragged. */
-    pointer-events: none;
-  }
-  .toast {
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-m);
-    border: 1px solid var(--line);
-    background: var(--panel-raised);
-    color: var(--ink);
-    box-shadow: var(--shadow-menu);
-    font-size: var(--fs-ui);
-    font-weight: var(--fw-ui);
-  }
-  .toast.error { background: var(--danger-bg); border-color: var(--danger-line); color: var(--danger); }
-  .toast.warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
   @media (max-width: 900px) {
     .body.panel { grid-template-columns: 1fr; }
     aside { max-height: 40vh; position: static; }
@@ -1069,7 +1042,7 @@
        label is a target too), is a fingertip tall. */
     .reveal-toggle { min-height: var(--touch-target); }
     header :global(.reveal-label) { align-self: stretch; }
-    aside .dock { width: var(--touch-target); height: var(--touch-target); }
+    aside :global(.dock-btn) { width: var(--touch-target); height: var(--touch-target); }
     .grip { height: var(--touch-target); }
   }
 </style>

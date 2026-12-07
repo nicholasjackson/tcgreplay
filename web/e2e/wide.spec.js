@@ -9,7 +9,7 @@
 // this profile too: hand counts beside their hands (phone.spec.js), and
 // the switch as the timeline moves or hides, playback centring and text
 // and timeline scaling (desktop.spec.js).
-import { test, expect, act, mouseDrag, mouseStart, pile, pileLabel, isWide } from './fixtures.js';
+import { test, expect, act, mouseDrag, mouseStart, pile, pileLabel, isWide, timelineItem } from './fixtures.js';
 
 const region = (page, name) => page.getByRole('region', { name, exact: true });
 const side = (page, seat) => region(page, `${seat} side`);
@@ -162,6 +162,9 @@ test('the board fits with no scroll bars at 2560×1440 and 3840×2160, with the 
   const aside = page.locator('aside');
   const sizes = [{ width: 2560, height: 1440 }, { width: 3840, height: 2160 }];
   const check = async (where) => {
+    // ☰'s menu fades out where it was opened, at the larger size; the
+    // board is measured once it has gone.
+    await expect(page.getByRole('menu')).toHaveCount(0);
     for (const size of sizes) {
       await page.setViewportSize(size);
       const at = `${size.width}×${size.height}, timeline ${where}`;
@@ -177,34 +180,34 @@ test('the board fits with no scroll bars at 2560×1440 and 3840×2160, with the 
 
   // Beside the board, the dock button is in ☰ (the Studio design).
   await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('menuitem', { name: 'Move timeline below the board' }).click();
+  await (await timelineItem(page, 'Move timeline below the board')).click();
   await expect(page.locator('.body')).toHaveClass(/\bbottom\b/);
   await check('below');
 
   await aside.getByRole('button', { name: 'Move timeline beside the board' }).click();
   await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('menuitem', { name: 'Hide timeline' }).click();
+  await (await timelineItem(page, 'Hide timeline')).click();
   await expect(aside).toHaveCount(0);
   await check('hidden');
 });
 
 test('each pile opens on the landscape mat: the deck\'s actions, the discard and the Lost Zone', async ({ page }, testInfo) => {
   test.skip(!isWide(testInfo), 'the landscape mat');
-  const modal = page.locator('.modal');
+  const modal = page.locator('[data-kind]');
   for (const seat of ['p1', 'p2']) {
     await pile(page, 'Deck', seat).click();
-    await expect(page.locator('.sheet')).toBeVisible();
-    await expect(page.locator('.sheet section[role="group"][aria-label="Draw"]')).toBeVisible();
+    await expect(page.locator('[data-mode]')).toBeVisible();
+    await expect(page.locator('[data-mode] section[role="group"][aria-label="Draw"]')).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.locator('.sheet')).toHaveCount(0);
+    await expect(page.locator('[data-mode]')).toHaveCount(0);
 
     await pile(page, 'Discard', seat).click();
-    await expect(modal.locator('h2')).toHaveText(seat === 'p1' ? 'p1 discard · 1' : 'p2 discard · 0');
+    await expect(modal.locator('h2')).toHaveText(seat === 'p1' ? /^p1 discard\s*1$/ : /^p2 discard\s*0$/);
     await modal.getByRole('button', { name: 'Close' }).click();
     await expect(modal).toHaveCount(0);
 
     await pile(page, 'Lost', seat).click();
-    await expect(modal.locator('h2')).toHaveText(`${seat} Lost Zone · 0`);
+    await expect(modal.locator('h2')).toHaveText(new RegExp(`^${seat} Lost Zone\\s*0$`));
     await modal.getByRole('button', { name: 'Close' }).click();
     await expect(modal).toHaveCount(0);
   }
@@ -230,7 +233,7 @@ test('dragging a Pokémon from the hand to a free bench slot benches it on the l
 
 test('a card\'s action sheet opens on the landscape mat', async ({ page }, testInfo) => {
   test.skip(!isWide(testInfo), 'the landscape mat');
-  const sheet = page.locator('.sheet');
+  const sheet = page.locator('[data-mode]');
   for (const title of ['Makuhita (p1-5)', 'Makuhita (p2-5)', 'Riolu (p1-1)']) {
     await page.locator(`.card[title="${title}"]`).first().click({ button: 'right' });
     await expect(sheet, title).toBeVisible();
@@ -368,7 +371,7 @@ test('a dragged card\'s ghost keeps the card\'s size on the landscape mat, with 
   // the window, so a size taken from the window would show.
   // Beside the board, the dock button is in ☰ (the Studio design).
   await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('menuitem', { name: 'Move timeline below the board' }).click();
+  await (await timelineItem(page, 'Move timeline below the board')).click();
   await expect(page.locator('.app')).toHaveAttribute('data-wide', 'true');
   const riolu = titled(hand(page), 'Riolu (p1-2)');
   // A card's corners are 5% of its width (Card.svelte), so they show its size.

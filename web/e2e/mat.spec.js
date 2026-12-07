@@ -12,9 +12,12 @@ const hand = (page) => page.getByRole('list', { name: 'p1 hand' });
 const counters = (page, seat) => page.getByRole('group', { name: `${seat} counters` });
 const chip = (page, seat, name) => counters(page, seat).getByRole('button', { name: new RegExp(`^${name} `) });
 const titled = (scope, title) => scope.locator(`.card[title="${title}"]`);
+// damageTag finds an Active's damage tag: the readout's Badge titled with
+// its damage ("30 damage").
+const damageTag = (active) => active.locator('.readout [data-slot="badge"][title$=" damage"]');
 // opened finds anything a card or a menu opens: the zoom or prize view
 // (a modal) and the action sheet.
-const opened = (page) => page.locator('.modal, .sheet');
+const opened = (page) => page.locator('[data-kind], [data-mode]');
 
 // hurt puts 30 damage on p1's Active Makuhita (80 HP), 20 on its benched
 // Riolu (70 HP) with an Energy attached, and takes one of p1's prizes.
@@ -34,9 +37,11 @@ test('HP left, damage and Energy read off the Active panel and the Bench, no car
   // the dots alone).
   await expect(active.locator('.readout .name')).toHaveText('Makuhita');
   await expect(active.locator('.hpleft')).toBeVisible();
-  await expect(active.locator('.bar span')).toHaveAttribute('style', /width: 63%/);
-  await expect(active.locator('.readout .tag')).toHaveText('−30');
-  await expect(active.locator('.readout .tag')).toBeVisible();
+  const hpBar = active.getByRole('progressbar', { name: 'HP' });
+  await expect(hpBar).toHaveAttribute('aria-valuenow', '63');
+  await expect(hpBar.locator('[data-slot="progress-indicator"]')).toHaveAttribute('style', /translateX\(-37%\)/);
+  await expect(damageTag(active)).toHaveText('−30');
+  await expect(damageTag(active)).toBeVisible();
   if (isPhone(testInfo)) await expect(active.locator('.readout .count')).toHaveCount(0);
   else await expect(active.locator('.readout .count')).toHaveText('1 Energy');
   await expect(active.locator('.dots')).toHaveAttribute('aria-label', '1 Energy');
@@ -44,7 +49,7 @@ test('HP left, damage and Energy read off the Active panel and the Bench, no car
   // The opponent's undamaged Active: full HP, no damage tag, no Energy.
   const theirs = region(page, 'p2 Active');
   await expect(theirs.locator('.hpleft')).toHaveText('80/80');
-  await expect(theirs.locator('.readout .tag')).toHaveCount(0);
+  await expect(damageTag(theirs)).toHaveCount(0);
   await expect(theirs.locator('.dots')).toHaveCount(0);
 
   // The Bench: HP left under each card, marked when damaged, and the dots.
@@ -124,7 +129,7 @@ test('the player blocks, the turn strip and the Stadium read as the Studio desig
     // "Top of discard" over the card's name.
     await expect(side(page, 'p1').locator('.seat-name')).toHaveText(/^you\s*Alice$/);
     await expect(side(page, 'p2').locator('.seat-name')).toHaveText(/^Bob\s*waiting$/);
-    const chips = (seat) => side(page, seat).locator('.piles .chip');
+    const chips = (seat) => side(page, seat).locator('.piles').getByRole('button');
     await expect(chips('p1')).toHaveText([/^Deck\s*40$/, /^Discard\s*1$/, /^Lost\s*0$/]);
     await expect(chips('p2')).toHaveText([/^Hand\s*6$/, /^Deck\s*46$/, /^Discard\s*0$/, /^Lost\s*0$/]);
     for (const [seat, top] of [['p1', 'Fighting Energy'], ['p2', 'Empty']]) {
@@ -177,30 +182,13 @@ test('each card in the hand names its kind for screen readers only, no label dra
   if (await opp.count()) await expect(opp.first()).not.toHaveAttribute('aria-label', /, /);
 });
 
-// The Studio's colours, written out from internal/design/tokens.json: the
-// ones every mat shares, then each mat's own.
-const studio = {
-  seatP1: '#60A5FA',
-  seatP2: '#FB923C',
-  accent: '#38BDF8',
-  onAccent: '#04121F',
-  brandNavy: '#13285C',
-  turnTagInk: '#BFE7FA',
-  hp: '#4ADE80',
-  damageBg: '#5B1E22',
-  damageInk: '#FFB4B4',
-  prizeChipP1: '#1E3A66',
-  prizeChipP2: '#5A2E14',
-  fighting: '#C8693F',
-};
-const mats = {
-  slate: { zone: '#2D333D', strip: '#1E232B', chip: '#323945', track: '#1C2027', ink: '#E6E9EE' },
-  felt: { zone: '#24513A', strip: '#163626', chip: '#2C5A43', track: '#10291C', ink: '#EEF3EF' },
-  navy: { zone: '#1B2F5C', strip: '#0F1D3D', chip: '#22386A', track: '#0B1630', ink: '#EAF1FF' },
-};
-
-// painted reads the colours the mat's pieces are painted in, as upper-case
-// hex ("transparent" for none); a box-shadow gives its colour.
+// painted reads the colours the mat's pieces are painted in, and the
+// colours they should be: the page's own tokens (the Studio's colours,
+// generated from internal/design/tokens.json) and the shadcn roles the
+// mat scope (data-scope="mat" on <main>) maps onto them, read where the
+// pieces sit. Colours are upper-case hex ("transparent" for none); a
+// box-shadow gives its colour, a border its style and colour. It returns
+// what differs, so an empty list is a match.
 function painted(page) {
   return page.evaluate(() => {
     const hex = (v) => {
@@ -211,78 +199,109 @@ function painted(page) {
     };
     const el = (sel) => document.querySelector(sel);
     const css = (sel, prop) => {
-      const e = el(sel);
+      const e = typeof sel === 'string' ? el(sel) : sel;
       return e ? hex(getComputedStyle(e)[prop]) : null;
+    };
+    // tok resolves a custom property inside <main> as a background (not
+    // inherited, so a missing token reads "transparent", never a parent's
+    // colour).
+    const main = el('main');
+    const tok = (name) => {
+      const probe = document.createElement('i');
+      probe.style.cssText = `position:absolute;width:0;height:0;background-color:var(${name})`;
+      main.appendChild(probe);
+      const v = hex(getComputedStyle(probe).backgroundColor);
+      probe.remove();
+      return v;
     };
     const p1Active = '[aria-label="p1 Active"]';
     const p2Active = '[aria-label="p2 Active"]';
     const phone = !!el('.app.phone');
     const wide = !!el('.app.landscape');
     const tag = phone ? 'header .turn-tag' : '.strip .turn .tag';
-    const out = {
+    const endTurn = [...document.querySelectorAll('.strip button')].find((b) => b.textContent.trim() === 'End turn');
+    const got = {
       p1ActiveEdge: css(p1Active, 'boxShadow'),
       p1ActivePanel: css(p1Active, 'backgroundColor'),
       p2ActiveEdge: css(p2Active, 'boxShadow'),
-      hpBar: css(`${p1Active} .bar span`, 'backgroundColor'),
-      hpTrack: css(`${p1Active} .bar`, 'backgroundColor'),
-      damageTag: css(`${p1Active} .readout .tag`, 'backgroundColor'),
-      damageTagInk: css(`${p1Active} .readout .tag`, 'color'),
+      hpBar: css(`${p1Active} [role="progressbar"] [data-slot="progress-indicator"]`, 'backgroundColor'),
+      hpTrack: css(`${p1Active} [role="progressbar"]`, 'backgroundColor'),
+      damageTag: css(`${p1Active} .readout [data-slot="badge"][title$=" damage"]`, 'backgroundColor'),
+      damageTagInk: css(`${p1Active} .readout [data-slot="badge"][title$=" damage"]`, 'color'),
       energyDot: css(`${p1Active} .dots i`, 'backgroundColor'),
       benchHurt: css('[aria-label="p1 bench 1"] .bench-readout .left', 'color'),
       benchWhole: css('[aria-label="p1 bench 2"] .bench-readout .left', 'color'),
       benchZone: css('[aria-label="p1 side"] .bench.zone', 'backgroundColor'),
-      endTurn: css('.strip button.primary', 'backgroundColor'),
-      endTurnInk: css('.strip button.primary', 'color'),
+      // The Bench's zone has a hairline; an empty Bench space is dashed.
+      benchZoneLine: css('[aria-label="p1 side"] .bench.zone', 'boxShadow'),
+      emptyBench: css('[aria-label="p1 bench 3"]', 'borderTopStyle'),
+      emptyBenchLine: css('[aria-label="p1 bench 3"]', 'borderTopColor'),
+      endTurn: css(endTurn, 'backgroundColor'),
+      endTurnInk: css(endTurn, 'color'),
       turnTag: css(tag, 'backgroundColor'),
       turnTagInk: css(tag, 'color'),
+      // The mat scope's roles are the mat's colours.
+      roleCard: tok('--ui-card'),
+      roleSecondary: tok('--ui-secondary'),
+      rolePrimary: tok('--ui-primary'),
+      roleBorder: tok('--ui-border'),
     };
-    if (!wide) out.strip = css('.strip', 'backgroundColor');
-    if (phone) {
-      out.prizeChipP1 = css('[aria-label="p1 counters"] .prize-chip', 'backgroundColor');
-      out.prizeChipP2 = css('[aria-label="p2 counters"] .prize-chip', 'backgroundColor');
-      out.deckChip = [...document.querySelectorAll('[aria-label="p1 counters"] .chip')]
-        .filter((c) => c.textContent.startsWith('Deck'))
-        .map((c) => hex(getComputedStyle(c).backgroundColor))[0];
-    } else if (!wide) {
-      out.p1Pip = css('[aria-label="p1 side"] .prizes .prize:not(.taken)', 'backgroundColor');
-      out.p1PipTaken = css('[aria-label="p1 side"] .prizes .prize.taken', 'backgroundColor');
-      out.p2Pip = css('[aria-label="p2 side"] .prizes .prize:not(.taken)', 'backgroundColor');
-      out.p1Dot = css('[aria-label="p1 side"] .seat-dot', 'backgroundColor');
-      out.p2Dot = css('[aria-label="p2 side"] .seat-dot', 'backgroundColor');
+    const want = {
+      p1ActiveEdge: tok('--seat-p1-mat'),
+      p1ActivePanel: tok('--mat-zone'),
+      p2ActiveEdge: tok('--seat-p2-mat'),
+      hpBar: tok('--hp'),
+      hpTrack: tok('--mat-track'),
+      damageTag: tok('--damage-bg'),
+      damageTagInk: tok('--damage-ink'),
+      energyDot: tok('--energy-fighting'),
+      benchHurt: tok('--damage-ink'),
+      benchWhole: tok('--mat-ink'),
+      benchZone: tok('--mat-zone'),
+      benchZoneLine: tok('--ui-border'),
+      emptyBench: 'dashed',
+      emptyBenchLine: tok('--ui-border'),
+      endTurn: tok('--accent'),
+      endTurnInk: tok('--on-accent'),
+      turnTag: tok('--brand-navy'),
+      turnTagInk: tok('--turn-tag-ink'),
+      roleCard: tok('--mat-zone'),
+      roleSecondary: tok('--mat-chip'),
+      rolePrimary: tok('--accent'),
+      roleBorder: tok('--mat-slot-line'),
+    };
+    if (!wide) {
+      got.strip = css('.strip', 'backgroundColor');
+      got.stripLine = css('.strip', 'boxShadow');
+      Object.assign(want, { strip: tok('--mat-strip'), stripLine: tok('--ui-border') });
     }
-    return out;
+    if (phone) {
+      // The counters are outline buttons; the Prizes counter keeps its
+      // player's fill.
+      got.prizeChipP1 = css('[aria-label="p1 counters"] .prize-chip', 'backgroundColor');
+      got.prizeChipP2 = css('[aria-label="p2 counters"] .prize-chip', 'backgroundColor');
+      const deck = [...document.querySelectorAll('[aria-label="p1 counters"] button')].find((c) => c.textContent.startsWith('Deck'));
+      got.deckChipLine = css(deck, 'borderTopColor');
+      Object.assign(want, { prizeChipP1: tok('--prize-chip-p1'), prizeChipP2: tok('--prize-chip-p2'), deckChipLine: tok('--ui-border') });
+    } else if (!wide) {
+      got.p1Pip = css('[aria-label="p1 side"] .prizes .prize:not(.taken)', 'backgroundColor');
+      got.p1PipTaken = css('[aria-label="p1 side"] .prizes .prize.taken', 'backgroundColor');
+      got.p2Pip = css('[aria-label="p2 side"] .prizes .prize:not(.taken)', 'backgroundColor');
+      got.p1Dot = css('[aria-label="p1 side"] .seat-dot', 'backgroundColor');
+      got.p2Dot = css('[aria-label="p2 side"] .seat-dot', 'backgroundColor');
+      Object.assign(want, { p1Pip: tok('--seat-p1-mat'), p1PipTaken: 'transparent', p2Pip: tok('--seat-p2-mat'), p1Dot: tok('--seat-p1-mat'), p2Dot: tok('--seat-p2-mat') });
+    }
+    // A token that resolves to nothing is no match, even for a piece that
+    // paints nothing.
+    const differ = Object.keys(want).filter((k) => got[k] !== want[k] || !want[k] || want[k] === 'transparent' && k !== 'p1PipTaken');
+    return { differ: differ.map((k) => `${k}: ${got[k]}, want ${want[k]}`), zone: want.benchZone };
   });
 }
 
-// want is what painted should read on a mat, in this layout.
-function want(mat, testInfo) {
-  const m = mats[mat];
-  const out = {
-    p1ActiveEdge: studio.seatP1,
-    p1ActivePanel: m.zone,
-    p2ActiveEdge: studio.seatP2,
-    hpBar: studio.hp,
-    hpTrack: m.track,
-    damageTag: studio.damageBg,
-    damageTagInk: studio.damageInk,
-    energyDot: studio.fighting,
-    benchHurt: studio.damageInk,
-    benchWhole: m.ink,
-    benchZone: m.zone,
-    endTurn: studio.accent,
-    endTurnInk: studio.onAccent,
-    turnTag: studio.brandNavy,
-    turnTagInk: studio.turnTagInk,
-  };
-  if (!isWide(testInfo)) out.strip = m.strip;
-  if (isPhone(testInfo)) Object.assign(out, { prizeChipP1: studio.prizeChipP1, prizeChipP2: studio.prizeChipP2, deckChip: m.chip });
-  else if (!isWide(testInfo)) Object.assign(out, { p1Pip: studio.seatP1, p1PipTaken: 'transparent', p2Pip: studio.seatP2, p1Dot: studio.seatP1, p2Dot: studio.seatP2 });
-  return out;
-}
-
-test('the mat is painted in the Studio\'s colours on every mat, in both interface themes', async ({ page }, testInfo) => {
+test('the mat is painted in its tokens\' colours on every mat, in both interface themes', async ({ page }) => {
   await hurt(page);
   for (const theme of ['light', 'dark']) {
+    const zones = new Set();
     for (const mat of ['slate', 'felt', 'navy']) {
       await page.evaluate(({ theme, mat }) => {
         localStorage.setItem('theme', theme);
@@ -292,8 +311,11 @@ test('the mat is painted in the Studio\'s colours on every mat, in both interfac
       await expect(page.locator('header .dot.on')).toBeVisible();
       await expect(page.locator('html')).toHaveAttribute('data-mat', mat);
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-      await expect.poll(() => painted(page), { message: `${theme} interface, ${mat} mat` }).toEqual(want(mat, testInfo));
+      await expect.poll(async () => (await painted(page)).differ, { message: `${theme} interface, ${mat} mat` }).toEqual([]);
+      zones.add((await painted(page)).zone);
     }
+    // Each mat paints its own colours.
+    expect(zones.size, `${theme} interface: three mats, three zone colours`).toBe(3);
   }
 });
 
@@ -309,13 +331,13 @@ test('a click on a prize pip takes that prize, and the count opens the prize vie
   await expect(prizes.getByRole('button', { name: 'Prize 3 taken' })).toBeDisabled();
   await expect(prizes.locator('.prize.taken')).toHaveCount(1);
   await expect(page.getByRole('list', { name: 'p1 hand' }).locator('.count')).toHaveText('9 in hand');
-  await expect(page.locator('.modal')).toHaveCount(0);
+  await expect(page.locator('[data-kind]')).toHaveCount(0);
   // The count opens the prize view, which takes a prize too.
   await prizes.getByRole('button', { name: 'Open the prizes: 5 left' }).click();
-  const modal = page.locator('.modal');
-  await expect(modal.locator('h2')).toHaveText('p1 prizes · 5 left');
+  const modal = page.locator('[data-kind]');
+  await expect(modal.locator('h2')).toHaveText(/^p1 prizes\s*5\s*left$/);
   await modal.getByRole('button', { name: 'Take this prize into your hand', exact: true }).first().click();
-  await expect(modal.locator('h2')).toHaveText('p1 prizes · 4 left');
+  await expect(modal.locator('h2')).toHaveText(/^p1 prizes\s*4\s*left$/);
   await modal.getByRole('button', { name: 'Close' }).click();
   await expect(modal).toHaveCount(0);
   await expect(prizes.locator('.prize.taken')).toHaveCount(2);
@@ -332,10 +354,10 @@ test('on a touch screen the pips are one fingertip-sized button that opens the p
   // No single pip is a tap target of its own.
   await expect(prizes.getByRole('button', { name: /^Take prize/ })).toHaveCount(0);
   await row.tap();
-  const modal = page.locator('.modal');
-  await expect(modal.locator('h2')).toHaveText('p1 prizes · 6 left');
+  const modal = page.locator('[data-kind]');
+  await expect(modal.locator('h2')).toHaveText(/^p1 prizes\s*6\s*left$/);
   await modal.getByRole('button', { name: 'Take this prize into your hand', exact: true }).first().tap();
-  await expect(modal.locator('h2')).toHaveText('p1 prizes · 5 left');
+  await expect(modal.locator('h2')).toHaveText(/^p1 prizes\s*5\s*left$/);
   await modal.getByRole('button', { name: 'Close' }).tap();
   await expect(modal).toHaveCount(0);
   await expect(prizes).toHaveAccessibleName('Prizes: 5 left');

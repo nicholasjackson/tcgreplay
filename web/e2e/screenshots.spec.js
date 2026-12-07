@@ -32,7 +32,7 @@ test('a card\'s actions look as recorded in their container', async ({ page }, t
   const active = page.getByRole('region', { name: 'p1 Active', exact: true }).locator('.card[title="Makuhita (p1-5)"]');
   if (isTouch(testInfo)) await active.tap();
   else await active.click({ button: 'right' });
-  const sheet = page.locator('.sheet');
+  const sheet = page.locator('[data-mode]');
   await expect(sheet).toHaveAttribute('data-mode', isTouch(testInfo) ? testInfo.project.name : 'popover');
   await settle(page);
   await expect(page).toHaveScreenshot('menu.png');

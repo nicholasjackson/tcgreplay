@@ -11,6 +11,7 @@
   import Card from './Card.svelte';
   import Stack from './Stack.svelte';
   import CounterBar from './CounterBar.svelte';
+  import { Button } from '$lib/components/ui/button/index.js';
 
   // status is the opponent's status badge ("Opponent is waiting"), if any.
   let { seat, mirrored = false, name = seat, status = '' } = $props();
@@ -124,15 +125,15 @@
   <div class="prizes" role="group" title="{side.prizes_left} prizes left" aria-label="Prizes: {side.prizes_left} left">
     <span class="what">Prizes</span>
     {#if app.layout === 'tablet'}
-      <button class="pips" aria-label="Open the prizes: {side.prizes_left} left" onclick={openPrizes}>
+      <Button variant="ghost" class="pips" aria-label="Open the prizes: {side.prizes_left} left" onclick={openPrizes}>
         {#each pips as p (p.slot)}<span class="pip"><span class="prize" class:taken={!p.card}></span></span>{/each}
-      </button>
+      </Button>
     {:else}
       <span class="pips">
         {#each pips as p (p.slot)}<button class="pip" disabled={!p.card || !mine} aria-label={p.card ? `Take prize ${p.slot + 1}` : `Prize ${p.slot + 1} taken`} onclick={() => prize(p)}><span class="prize" class:taken={!p.card}></span></button>{/each}
       </span>
     {/if}
-    <button class="count" aria-label="Open the prizes: {side.prizes_left} left" onclick={openPrizes}>{side.prizes_left}<span class="unit">{' prizes'}</span></button>
+    <Button variant="ghost" size="sm" class="count font-mono" aria-label="Open the prizes: {side.prizes_left} left" onclick={openPrizes}>{side.prizes_left}<span class="unit">{' prizes'}</span></Button>
   </div>
 {/snippet}
 
@@ -184,21 +185,25 @@
         {#if mirrored}<span class="seat-dot" aria-hidden="true"></span><strong>{name}</strong>{#if status}<span class="status {app.opponent}">{status}</span>{/if}{:else}<span class="you">you</span><strong>{name}</strong><span class="seat-dot" aria-hidden="true"></span>{/if}
       </div>
       {@render prizeRow()}
-      <!-- Pile chips: the opponent's hand (it opens the hand view), then the
-           deck, the discard and the Lost Zone, each with its count; each
-           pile takes a dropped card. Your hand is on the mat. -->
+      <!-- Pile buttons: the opponent's hand (it opens the hand view), then
+           the deck, the discard and the Lost Zone, each with its count; each
+           pile takes a dropped card (the attachments pass through Button's
+           rest props onto its <button>). Your hand is on the mat. The pile
+           and label classes are what the specs' pile() finds on either mat. -->
       <div class="piles">
         {#if mirrored}
-          <button class="chip hand-chip" onclick={openHand} aria-label="Hand {side.hand_count}"><span class="label">Hand <b>{side.hand_count}</b></span></button>
+          <Button variant="outline" size="sm" class="chip hand-chip" onclick={openHand} aria-label="Hand {side.hand_count}"><span class="label">Hand <b>{side.hand_count}</b></span></Button>
         {/if}
-        <button
+        <Button
+          variant="outline"
+          size="sm"
           class="chip pile deck"
           {@attach pile('deck')}
           onclick={deck}
           oncontextmenu={(ev) => { ev.preventDefault(); deck(ev, 'mouse'); }}
-        ><span class="label">Deck <b>{side.deck_count}</b></span></button>
-        <button class="chip pile discard" {@attach pile('discard')} onclick={() => openPile('discard')}><span class="label">Discard <b>{side.discard.length}</b></span></button>
-        <button class="chip pile lost" {@attach pile('lost')} onclick={() => openPile('lost')}><span class="label">Lost <b>{side.lost?.length ?? 0}</b></span></button>
+        ><span class="label">Deck <b>{side.deck_count}</b></span></Button>
+        <Button variant="outline" size="sm" class="chip pile discard" {@attach pile('discard')} onclick={() => openPile('discard')}><span class="label">Discard <b>{side.discard.length}</b></span></Button>
+        <Button variant="outline" size="sm" class="chip pile lost" {@attach pile('lost')} onclick={() => openPile('lost')}><span class="label">Lost <b>{side.lost?.length ?? 0}</b></span></Button>
       </div>
     </div>
 
@@ -235,8 +240,10 @@
 
 <style>
   .row { display: flex; gap: calc(var(--cw) * 0.11); justify-content: center; }
-  /* A zone: the panel a bench sits on. */
-  .zone { background: var(--mat-zone); border-radius: var(--radius-m); }
+  /* A zone: the panel a bench sits on, a card in the mat scope (the mat
+     zone) with its hairline border. The hairline is an inset shadow, so
+     it adds nothing to the box (the board never scrolls). */
+  .zone { background: var(--ui-card); border-radius: var(--radius-m); box-shadow: inset 0 0 0 1px var(--ui-border); }
 
   /* Today's mat: the Active row, then the player row of the block, the
      bench and the discard, spread to the mat's edges. */
@@ -340,37 +347,44 @@
     box-shadow: inset 0 0 0 1.5px var(--seat-c);
   }
   :is(.mat, .wide) .prize.taken { background: transparent; }
-  /* The count opens the prize cards. */
-  :is(.mat, .wide) .prizes .count {
+  /* The count opens the prize cards: a ghost Button (a ui component, so
+     its box is set through :global; plain CSS outranks its layered
+     Tailwind classes), the size the plain count had before the restyle. */
+  :is(.mat, .wide) .prizes :global(.count) {
+    height: auto;
+    gap: 0;
     padding: 0.15em 0.3em;
     border: 0;
     border-radius: var(--radius-xs);
-    background: none;
-    color: var(--mat-ink);
     font: var(--fw-num) max(var(--fs-num), 1em) var(--font-mono);
     white-space: nowrap;
+    transition-property: color, background-color, border-color, box-shadow;
   }
-  :is(.mat, .wide) .prizes .count:hover:not(:disabled) { border: 0; box-shadow: inset 0 0 0 1px var(--mat-slot-line); }
-  :is(.mat, .wide) .prizes .unit { display: none; }
-  /* Pile chips: the opponent's hand, then the deck, the discard and the
-     Lost Zone, each with its count. */
+  /* " prizes" after the count, shown on touch screens: its leading space
+     kept (white-space: pre), as the count is a flex box now, which would
+     drop it. */
+  :is(.mat, .wide) .prizes .unit { display: none; white-space: pre; }
+  /* Pile buttons: the opponent's hand, then the deck, the discard and the
+     Lost Zone, each with its count. Outline Buttons, the chips' size of
+     before the restyle: the outline's 1px border comes out of the
+     padding, so the width is the same. */
   .mat .piles { display: flex; gap: 6px; }
-  .chip {
+  .mat .piles :global(.chip) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 0;
+    height: auto;
     min-height: max(28px, 2.3em);
-    padding: 0 0.75em;
+    padding: 0 calc(0.75em - 1px);
     border-radius: var(--radius-s);
-    border: 0;
-    background: var(--mat-chip);
-    color: var(--mat-ink);
+    border-width: 1px;
     font: var(--fw-ui) max(var(--fs-ui-s), 0.85em) var(--font-sans);
     white-space: nowrap;
+    transition-property: color, background-color, border-color, box-shadow;
   }
-  .chip:hover:not(:disabled) { border: 0; box-shadow: inset 0 0 0 1px var(--mat-slot-line); }
-  .chip .label { display: inline-flex; align-items: center; gap: 0.35em; font-size: inherit; color: inherit; }
-  .chip b { font-family: var(--font-mono); font-weight: var(--fw-num); }
+  .mat .piles .label { display: inline-flex; align-items: center; gap: 0.35em; font-size: inherit; color: inherit; }
+  .mat .piles b { font-family: var(--font-mono); font-weight: var(--fw-num); }
   /* The top of the discard pile, at the other end of the row: its card,
      captioned "Top of discard" over the card's name. */
   /* It fills its column (a container, so its caption can give way when
@@ -390,13 +404,16 @@
   }
   .mirrored .discard-top { flex-direction: row-reverse; text-align: right; }
   .discard-top :global(.card) { box-shadow: none; }
+  /* An empty discard: a dashed outline drawn inside the box, so the box
+     keeps its size. */
   .slot-box {
     flex: none;
     width: calc(var(--cw) * 0.62);
     aspect-ratio: 63 / 88;
     border-radius: var(--radius-xs);
     background: var(--mat-slot);
-    box-shadow: inset 0 0 0 1px var(--mat-slot-line);
+    outline: 1px dashed var(--ui-border);
+    outline-offset: -1px;
   }
   .caption { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: max(var(--fs-ui-s), 0.85em); }
   .caption .what { color: var(--mat-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -413,32 +430,34 @@
   :global(.app.panel-bottom) .mat .prizes .unit { display: inline; }
   :global(.app.panel-bottom) .mat .piles { display: grid; grid-template-columns: repeat(3, auto); }
   :global(.app.panel-bottom) .mat.mirrored .piles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  :global(.app.panel-bottom) .chip .label { flex: 1; justify-content: space-between; gap: 0.8em; }
-  :global(.app.panel-bottom) .chip { min-height: max(30px, 2.5em); }
+  :global(.app.panel-bottom) .mat .piles .label { flex: 1; justify-content: space-between; gap: 0.8em; }
+  :global(.app.panel-bottom) .mat .piles :global(.chip) { min-height: max(30px, 2.5em); }
   @media (pointer: coarse) {
     :is(.mat, .wide) .prizes .what { display: none; }
     :is(.mat, .wide) .prizes .unit { display: inline; }
     .mat .piles { display: grid; grid-template-columns: repeat(3, auto); gap: var(--space-1); }
     .mat.mirrored .piles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .chip .label { flex: 1; justify-content: space-between; gap: 0.8em; }
-    .chip, :is(.mat, .wide) .prizes .count { min-height: var(--touch-target); min-width: var(--touch-target); border-radius: var(--space-2); }
-    .chip { padding: 0 var(--space-3); }
+    .mat .piles .label { flex: 1; justify-content: space-between; gap: 0.8em; }
+    .mat .piles :global(.chip), :is(.mat, .wide) .prizes :global(.count) { min-height: var(--touch-target); min-width: var(--touch-target); border-radius: var(--space-2); }
+    .mat .piles :global(.chip) { padding: 0 calc(var(--space-3) - 1px); }
     /* The name row reaches into the empty corner beside the Active panel
        (above your row, below the opponent's), so the taller block does
        not push the hand further down the screen. */
     .mat:not(.mirrored) .block { margin-top: calc(var(--touch-target) * -1); }
     .mat.mirrored .block { margin-bottom: calc(var(--touch-target) * -1); }
-    /* The pips are one button, a fingertip tall, that opens the prizes. */
-    :is(.mat, .wide) .pips {
+    /* The pips are one ghost Button, a fingertip tall, that opens the
+       prizes; the pips inside it are drawn as before. */
+    :is(.mat, .wide) .prizes :global(.pips) {
+      display: flex;
       align-items: center;
       gap: 0;
+      height: auto;
       min-height: var(--touch-target);
       padding: 0;
       border: 0;
       border-radius: var(--space-2);
-      background: none;
+      transition-property: color, background-color, border-color, box-shadow;
     }
-    :is(.mat, .wide) .pips:hover:not(:disabled) { border: 0; box-shadow: inset 0 0 0 1px var(--mat-slot-line); }
     .pip { padding: 0 3px; }
     :is(.mat, .wide) .prize { width: 11px; }
     .slot-box { width: max(44px, calc(var(--cw) * 0.62)); }

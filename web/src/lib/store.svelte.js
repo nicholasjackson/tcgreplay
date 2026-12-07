@@ -1,3 +1,5 @@
+import { toast as sonner } from 'svelte-sonner';
+
 // Shared reactive UI state. The server is authoritative: everything here is
 // either a copy of what it pushed or purely local presentation state.
 export const app = $state({
@@ -33,7 +35,6 @@ export const app = $state({
   cards: {},
   highlight: [],
   caption: '',
-  toasts: [],
   panelOpen: true,
   // Where the timeline sits: 'side' (right of the board) or 'bottom'
   // (below it, for tall screens). Remembered in this browser.
@@ -72,9 +73,6 @@ export const app = $state({
   // Show "Knocked Out: take N prize cards" after a knock-out. Off for
   // practising without the hint. Remembered in this browser.
   prizeReminders: true,
-  // Show the key to the pile views' icon buttons under each view's header.
-  // "Hide key" turns it off in every view. Remembered in this browser.
-  actionKey: true,
   // The interface theme ('light' or 'dark') and the mat ('slate', 'felt'
   // or 'navy'), applied as data-theme and data-mat on the document root.
   // Remembered in this browser; index.html applies them before first paint.
@@ -91,7 +89,6 @@ export const MATS = ['slate', 'felt', 'navy'];
 try {
   if (localStorage.getItem('panelAt') === 'bottom') app.panelAt = 'bottom';
   if (localStorage.getItem('prizeReminders') === 'off') app.prizeReminders = false;
-  if (localStorage.getItem('actionKey') === 'off') app.actionKey = false;
   if (THEMES.includes(localStorage.getItem('theme'))) app.theme = localStorage.getItem('theme');
   if (MATS.includes(localStorage.getItem('mat'))) app.mat = localStorage.getItem('mat');
 } catch {
@@ -139,16 +136,6 @@ export function setPrizeReminders(on) {
   }
 }
 
-// setActionKey shows or hides the key to the pile views' icon buttons.
-export function setActionKey(on) {
-  app.actionKey = on;
-  try {
-    localStorage.setItem('actionKey', on ? 'on' : 'off');
-  } catch {
-    // storage unavailable: the choice lasts for this page only
-  }
-}
-
 // setTheme switches the interface between light and dark.
 export function setTheme(theme) {
   if (!THEMES.includes(theme)) return;
@@ -183,17 +170,19 @@ export function setPanelAt(at) {
   }
 }
 
-let toastId = 0;
-
-// toast shows a transient message: kind is error, warn or info.
-export function toast(text, kind = 'info') {
-  const id = ++toastId;
-  app.toasts.push({ id, text, kind });
-  const ttl = kind === 'error' ? 7000 : kind === 'warn' ? 5500 : 3500;
-  setTimeout(() => {
-    const i = app.toasts.findIndex((t) => t.id === id);
-    if (i >= 0) app.toasts.splice(i, 1);
-  }, ttl);
+// toast shows a transient message as one of the design's toasts: kind is
+// error, warn or info, each staying as long as before. action, when given
+// ({ label, run }), is a button on the toast; a toast without one lets a
+// tap through to the board under it (app.css).
+export function toast(text, kind = 'info', action) {
+  const opts = {
+    duration: { error: 7000, warn: 5500, info: 3500 }[kind] ?? 3500,
+    action: action && { label: action.label, onClick: action.run },
+    class: action ? 'has-action' : '',
+  };
+  if (kind === 'error') sonner.error(text, opts);
+  else if (kind === 'warn') sonner.warning(text, opts);
+  else sonner(text, opts);
 }
 
 const requested = new Set();

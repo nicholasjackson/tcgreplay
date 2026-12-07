@@ -3,12 +3,12 @@
 // popover. Every container is held to the same hand-written menus.
 // Attack items, Draw N… and Look at top N… still ask with a browser
 // dialog, which fails the test, so they are listed but never pressed.
-import { test, expect, act, isTouch, isPhone, touchStart, pile } from './fixtures.js';
+import { test, expect, act, isTouch, isPhone, touchStart, pile, settle } from './fixtures.js';
 
 const hand = (page) => page.getByRole('list', { name: 'p1 hand' });
 const region = (page, name) => page.getByRole('region', { name, exact: true });
 const titled = (scope, title) => scope.locator(`.card[title="${title}"]`);
-const sheet = (page) => page.locator('.sheet');
+const sheet = (page) => page.locator('[data-mode]');
 const group = (page, name) => sheet(page).locator(`section[role="group"][aria-label="${name}"]`);
 const button = (page, name) => sheet(page).getByRole('button', { name, exact: true });
 
@@ -20,6 +20,7 @@ async function openActions(page, target, testInfo) {
   else await target.click({ button: 'right' });
   await expect(sheet(page)).toBeVisible();
   await expect(sheet(page)).toHaveAttribute('data-mode', isTouch(testInfo) ? testInfo.project.name : 'popover');
+  await settle(page); // the container's opening animation
 }
 
 // activate taps or clicks a control in the sheet.
@@ -37,9 +38,10 @@ function menuOf(page) {
       sec.getAttribute('aria-label'),
       [...sec.querySelectorAll('button, input')].map((c) => {
         if (c.tagName === 'INPUT') return c.getAttribute('aria-label');
-        const detail = c.querySelector('.detail');
-        if (detail) return `${c.firstElementChild.textContent} · ${detail.textContent}`;
-        return c.querySelector('.go') ? `${c.firstElementChild.textContent} ›` : c.textContent.trim();
+        const detail = c.querySelector('[data-detail]');
+        const label = c.querySelector('.lbl')?.textContent;
+        if (detail) return `${label} · ${detail.textContent}`;
+        return c.querySelector('[data-icon="target"]') ? `${label} ›` : c.textContent.trim();
       }),
     ]),
   );
@@ -57,11 +59,13 @@ async function expectCardAndText(page, title, text, testInfo) {
     await expect(sheet(page).locator('section[role="group"]')).toHaveCount(0);
     await expect(button(page, 'Actions ›')).toHaveAttribute('aria-expanded', 'true');
   } else {
-    await expect(titled(sheet(page).locator('.side'), title)).toBeVisible();
-    await expect(button(page, 'Card')).toHaveAttribute('aria-pressed', 'true');
-    await button(page, 'Text').tap();
-    await expect(button(page, 'Text')).toHaveAttribute('aria-pressed', 'true');
-    await expect(sheet(page).locator('.side pre.text')).toContainText(text);
+    const side = sheet(page).locator('[data-part="card"]');
+    const tab = (name) => sheet(page).getByRole('tab', { name, exact: true });
+    await expect(titled(side, title)).toBeVisible();
+    await expect(tab('Card')).toHaveAttribute('aria-selected', 'true');
+    await tab('Text').tap();
+    await expect(tab('Text')).toHaveAttribute('aria-selected', 'true');
+    await expect(side.locator('pre.text')).toContainText(text);
     // The actions stay beside the text.
     await expect(sheet(page).locator('section[role="group"]').first()).toBeVisible();
   }
@@ -77,7 +81,7 @@ for (const t of taps) {
   test(`tapping ${t.kind} opens its actions with the card and its text`, async ({ page }, testInfo) => {
     test.skip(!isTouch(testInfo), 'tapping is touch');
     await openActions(page, await t.target(page, testInfo), testInfo);
-    await expect(page.getByRole('dialog', { name: t.name })).toHaveClass(/\bsheet\b/);
+    await expect(page.getByRole('dialog', { name: t.name })).toHaveAttribute("data-mode", /./);
     await expect(page.locator('.zoom')).toHaveCount(0);
     await expectCardAndText(page, t.title, t.text, testInfo);
   });
@@ -86,7 +90,7 @@ for (const t of taps) {
 test('tapping the deck opens its actions with the deck and its text', async ({ page }, testInfo) => {
   test.skip(!isTouch(testInfo), 'tapping is touch');
   await openActions(page, pile(page, 'Deck'), testInfo);
-  await expect(page.getByRole('dialog', { name: 'Your deck' })).toHaveClass(/\bsheet\b/);
+  await expect(page.getByRole('dialog', { name: 'Your deck' })).toHaveAttribute("data-mode", /./);
   await expect(group(page, 'Draw')).toBeVisible();
   // The deck shows as its back (titled by its iid, "deck"); its text says
   // how many cards are left.
@@ -107,7 +111,7 @@ test('a tap whose click calls itself a mouse (iOS Safari) still opens the touch 
 test('tapping a card in a pile view opens its moves with the card and its text', async ({ page }, testInfo) => {
   test.skip(!isTouch(testInfo), 'tapping is touch');
   await pile(page, 'Discard').tap();
-  const view = page.locator('.modal');
+  const view = page.locator('[data-kind]');
   await titled(view, 'Fighting Energy (p1-16)').tap();
   await expect(sheet(page)).toHaveAttribute('aria-label', 'Fighting Energy');
   // The sheet mirrors the view's buttons for the card.
@@ -115,7 +119,7 @@ test('tapping a card in a pile view opens its moves with the card and its text',
   // The row's icon buttons: all six cells, the ones the sheet leaves out
   // disabled.
   const cells = view.getByRole('group', { name: 'Fighting Energy', exact: true }).getByRole('button');
-  expect(await cells.evaluateAll((bs) => bs.map((b) => [b.getAttribute('aria-label'), b.disabled]))).toEqual([
+  expect(await cells.evaluateAll((bs) => bs.map((b) => [b.dataset.name, b.disabled]))).toEqual([
     ['Put in hand', false],
     ['Move to the Bench', true],
     ['Attach to a Pokémon', false],
@@ -126,8 +130,8 @@ test('tapping a card in a pile view opens its moves with the card and its text',
   await expectCardAndText(page, 'Fighting Energy (p1-16)', 'Fighting Energy (sve-006)', testInfo);
 });
 
-test('on a phone, the sheet covers the screen and nothing in it scrolls sideways', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'phone', 'the full-screen sheet is the phone');
+test('on a phone, the drawer leaves the top of the board in view and nothing in it scrolls sideways', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'the drawer is the phone');
   // A busy Pokémon: a Tool, a Special and a Basic Energy, damage and a
   // condition, so every group of the sheet shows.
   await act(page, 'move', { iid: 'p1-9', to: 'active', as: 'tool' });
@@ -136,7 +140,13 @@ test('on a phone, the sheet covers the screen and nothing in it scrolls sideways
   await act(page, 'set_condition', { target: 'p1:active', condition: 'poisoned', on: true });
   await page.reload();
   await openActions(page, active(page), testInfo);
-  expect(await sheet(page).boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+  // The drawer runs from under the opponent's counters, which stay in
+  // view, to the bottom of the screen, across its whole width.
+  const box = await sheet(page).boundingBox();
+  const counters = await page.locator('[aria-label="p2 counters"]').evaluate((c) => c.getBoundingClientRect().bottom);
+  expect(counters).toBeGreaterThan(40);
+  expect(Math.abs(box.y - counters)).toBeLessThanOrEqual(1);
+  expect([box.x, box.width, Math.round(box.y + box.height)]).toEqual([0, 390, 844]);
   await expect(group(page, 'Attached')).toBeVisible();
   // No element in the open sheet is wider inside than it shows: the
   // conditions three across, Other two across, attacks wrapping.
@@ -159,20 +169,20 @@ test('on a tablet, the card sits left of the actions and only the actions scroll
   await openActions(page, active(page), testInfo);
   await expect(sheet(page)).toHaveAttribute('data-mode', 'tablet');
 
-  const left = await sheet(page).locator('.side').boundingBox();
-  const right = await sheet(page).locator('.main').boundingBox();
+  const left = await sheet(page).locator('[data-part="card"]').boundingBox();
+  const right = await sheet(page).locator('[data-part="sections"]').boundingBox();
   expect(left.x + left.width).toBeLessThanOrEqual(right.x + 1);
-  await expect(titled(sheet(page).locator('.side'), 'Makuhita (p1-5)')).toBeVisible();
-  await expect(sheet(page).locator('.main section[role="group"]').first()).toBeVisible();
+  await expect(titled(sheet(page).locator('[data-part="card"]'), 'Makuhita (p1-5)')).toBeVisible();
+  await expect(sheet(page).locator('[data-part="sections"] section[role="group"]').first()).toBeVisible();
 
-  const body = sheet(page).locator('.main .body');
+  const body = sheet(page).locator('[data-part="sections"] .body');
   const [scrollHeight, clientHeight] = await body.evaluate((b) => [b.scrollHeight, b.clientHeight]);
   expect(scrollHeight).toBeGreaterThan(clientHeight);
 
   const fixed = async () => ({
     sheet: await sheet(page).boundingBox(),
-    card: await titled(sheet(page).locator('.side'), 'Makuhita (p1-5)').boundingBox(),
-    title: await sheet(page).locator('h3').boundingBox(),
+    card: await titled(sheet(page).locator('[data-part="card"]'), 'Makuhita (p1-5)').boundingBox(),
+    title: await sheet(page).getByRole('heading', { name: 'Makuhita' }).boundingBox(),
   });
   const before = await fixed();
   const box = await body.boundingBox();
@@ -209,6 +219,7 @@ test('with a mouse, hovering enlarges a card, clicking shows it with its text an
   await page.mouse.click(at.x, at.y, { button: 'right' });
   await expect(sheet(page)).toHaveAttribute('data-mode', 'popover');
   await expect(sheet(page)).toHaveAttribute('aria-label', 'Riolu');
+  await settle(page); // the popover zooms in as it opens
   const pop = await sheet(page).boundingBox();
   expect(pop.width).toBe(264);
   expect(Math.abs(pop.x - at.x)).toBeLessThanOrEqual(1);
@@ -419,7 +430,7 @@ for (const k of kinds) {
 test('a card in a pile view offers the same moves by mouse', async ({ page }, testInfo) => {
   test.skip(isTouch(testInfo), 'the touch sheet is checked with the pile view tap');
   await pile(page, 'Discard').click();
-  await titled(page.locator('.modal'), 'Fighting Energy (p1-16)').click({ button: 'right' });
+  await titled(page.locator('[data-kind]'), 'Fighting Energy (p1-16)').click({ button: 'right' });
   await expect(sheet(page)).toHaveAttribute('data-mode', 'popover');
   expect(await menuOf(page)).toEqual([['Move', ['Hand', 'Attach', 'Deck', 'Lost']]]);
 });
@@ -450,7 +461,7 @@ test('the sheet closes with ✕, Escape and Back, and the tablet panel with its 
 test('on a phone, a swipe down on the header closes the sheet', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone', 'the phone sheet');
   await openActions(page, active(page), testInfo);
-  const title = sheet(page).locator('h3');
+  const title = sheet(page).getByRole('heading', { name: 'Makuhita' });
   const f = await touchStart(page, title);
   const box = await title.boundingBox();
   await f.move({ x: box.x + box.width / 2, y: box.y + 150 }, { steps: 8 });

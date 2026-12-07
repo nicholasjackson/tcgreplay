@@ -6,8 +6,8 @@ import { test, expect, act, isTouch, timelineLines, expectAttached, attached } f
 const hand = (page) => page.getByRole('list', { name: 'p1 hand' });
 const region = (page, name) => page.getByRole('region', { name, exact: true });
 const titled = (scope, title) => scope.locator(`.card[title="${title}"]`);
-const sheet = (page) => page.locator('.sheet');
-const banner = (page) => page.getByRole('region', { name: 'Choose a target' });
+const sheet = (page) => page.locator('[data-mode]');
+const banner = (page) => page.getByRole('alert', { name: 'Choose a target' });
 const item = (page, name) => sheet(page).getByRole('button', { name, exact: true });
 
 // open taps a card (touch) or right-clicks it (desktop) for its actions.

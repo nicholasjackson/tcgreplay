@@ -6,7 +6,7 @@
 import { test, expect, act, drag, isTouch, isPhone, pile, timelineLines, tucked, attachedTitles } from './fixtures.js';
 
 const region = (page, name) => page.getByRole('region', { name, exact: true });
-const sheet = (page) => page.locator('.sheet');
+const sheet = (page) => page.locator('[data-mode]');
 const box = async (l) => {
   const r = await l.boundingBox();
   return { ...r, right: r.x + r.width, bottom: r.y + r.height };
@@ -127,7 +127,7 @@ test('with a mouse, a strip opens its card\'s view with its actions, and a right
   await view.getByRole('button', { name: 'Close' }).click();
   await expect(view).toHaveCount(0);
   await tucked(page, 'p1 bench 1', 'Band (p1-9)').click({ button: 'right' });
-  await expect(page.getByRole('dialog', { name: 'Band' })).toHaveClass(/\bsheet\b/);
+  await expect(page.getByRole('dialog', { name: 'Band' })).toHaveAttribute("data-mode", /./);
   await expect(sheet(page).locator('section[aria-label="Move"]').getByRole('button')).toHaveText([/Move to/, 'To hand', 'Discard']);
 });
 
@@ -144,7 +144,7 @@ test('on a touch screen, a tap on a strip opens the Pokémon\'s sheet', async ({
   await attach(page, [['p1-9', 'bench:0', 'tool']]);
   const strip = await box(tucked(page, 'p1 bench 1', 'Band (p1-9)'));
   await page.touchscreen.tap(strip.x + strip.width / 2, strip.y + strip.height / 2);
-  await expect(page.getByRole('dialog', { name: 'Riolu' })).toHaveClass(/\bsheet\b/);
+  await expect(page.getByRole('dialog', { name: 'Riolu' })).toHaveAttribute("data-mode", /./);
   await expect(sheet(page).locator('section[aria-label="Attached"]').getByRole('button')).toHaveText([/^Band\s*Tool/]);
 });
 

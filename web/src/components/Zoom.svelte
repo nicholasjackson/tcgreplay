@@ -7,7 +7,9 @@
   import { app, cardInfo, imageSrc, nextImageStage } from '../lib/store.svelte.js';
   import { attachmentOf, attachmentMenu } from '../lib/actions.js';
   import { startTarget } from '../lib/target.js';
-  import Icon from './Icon.svelte';
+  import * as Dialog from '$lib/components/ui/dialog/index.js';
+  import { Button } from '$lib/components/ui/button/index.js';
+  import Crosshair from '@lucide/svelte/icons/crosshair';
 
   const card = $derived(app.zoom);
   const info = $derived(card ? cardInfo(card.def) : null);
@@ -40,16 +42,15 @@
   });
 </script>
 
-{#if card}
-  <div class="backdrop" onclick={close} role="presentation">
-    <div class="zoom" class:pair class:attached={!!attached} role="dialog" aria-label={card.name}>
+<!-- A click outside the card closes it, as does Escape. -->
+<Dialog.Root open={!!card} onOpenChange={(o) => !o && close()}>
+  {#if card}
+    <Dialog.Content class="zoom {pair ? 'pair' : ''} {attached ? 'attached' : ''}" aria-label={card.name} showCloseButton={!!attached} onOpenAutoFocus={(ev) => ev.preventDefault()}>
       {#if attached}
         <!-- An attached card's view has actions, so it is a modal with a
-             header: its name, and the close button in the top-right
-             corner, above the card on a phone as beside it elsewhere. -->
+             header: its name, and the X in the top-right corner. -->
         <div class="bar">
-          <h2>{card.name || 'Unknown card'}</h2>
-          <button class="close" aria-label="Close" onclick={(ev) => { ev.stopPropagation(); close(); }}><Icon name="close" /></button>
+          <Dialog.Title>{#snippet child({ props })}<h2 {...props}>{card.name || 'Unknown card'}</h2>{/snippet}</Dialog.Title>
         </div>
       {/if}
       {#if pair}
@@ -65,7 +66,7 @@
         <img src={imageSrc(info, 'high.webp', stage)} alt={card.name} onerror={() => (stage = nextImageStage(info, stage))} />
       {/if}
       <div class="text">
-        {#if !attached}<h2>{card.name || 'Unknown card'}</h2>{/if}
+        {#if !attached}<Dialog.Title>{#snippet child({ props })}<h2 {...props}>{card.name || 'Unknown card'}</h2>{/snippet}</Dialog.Title>{/if}
         {#if pair}
           <p class="meta id">Played as a pair: {pair.map((h) => `${h.iid}${h.def ? ` · ${h.def}` : ''}`).join(' + ')}</p>
         {:else}
@@ -86,45 +87,41 @@
             <p class="where">{attached.where}</p>
             <div class="acts">
               {#each actions as item, i (item.label)}
-                <button class:primary={i === 0} onclick={(ev) => act(ev, item)}>
-                  <span>{item.label}</span>{#if item.target}<Icon name="target" />{/if}
-                </button>
+                <Button variant={i === 0 ? 'default' : 'outline'} class="zact" onclick={(ev) => act(ev, item)}>
+                  <span>{item.label}</span>{#if item.target}<Crosshair data-icon="target" />{/if}
+                </Button>
               {/each}
             </div>
           </section>
         {/if}
       </div>
-    </div>
-  </div>
-{/if}
+    </Dialog.Content>
+  {/if}
+</Dialog.Root>
 
 <style>
-  .backdrop {
-    position: fixed;
-    inset: 0;
-    background: var(--scrim);
-    z-index: 50;
-    display: grid;
-    place-items: center;
-    padding: 2vh 2vw;
-    /* Art as tall as the screen allows, beside the text; TCGdex's large
-       images are 600px wide, so past ~760px they only blur. */
-    --zw: clamp(240px, min(calc(84vh * 63 / 88), 44vw), 760px);
-  }
-  .zoom {
-    display: flex;
-    gap: clamp(16px, 2.5vh, 40px);
-    max-width: min(96vw, calc(var(--zw) * 2.4));
-    max-height: 94vh;
-    background: var(--panel-raised);
-    border-radius: var(--radius-xl);
-    box-shadow: var(--shadow-dialog);
-    color: var(--ink);
-    font-family: var(--font-sans);
-    padding: clamp(16px, 2vh, 32px);
-    overflow: auto;
-    flex-wrap: wrap;
-    font-size: clamp(var(--fs-14), 1.5vh, var(--fs-24));
+  /* The dialog is a ui component, so its own box is styled through
+     :global under .zoom; the art and text inside are this file's own. Art
+     as tall as the screen allows, beside the text; TCGdex's large images
+     are 600px wide, so past ~760px they only blur. */
+  :global {
+    .zoom[data-slot='dialog-content'] {
+      --zw: clamp(240px, min(calc(84vh * 63 / 88), 44vw), 760px);
+      display: flex;
+      flex-wrap: wrap;
+      gap: clamp(16px, 2.5vh, 40px);
+      width: auto;
+      max-width: min(96vw, calc(var(--zw) * 2.4));
+      max-height: 94vh;
+      overflow: auto;
+      padding: clamp(16px, 2vh, 32px);
+      border-radius: var(--radius-xl);
+      font-family: var(--font-sans);
+      font-size: clamp(var(--fs-14), 1.5vh, var(--fs-24));
+    }
+    .zoom.pair[data-slot='dialog-content'] { max-width: min(96vw, calc(var(--zw) * 3)); }
+    .zoom > [data-slot='dialog-close'] { top: var(--space-3); right: var(--space-3); width: var(--touch-target); height: var(--touch-target); }
+    .zoom .zact { height: auto; min-height: var(--touch-target); gap: 6px; padding: var(--space-1) var(--space-3); border-radius: var(--radius-m); font: 600 var(--fs-14) var(--font-sans); }
   }
   img { width: var(--zw); max-width: 100%; border-radius: calc(var(--zw) * 0.045); align-self: flex-start; }
   /* A pair's halves side by side, edge to edge, as one picture: as wide as
@@ -133,48 +130,18 @@
   .joined img { width: 50%; border-radius: 0; }
   .joined img:first-child { border-radius: calc(var(--zw) * 0.036) 0 0 calc(var(--zw) * 0.036); }
   .joined img:last-child { border-radius: 0 calc(var(--zw) * 0.036) calc(var(--zw) * 0.036) 0; }
-  .zoom.pair { max-width: min(96vw, calc(var(--zw) * 3)); }
   .text { flex: 1; min-width: min(18em, 100%); max-width: 40em; }
   h2 { margin: 0 0 0.2em; font-size: 1.6em; font-weight: 600; line-height: 1.2; }
-  .meta { color: var(--muted); font-size: 0.85em; margin: 0 0 0.8em; }
+  .meta { color: var(--ui-muted-foreground); font-size: 0.85em; margin: 0 0 0.8em; }
   .id { font-family: var(--font-mono); font-weight: 500; }
   pre { white-space: pre-wrap; font: 1em/1.5 var(--font-sans); margin: 0; }
-  .bar { flex-basis: 100%; display: flex; align-items: flex-start; gap: var(--space-3); }
+  .bar { flex-basis: 100%; display: flex; align-items: flex-start; gap: var(--space-3); padding-right: 56px; }
   .bar h2 { flex: 1; min-width: 0; margin: 0.2em 0 0; }
-  .close {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: var(--touch-target);
-    height: var(--touch-target);
-    padding: 0;
-    border-radius: var(--radius-m);
-    border: 1px solid var(--control-line);
-    background: var(--panel-raised);
-    color: var(--ink);
-    font-size: var(--fs-18);
-  }
   /* An attached card's actions, at the foot of its text. */
-  .zoom.attached .text { display: flex; flex-direction: column; }
-  .foot { margin-top: auto; padding-top: var(--space-4); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: var(--space-2); }
-  .zoom.attached pre { margin-bottom: var(--space-4); }
-  .label { font: var(--fw-label) var(--fs-label)/var(--lh-label) var(--font-sans); letter-spacing: var(--ls-label); text-transform: uppercase; color: var(--muted); }
-  .where { margin: 0; font: 500 var(--fs-13) var(--font-mono); color: var(--muted); }
+  :global(.zoom.attached) .text { display: flex; flex-direction: column; }
+  .foot { margin-top: auto; padding-top: var(--space-4); border-top: 1px solid var(--ui-border); display: flex; flex-direction: column; gap: var(--space-2); }
+  :global(.zoom.attached) pre { margin-bottom: var(--space-4); }
+  .label { font-size: var(--fs-12); font-weight: 500; color: var(--ui-muted-foreground); }
+  .where { margin: 0; font: 500 var(--fs-13) var(--font-mono); color: var(--ui-muted-foreground); }
   .acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(7em, 1fr)); gap: var(--space-2); }
-  .acts button {
-    min-height: var(--touch-target);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: var(--space-1) var(--space-3);
-    border-radius: var(--radius-m);
-    border: 1px solid var(--control-line);
-    background: var(--panel-raised);
-    color: var(--ink);
-    font: 600 var(--fs-14) var(--font-sans);
-  }
-  .acts button:hover:not(:disabled) { background: var(--hover); border-color: var(--control-line); }
-  .acts button.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
-  .acts button.primary:hover:not(:disabled) { background: var(--primary); }
 </style>

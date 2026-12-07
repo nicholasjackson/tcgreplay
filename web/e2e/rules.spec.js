@@ -4,7 +4,7 @@ import { test, expect, act, isTouch, isPhone, isWide, pile, expectAttached } fro
 
 const region = (page, name) => page.getByRole('region', { name, exact: true });
 const titled = (scope, title) => scope.locator(`.card[title="${title}"]`);
-const sheet = (page) => page.locator('.sheet');
+const sheet = (page) => page.locator('[data-mode]');
 const button = (page, name) => sheet(page).getByRole('button', { name, exact: true });
 
 // openActions taps a card (touch) or right-clicks it (mouse).
@@ -58,9 +58,9 @@ test('while Ultra Ball\'s cost is unpaid, a hand card\'s first action discards i
 
 test('an Energy in the discard pile attaches straight onto a Pokémon', async ({ page }, testInfo) => {
   await (isTouch(testInfo) ? pile(page, 'Discard').tap() : pile(page, 'Discard').click());
-  const view = page.locator('.modal');
+  const view = page.locator('[data-kind]');
   const row = view.locator('.card[title="Fighting Energy (p1-16)"]').locator('xpath=ancestor::*[.//button][1]');
-  await activate(row.getByRole('button', { name: 'Attach to a Pokémon', exact: true }), testInfo);
+  await activate(row.locator('[data-name="Attach to a Pokémon"]'), testInfo);
   await expect(view).toHaveCount(0);
   const bench = region(page, 'p1 bench 1');
   await activate(bench, testInfo);
@@ -69,13 +69,25 @@ test('an Energy in the discard pile attaches straight onto a Pokémon', async ({
 
 test('a Knock Out reminds which prizes to take, unless prize reminders are off', async ({ page }, testInfo) => {
   test.skip(isPhone(testInfo), 'the ☰ menu path differs on the phone');
-  const toasts = page.locator('.toast');
+  const toasts = page.locator('[data-sonner-toast]');
   await openActions(page, titled(region(page, 'p2 Active'), 'Makuhita (p2-5)'), testInfo);
   await activate(button(page, 'Knock Out'), testInfo);
-  await expect(toasts.filter({ hasText: 'Knocked Out: p1 takes 1 prize card for Makuhita.' })).toHaveCount(1);
+  const reminder = toasts.filter({ hasText: 'Knocked Out: p1 takes 1 prize card for Makuhita.' });
+  await expect(reminder).toHaveCount(1);
+
+  // Its Take prize button takes p1's first prize card into the hand.
+  const handCards = page.getByRole('list', { name: 'p1 hand' }).locator('.card');
+  const prizes = page.getByRole('region', { name: 'p1 side' }).getByRole('group', { name: /^Prizes: \d+ left$/ });
+  const before = { hand: await handCards.count(), prizes: Number((await prizes.getAttribute('aria-label')).match(/\d+/)[0]) };
+  await activate(reminder.getByRole('button', { name: 'Take prize' }), testInfo);
+  await expect(handCards).toHaveCount(before.hand + 1);
+  await expect(prizes).toHaveAttribute('aria-label', `Prizes: ${before.prizes - 1} left`);
 
   await (isTouch(testInfo) ? page.getByRole('button', { name: 'Menu' }).tap() : page.getByRole('button', { name: 'Menu' }).click());
-  await page.getByLabel('Prize reminders').uncheck();
+  const reminders = page.getByRole('menuitemcheckbox', { name: 'Prize reminders' });
+  await expect(reminders).toHaveAttribute('aria-checked', 'true');
+  await (isTouch(testInfo) ? reminders.tap() : reminders.click());
+  await expect(reminders).toHaveAttribute('aria-checked', 'false');
   await page.keyboard.press('Escape');
   await openActions(page, titled(region(page, 'p2 bench 1'), 'Riolu (p2-1)'), testInfo);
   await activate(button(page, 'Knock Out'), testInfo);

@@ -9,6 +9,10 @@
   import { act } from '../lib/ws.js';
   import Card from './Card.svelte';
   import Stack from './Stack.svelte';
+  import { Badge } from '$lib/components/ui/badge/index.js';
+  import { Button } from '$lib/components/ui/button/index.js';
+  import CoinsIcon from '@lucide/svelte/icons/coins';
+  import XIcon from '@lucide/svelte/icons/x';
 
   const b = $derived(app.board);
   const snap = $derived(app.snap);
@@ -93,7 +97,7 @@
          on the thumbnail does. -->
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <span class="phone-mid" onclick={() => b.stadium && (app.zoom = b.stadium)}>
-      <span class="turn phone-turn" class:mine={myTurn}>{#if setup}<strong>Setup</strong>{:else}<span class="tag">T{b.turn}</span> <strong>{whoseTurn()}</strong>{/if}</span>
+      <span class="turn phone-turn" class:mine={myTurn}>{#if setup}<strong>Setup</strong>{:else}<Badge class="tag font-mono bg-(--brand-navy) text-(--turn-tag-ink)">T{b.turn}</Badge> <strong>{whoseTurn()}</strong>{/if}</span>
       {#if b.stadium}
         <span class="stadium-name"><small>Stadium</small><strong>{b.stadium.name}{#if b.stadium.pair}<span class="pair-note">{' · pair'}</span>{/if}</strong></span>
       {/if}
@@ -123,37 +127,40 @@
         {#if setup}
           <div class="turn" class:mine={myTurn}>Setup</div>
         {:else if wide}
-          <div class="turn" class:mine={myTurn}><span class="tag">Turn {b.turn}</span> · <strong>{whoseTurn()}</strong></div>
+          <div class="turn" class:mine={myTurn}><Badge class="tag font-mono bg-(--brand-navy) text-(--turn-tag-ink)">Turn {b.turn}</Badge> · <strong>{whoseTurn()}</strong></div>
         {:else}
-          <div class="turn" class:mine={myTurn}><span class="tag">T{b.turn}</span> <strong>{whoseTurn()}</strong>{#if step}<span class="step">{`· ${step}`}</span>{/if}</div>
+          <div class="turn" class:mine={myTurn}><Badge class="tag font-mono bg-(--brand-navy) text-(--turn-tag-ink)">T{b.turn}</Badge> <strong>{whoseTurn()}</strong>{#if step}<span class="step">{`· ${step}`}</span>{/if}</div>
         {/if}
       </div>
     {/if}
 
+    <!-- The turn buttons: secondary Buttons (the mat chip), the one that
+         moves the game on (I go first, End turn) the primary, which the
+         mat scope makes End turn's colour. -->
     <div class="buttons">
-      <button class="coin" onclick={flip} title="Flip a coin" aria-label={b.last_coins?.length ? `Flip coin (last: ${coins()})` : 'Flip coin'}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4" /></svg>
+      <Button variant="secondary" class="coin" onclick={flip} title="Flip a coin" aria-label={b.last_coins?.length ? `Flip coin (last: ${coins()})` : 'Flip coin'}>
+        <CoinsIcon aria-hidden="true" />
         {#if b.last_coins?.length}<span class="result">{coins()}</span>{:else if !compact}<span>Flip coin</span>{/if}
-      </button>
+      </Button>
       {#if setup}
-        <button onclick={() => act('mulligan')}>Mulligan</button>
-        <button class="primary" onclick={() => act('start_game', { first: app.human })}>I go first</button>
-        <button onclick={() => act('start_game', { first: app.claude })}>{app.assistant} {phone ? 'first' : 'goes first'}</button>
+        <Button variant="secondary" onclick={() => act('mulligan')}>Mulligan</Button>
+        <Button class="lead" onclick={() => act('start_game', { first: app.human })}>I go first</Button>
+        <Button variant="secondary" onclick={() => act('start_game', { first: app.claude })}>{app.assistant} {phone ? 'first' : 'goes first'}</Button>
       {:else}
         {#if snap?.open_action}
-          <button onclick={() => act('end_action')} title="Close the open compound action ({snap.open_action})" disabled={oppActing()}>End action</button>
+          <Button variant="secondary" onclick={() => act('end_action')} title="Close the open compound action ({snap.open_action})" disabled={oppActing()}>End action</Button>
         {/if}
         <!-- Draw shows only when it applies: when the player may act, and
              not in the attack step. A phone's strip has no room for it, as
              its design has it: there the Deck counter's menu draws. -->
         {#if canAct() && !step && !phone}
-          <button onclick={() => act('draw', { n: 1, ...seatArgs(actor) })}>
+          <Button variant="secondary" onclick={() => act('draw', { n: 1, ...seatArgs(actor) })}>
             {actor === app.human ? 'Draw' : `Draw for ${nameOf(actor)}`}
-          </button>
+          </Button>
         {/if}
-        <button class="primary" onclick={() => endTurn(actor)} disabled={(!myTurn && !review) || oppActing()}>
+        <Button class="lead" onclick={() => endTurn(actor)} disabled={(!myTurn && !review) || oppActing()}>
           {actor === app.human ? 'End turn' : `End ${nameOf(actor)}'s turn`}
-        </button>
+        </Button>
       {/if}
     </div>
 
@@ -168,7 +175,7 @@
         {#each b.effects as e (e.id)}
           <span class="effect" title="{e.id} from {e.source || '?'}">
             {e.text} · {e.seat}{#if e.until_turn} · until end of T{e.until_turn} · {nameOf(e.until_seat)}{/if}
-            <button onclick={() => act('remove_effect', { name: e.id })} aria-label="Remove effect">×</button>
+            <Button variant="ghost" size="icon-xs" onclick={() => act('remove_effect', { name: e.id })} aria-label="Remove effect"><XIcon aria-hidden="true" /></Button>
           </span>
         {/each}
       </div>
@@ -192,6 +199,9 @@
     padding: var(--space-2) 10px;
     border-radius: var(--radius-l);
     background: var(--mat-strip);
+    /* The panel's hairline (the mat scope's border), inset so it adds
+       nothing to the strip's height. */
+    box-shadow: inset 0 0 0 1px var(--ui-border);
   }
   /* The Stadium spot: a recessed box labelled "Stadium" when empty. */
   .stadium {
@@ -260,36 +270,39 @@
   .bar .controls { flex: 1; min-width: 0; }
   .status { display: flex; align-items: center; gap: var(--space-2); }
   .bar .status { flex: 1; justify-content: center; min-width: 0; }
-  /* The turn tag in mono, then whose turn it is. */
+  /* The turn tag, a Badge in Studio's turn-tag colours (from its
+     classes), in mono, then whose turn it is. The Badge is a ui
+     component: its box is set through :global, since plain CSS outranks
+     its layered Tailwind classes, at the tag's size before the restyle. */
   .turn { display: flex; align-items: center; gap: var(--space-2); font-size: max(var(--fs-ui-title), 1.15em); white-space: nowrap; }
   .turn strong { font-weight: var(--fw-ui-title); }
   .step { color: var(--mat-muted); font-weight: var(--fw-ui); }
-  .tag {
+  .turn :global(.tag) {
+    height: auto;
     padding: 0.2em 0.6em;
+    border: 0;
     border-radius: var(--radius-xs);
-    background: var(--brand-navy);
-    color: var(--turn-tag-ink);
     font: var(--fw-num) max(var(--fs-ui-s), 0.85em) var(--font-mono);
   }
+  /* The turn buttons are Buttons, each the size its hand-drawn button had
+     before the restyle: the padding, gap and font set here outrank the
+     Button's size classes, and its 1px border is kept (transparent, or
+     the primary's colour). Only colours move on hover or press. */
   .buttons { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; justify-content: flex-end; }
-  .buttons button {
-    display: inline-flex;
-    align-items: center;
+  .buttons :global(button) {
     gap: var(--space-1);
+    height: auto;
     min-height: max(34px, 2.6em);
     padding: 0 0.9em;
+    border-width: 1px;
     border-radius: var(--radius-s);
-    border: 1px solid var(--mat-slot-line);
-    background: var(--mat-zone);
-    color: var(--mat-ink);
     font: 600 max(var(--fs-ui), 1.08em) var(--font-sans);
     white-space: nowrap;
+    transition-property: color, background-color, border-color, box-shadow, opacity;
   }
-  .buttons button:hover:not(:disabled) { border-color: var(--mat-muted); }
-  .buttons button.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 700; }
-  .buttons button.primary:hover:not(:disabled) { border-color: var(--accent); }
-  .coin svg { width: 1.3em; height: 1.3em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; }
-  .coin .result { font-family: var(--font-mono); font-weight: var(--fw-num); }
+  .buttons :global(button.lead) { border-color: var(--ui-primary); font-weight: 700; }
+  .buttons :global(.coin svg) { width: 1.3em; height: 1.3em; flex: none; }
+  .buttons .result { font-family: var(--font-mono); font-weight: var(--fw-num); }
   .play {
     position: absolute;
     inset: 0;
@@ -305,6 +318,8 @@
   .effects { display: flex; gap: var(--space-1); flex-wrap: wrap; }
   .bar .effects { position: absolute; top: calc(100% + var(--space-1)); right: var(--space-3); z-index: 3; justify-content: flex-end; }
   .effect {
+    display: inline-flex;
+    align-items: center;
     background: var(--mat-chip);
     color: var(--mat-ink);
     box-shadow: inset 0 0 0 1px var(--mat-slot-line);
@@ -312,7 +327,10 @@
     padding: 0.3em 0.6em;
     border-radius: var(--radius-pill);
   }
-  .effect button { background: none; border: none; color: inherit; cursor: pointer; padding: 0 0 0 4px; font-size: inherit; }
+  /* Its remove button: a ghost icon Button a line of text tall (a
+     fingertip on a touch screen, from the Button's own touch size). */
+  .effect :global(button) { width: 1.4em; height: 1.4em; margin-left: 4px; border: 0; color: inherit; font-size: inherit; }
+  .effect :global(svg) { width: 1em; height: 1em; }
 
   /* The landscape mat's middle row: the Stadium at the left, the two
      Active panels side by side, each edged in its seat's colour, and the
@@ -365,6 +383,7 @@
     padding: 6px 6px 6px var(--space-2);
     border-radius: 12px;
     background: var(--mat-strip);
+    box-shadow: inset 0 0 0 1px var(--ui-border);
     font-size: var(--fs-ui-s);
   }
   .phone .stadium :global(.card.sm), .phone .stadium.empty { --w: 30px; width: var(--w); border-radius: var(--radius-xs); box-shadow: none; }
@@ -386,20 +405,20 @@
      "Stadium" caption. */
   .phone-turn { display: none; min-width: 0; gap: var(--space-1); font-size: var(--fs-ui-s); line-height: 1.3; }
   .phone-turn strong { overflow: hidden; text-overflow: ellipsis; }
-  .phone-turn .tag { flex: none; padding: 0 0.4em; font-size: var(--fs-num-s); }
+  .phone-turn :global(.tag) { flex: none; padding: 0 0.4em; font-size: var(--fs-num-s); }
   @media (max-height: 739px) {
     .phone-turn { display: flex; }
     .phone .stadium-name small { display: none; }
   }
   .phone .controls { margin-left: auto; gap: var(--space-2); }
   .phone .buttons { flex-wrap: nowrap; gap: var(--space-2); }
-  .phone .buttons button { min-height: var(--touch-target); padding: 0 var(--space-2); border-radius: var(--space-2); font-size: var(--fs-ui); }
-  .phone .buttons button.coin { justify-content: center; min-width: var(--touch-target); }
-  .phone .coin svg { width: 20px; height: 20px; }
-  .phone .buttons button.primary { padding: 0 14px; border: 0; font: 700 var(--fs-14) var(--font-sans); }
+  .phone .buttons :global(button) { min-height: var(--touch-target); padding: 0 var(--space-2); border-radius: var(--space-2); font-size: var(--fs-ui); }
+  .phone .buttons :global(button.coin) { justify-content: center; min-width: var(--touch-target); }
+  .phone .buttons :global(.coin svg) { width: 20px; height: 20px; }
+  .phone .buttons :global(button.lead) { padding: 0 14px; border: 0; font: 700 var(--fs-14) var(--font-sans); }
   .phone .effects { position: absolute; top: 100%; left: var(--space-2); right: var(--space-2); z-index: 3; }
   @media (pointer: coarse) {
-    .buttons button { min-height: var(--touch-target); }
-    .coin { justify-content: center; min-width: var(--touch-target); }
+    .buttons :global(button) { min-height: var(--touch-target); }
+    .buttons :global(button.coin) { justify-content: center; min-width: var(--touch-target); }
   }
 </style>

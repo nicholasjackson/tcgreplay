@@ -6,7 +6,7 @@ import { test, expect, act, isTouch, timelineLines, pile } from './fixtures.js';
 
 const region = (page, name) => page.getByRole('region', { name, exact: true });
 const titled = (scope, title) => scope.locator(`.card[title="${title}"]`);
-const sheet = (page) => page.locator('.sheet');
+const sheet = (page) => page.locator('[data-mode]');
 const button = (page, name) => sheet(page).getByRole('button', { name, exact: true });
 const active = (page) => titled(region(page, 'p1 Active'), 'Makuhita (p1-5)');
 
@@ -46,7 +46,7 @@ test('an attack shows its printed damage, takes a changed damage and target, and
   // opponent's Pokémon light, and the panel comes back with the choice.
   await press(button(page, 'Change ›'), testInfo);
   await expect(sheet(page)).toBeHidden();
-  await expect(page.getByRole('region', { name: 'Choose a target' })).toBeVisible();
+  await expect(page.getByRole('alert', { name: 'Choose a target' })).toBeVisible();
   expect(await page.locator('main .card.lit').evaluateAll((cs) => cs.map((c) => c.title).sort())).toEqual(['Makuhita (p2-5)', 'Riolu (p2-1)']);
   await press(titled(region(page, 'p2 bench 1'), 'Riolu (p2-1)'), testInfo);
   await expect(sheet(page)).toBeVisible();
@@ -125,8 +125,8 @@ test('Look at top N shows the count chosen on screen', async ({ page }, testInfo
   await press(button(page, '+1'), testInfo);
   await expect(sheet(page).getByRole('textbox', { name: 'Cards to look at' })).toHaveValue('4');
   await press(button(page, 'Look at the top 4'), testInfo);
-  await expect(page.locator('.modal h2')).toHaveText('Top 4 of p1 deck');
-  await expect(page.locator('.modal .plist .card')).toHaveCount(4);
+  await expect(page.locator('[data-kind] h2')).toHaveText('Top 4 of p1 deck');
+  await expect(page.locator('[data-kind] .plist .card')).toHaveCount(4);
 });
 
 test('the count cannot go past the cards left in the deck', async ({ page }, testInfo) => {

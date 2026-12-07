@@ -139,10 +139,23 @@ test.describe("the What's new page", () => {
     await expect(entry).toContainText('A new logo');
   });
 
-  test('the newest entry announces the redrawn header, dated, needing no refresh', async ({ page }) => {
+  test('the newest entry announces the restyled menus, panels and timeline, dated, needing no refresh', async ({ page }) => {
     await page.goto('/docs/whats-new');
     const entry = page.locator('[data-entry]').first();
-    await expect(entry.locator('h2')).toContainText("The board's header, redrawn");
+    await expect(entry.locator('h2')).toContainText("A cleaner look for the board's menus, panels and timeline");
+    await expect(entry).toHaveAttribute('data-date', '2026-12-07');
+    await expect(entry.locator('time')).toHaveText('7 December 2026');
+    await expect(entry.locator('[data-refresh]')).toHaveText(/^No refresh needed/);
+    await expect(entry.locator('a[href="/docs/connect#refresh"]')).toHaveCount(0);
+    for (const words of ['menus, panels, pile views, timeline', 'rises from the bottom', 'Timeline submenu', 'Point at an action to see its name', 'Take prize button']) {
+      await expect(entry).toContainText(words);
+    }
+  });
+
+  test('the redrawn header is announced, dated, needing no refresh', async ({ page }) => {
+    await page.goto('/docs/whats-new');
+    const entry = page.locator('[data-entry]', { has: page.locator('h2', { hasText: "The board's header, redrawn" }) });
+    await expect(entry).toHaveCount(1);
     await expect(entry).toHaveAttribute('data-date', '2026-12-06');
     await expect(entry.locator('time')).toHaveText('6 December 2026');
     await expect(entry.locator('[data-refresh]')).toHaveText(/^No refresh needed/);

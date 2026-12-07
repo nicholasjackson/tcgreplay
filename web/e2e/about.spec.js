@@ -9,7 +9,7 @@ import { test, expect, isTouch, isPhone } from './fixtures.js';
 // The shared wording, read straight from its file, not through the board's import.
 const shared = JSON.parse(readFileSync(new URL('../../internal/notice/notice.json', import.meta.url), 'utf8'));
 const companies = ['Nintendo', 'The Pokémon Company', 'Creatures', 'Game Freak'];
-const settings = ['actionKey', 'autoplay', 'panelAt', 'prizeReminders', 'replaySpeed'];
+const settings = ['autoplay', 'panelAt', 'prizeReminders', 'replaySpeed'];
 
 const menu = (page) => page.getByRole('button', { name: 'Menu' });
 
@@ -58,7 +58,7 @@ async function checkAbout(page, testInfo) {
     })
     .toBe(true);
   expect(before.cards.length).toBeGreaterThan(0);
-  await expect(page.locator('.modal')).toHaveCount(0);
+  await expect(page.locator('[data-kind]')).toHaveCount(0);
 
   // Open it from ☰.
   await press(menu(page), testInfo);
@@ -66,7 +66,7 @@ async function checkAbout(page, testInfo) {
   const panel = page.getByRole('dialog');
   await expect(panel).toBeVisible();
   await expect(panel.getByRole('heading', { name: 'About tcgreplay' })).toBeVisible();
-  await expect(page.locator('.dropdown')).toHaveCount(0);
+  await expect(page.getByRole('menu')).toHaveCount(0);
 
   // The shared wording and links.
   await expect(panel.locator('.fan-notice')).toHaveText(shared.notice);
@@ -89,13 +89,13 @@ async function checkAbout(page, testInfo) {
 
   // It closes with its close button (✕ on a touch screen, Close with a mouse) ...
   await press(panel.getByRole('button', { name: 'Close' }), testInfo);
-  await expect(page.locator('.modal')).toHaveCount(0);
+  await expect(page.locator('[data-kind]')).toHaveCount(0);
   // ... and, reopened, with Escape.
   await press(menu(page), testInfo);
   await press(page.getByRole('menuitem', { name: 'About tcgreplay' }), testInfo);
   await expect(panel).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.modal')).toHaveCount(0);
+  await expect(page.locator('[data-kind]')).toHaveCount(0);
 
   // The board is as it was, and nothing new is kept in the browser.
   // (Polled, while a card lifted under the pointer settles back.)
