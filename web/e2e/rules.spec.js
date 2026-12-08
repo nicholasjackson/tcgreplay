@@ -1,6 +1,6 @@
 // Board help for the rules the playmat doesn't enforce: costs, prizes,
 // healing, reveals and the end of the game.
-import { test, expect, act, isTouch, isPhone, isWide, pile, expectAttached } from './fixtures.js';
+import { test, expect, act, isTouch, isPhone, isLandscape, pile, expectAttached } from './fixtures.js';
 
 const region = (page, name) => page.getByRole('region', { name, exact: true });
 const titled = (scope, title) => scope.locator(`.card[title="${title}"]`);
@@ -22,7 +22,7 @@ async function activate(control, testInfo) {
 test('a revealed card in the opponent\'s hand stays face down, marked with its name', async ({ page }, testInfo) => {
   // The landscape mat draws the opponent's hand; today's mat and the phone
   // show it in the hand view, opened from their Hand chip.
-  if (!isWide(testInfo)) {
+  if (!isLandscape(testInfo)) {
     const chip = page.getByRole('region', { name: 'p2 side' }).getByRole('button', { name: 'Hand 6' })
       .or(page.getByRole('group', { name: 'p2 counters' }).getByRole('button', { name: 'Hand 6' }));
     await activate(chip, testInfo);

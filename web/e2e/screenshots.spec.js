@@ -5,7 +5,10 @@
 // phone sheet. They prove a change that should
 // look the same does, and are re-recorded deliberately when the look
 // changes (npx playwright test e2e/screenshots.spec.js --update-snapshots).
-// Captures park the pointer and wait for finite animations, so they repeat.
+// The tablet profile also records the touch layouts it does not start in:
+// the compact phone form, phone sideways and tablet upright, for the
+// design review. Captures park the pointer and wait for finite
+// animations, so they repeat.
 import { test, expect, isTouch, settle } from './fixtures.js';
 
 test('the board looks as recorded', async ({ page }) => {
@@ -37,3 +40,20 @@ test('a card\'s actions look as recorded in their container', async ({ page }, t
   await settle(page);
   await expect(page).toHaveScreenshot('menu.png');
 });
+
+// The touch layouts by screen shape (spec
+// 20261206135504-7a3fb132-layouts-by-screen-shape), on the tablet
+// profile's touch screen resized: the compact phone form (the iPhone Duo
+// folded with Safari's toolbars), phone sideways (the Duo folded, held
+// sideways) and tablet upright (the Duo open, held upright).
+for (const [name, width, height, layout] of [['compact', 466, 490, 'phone-compact'], ['sideways', 678, 466, 'phone-sideways'], ['upright', 669, 951, 'tablet-upright']]) {
+  test(`the ${layout} board looks as recorded at ${width}×${height}`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'tablet', 'a touch screen resized to each layout');
+    await page.setViewportSize({ width, height });
+    await page.reload();
+    await expect(page.locator('header .dot.on')).toBeVisible();
+    await expect.poll(() => page.locator('.app').getAttribute('data-layout')).toBe(layout);
+    await settle(page);
+    await expect(page).toHaveScreenshot(`${name}.png`);
+  });
+}

@@ -15,6 +15,18 @@
 # move note may), and never say TCG Replay is in ChatGPT's directory while
 # site/src/lib/listing.ts says it is not listed.
 
+- date: 2026-12-08
+  title: The board's new look fits every screen, including the iPhone Duo
+  refresh: false
+  changes:
+    - "The board now picks its layout from your screen's shape and size, and changes it as you rotate, fold or unfold your device, or as Safari's toolbars come and go. The game, where you are in it and an open timeline all stay as they were."
+    - "On a phone held upright, the iPhone Duo folded included, both Active Pokémon share a row and ☰ sits beside the opponent's counters, so the cards are larger. When Safari's toolbars leave less room, the Stadium moves between the Actives and Coin and End turn join your counters."
+    - "Phones held sideways that are tall enough, such as the iPhone Duo folded, now get a board instead of the \"turn your phone upright\" notice, kept clear of the notch."
+    - "Tablets held upright, such as the iPhone Duo open and an iPad mini, get a layout with a bar for each player and much larger cards. Reveal all is in ☰ there."
+    - "Tablets held sideways get the landscape mat, and the timeline slides in over the board from the timeline button in the header."
+    - "With this, the board's new look is complete on phones, tablets and computers."
+    - "Nothing changes for your assistant, so there is no need to refresh its connection to TCG Replay."
+
 - date: 2026-12-07
   title: A cleaner look for the board's menus, panels and timeline
   refresh: false

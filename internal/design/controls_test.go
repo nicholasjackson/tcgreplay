@@ -24,6 +24,7 @@ var controlAllowed = []struct{ file, near, why string }{
 	{"Side.svelte", `class="pip"`, "the prize pips are drawn as the mat's pips"},
 	{"Side.svelte", `class="pile`, "the landscape mat's card piles: a pile of cards that opens and takes drops"},
 	{"Side.svelte", `class="discard-top"`, "the landscape mat's discard pile: its top card, opening the pile"},
+	{"PlayerBar.svelte", `class="discard-top"`, "the tablet upright player bar's discard pile: its top card, opening the pile and taking drops"},
 	{"App.svelte", `class="grip"`, "the timeline's resize handle, a focusable separator"},
 }
 

@@ -1,4 +1,5 @@
 import { toast as sonner } from 'svelte-sonner';
+import { chooseLayout } from './layout.js';
 
 // Shared reactive UI state. The server is authoritative: everything here is
 // either a copy of what it pushed or purely local presentation state.
@@ -49,13 +50,20 @@ export const app = $state({
   sheet: null, // {build, pointerType, x, y}
   // An action waiting for its destination to be tapped (lib/target.js).
   target: null, // {prompt, hint, card, candidates, run}
-  // The screen: 'phone' (narrower than 640px), 'tablet' (a touch screen)
-  // or 'desktop'; landscapePhone is a phone held sideways.
+  // shape is the board's layout, chosen from the screen by the layout rule
+  // (lib/layout.js): 'phone-upright', 'phone-compact', 'phone-sideways',
+  // 'notice' (turn your phone upright), 'tablet-upright', 'landscape' (the
+  // landscape mat) or 'mat' (today's desktop mat). App measures the screen
+  // and feeds the rule (setScreen).
+  shape: 'mat',
+  // layout is the kind of screen: 'phone' (the phone layouts and the
+  // notice), 'tablet' (any other touch screen) or 'desktop' (a mouse,
+  // 640px wide or more). The card-menu containers, views and timeline
+  // follow it.
   layout: 'desktop',
-  landscapePhone: false,
-  // wide is true when the board area (beside or above the timeline) is
-  // 1600px wide or more on any layout but the phone: the board is then the
-  // landscape mat (wide-board design). App measures it.
+  // wide is true when the board is the landscape mat (wide-board design):
+  // on a touch screen held sideways 640px or taller, or with a mouse when
+  // the board area (beside or above the timeline) is 1600px wide or more.
   wide: false,
   modal: null, // {kind, ...}
   zoom: null, // card view
@@ -95,17 +103,25 @@ try {
   // storage unavailable: keep the default
 }
 
-// The layout follows the viewport's width and the primary pointer.
-const narrow = matchMedia('(max-width: 639px)');
+// screen is what the layout rule reads: whether the pointer is coarse, the
+// screen area's width and height (the app's box less the safe-area
+// insets), and the board area's width (with a mouse). It starts from the
+// window, so the first paint has the right layout; App measures the rest.
 const coarse = matchMedia('(pointer: coarse)');
-// A phone held sideways is under 500px tall; a tablet never is.
-const sideways = matchMedia('(orientation: landscape) and (max-height: 499px) and (pointer: coarse)');
-function setLayout() {
-  app.layout = narrow.matches ? 'phone' : coarse.matches ? 'tablet' : 'desktop';
-  app.landscapePhone = sideways.matches;
+const screen = { touch: coarse.matches, width: innerWidth, height: innerHeight, boardW: 0 };
+
+// setScreen takes any of the rule's inputs that changed, re-runs the rule
+// and writes the result, each value only when it changed, so a resize
+// re-renders the board only when its layout does.
+export function setScreen(next) {
+  Object.assign(screen, next);
+  const { shape, layout, wide } = chooseLayout(screen);
+  if (app.shape !== shape) app.shape = shape;
+  if (app.layout !== layout) app.layout = layout;
+  if (app.wide !== wide) app.wide = wide;
 }
-for (const q of [narrow, coarse, sideways]) q.addEventListener('change', setLayout);
-setLayout();
+coarse.addEventListener('change', () => setScreen({ touch: coarse.matches }));
+setScreen({});
 
 // lastPointer is the kind of pointer that last went down, and when. A
 // click's own pointerType can't be trusted: iOS Safari reports a tap's

@@ -139,10 +139,23 @@ test.describe("the What's new page", () => {
     await expect(entry).toContainText('A new logo');
   });
 
-  test('the newest entry announces the restyled menus, panels and timeline, dated, needing no refresh', async ({ page }) => {
+  test('the newest entry announces the new look on every screen and the iPhone Duo layouts, dated, needing no refresh', async ({ page }) => {
     await page.goto('/docs/whats-new');
     const entry = page.locator('[data-entry]').first();
-    await expect(entry.locator('h2')).toContainText("A cleaner look for the board's menus, panels and timeline");
+    await expect(entry.locator('h2')).toContainText("The board's new look fits every screen, including the iPhone Duo");
+    await expect(entry).toHaveAttribute('data-date', '2026-12-08');
+    await expect(entry.locator('time')).toHaveText('8 December 2026');
+    await expect(entry.locator('[data-refresh]')).toHaveText(/^No refresh needed/);
+    await expect(entry.locator('a[href="/docs/connect#refresh"]')).toHaveCount(0);
+    for (const words of ['rotate, fold or unfold', 'iPhone Duo folded', 'instead of the "turn your phone upright" notice', 'iPad mini', 'Reveal all is in ☰', 'timeline slides in over the board', 'complete on phones, tablets and computers', 'no need to refresh']) {
+      await expect(entry).toContainText(words);
+    }
+  });
+
+  test('the restyled menus, panels and timeline are announced, dated, needing no refresh', async ({ page }) => {
+    await page.goto('/docs/whats-new');
+    const entry = page.locator('[data-entry]', { has: page.locator('h2', { hasText: "A cleaner look for the board's menus, panels and timeline" }) });
+    await expect(entry).toHaveCount(1);
     await expect(entry).toHaveAttribute('data-date', '2026-12-07');
     await expect(entry.locator('time')).toHaveText('7 December 2026');
     await expect(entry.locator('[data-refresh]')).toHaveText(/^No refresh needed/);

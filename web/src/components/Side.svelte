@@ -11,6 +11,7 @@
   import Card from './Card.svelte';
   import Stack from './Stack.svelte';
   import CounterBar from './CounterBar.svelte';
+  import PlayerBar from './PlayerBar.svelte';
   import { Button } from '$lib/components/ui/button/index.js';
 
   // status is the opponent's status badge ("Opponent is waiting"), if any.
@@ -19,6 +20,12 @@
   const side = $derived(app.board.sides[seat]);
   const mine = $derived(seat === app.human || app.snap?.mode === 'review');
   const slots = $derived(benchSlots(side));
+  // Phone sideways (layout B): the opponent's counters run down the left
+  // column, so a card menu's drawer starts under the opponent's Bench.
+  const sideways = $derived(app.shape === 'phone-sideways');
+  // A tablet held upright: a player bar and the Bench, the Strip holding
+  // both Actives (as on the landscape mat).
+  const upright = $derived(app.shape === 'tablet-upright');
   // tucks is the most tucked strips (Tools, Special Energy) any benched
   // Pokémon shows: every slot on the Bench leaves that much room above its
   // card, so the row's cards stay level. The phone draws none.
@@ -141,8 +148,8 @@
   <!-- The phone board: counters for the piles and prizes, a Bench row
        that scrolls sideways, and the Active panel. -->
   <section class="side phone" class:mirrored aria-label="{seat} side">
-    <CounterBar {seat} {name} inset={mirrored} />
-    <div class="bench-wrap">
+    <CounterBar {seat} {name} edge={mirrored && !sideways} />
+    <div class="bench-wrap" data-drawer-edge={(mirrored && sideways) || undefined}>
       <div class="row bench zone" data-scroll-x {@attach offscreen}>
         {#each slots as b, i (i)}
           <Stack {seat} slot="bench:{i}" stack={b} label="{seat} bench {i + 1}" />
@@ -152,6 +159,18 @@
     </div>
     <div class="row active-row">
       <Stack {seat} slot="active" stack={side.active} label="{seat} Active" />
+    </div>
+  </section>
+{:else if upright}
+  <!-- A tablet held upright: the player bar and the Bench are rows of the
+       board's grid (App.svelte), the opponent's bar above their Bench and
+       yours below; both Actives are in the Strip. -->
+  <section class="side upright" class:mirrored aria-label="{seat} side">
+    <PlayerBar {seat} {name} {mirrored} {status} />
+    <div class="row bench zone">
+      {#each slots as b, i (i)}
+        <Stack {seat} slot="bench:{i}" stack={b} label="{seat} bench {i + 1}" reserve={tucks} />
+      {/each}
     </div>
   </section>
 {:else if app.wide}
@@ -271,9 +290,6 @@
     gap: var(--space-5);
   }
   .mirrored .seat-row { grid-template-columns: minmax(min-content, 1fr) auto minmax(var(--disc-min), 1fr); grid-template-areas: 'block bench discard'; }
-  @media (pointer: coarse) {
-    .seat-row { --disc-min: calc(max(44px, var(--cw) * 0.62) + 2 * var(--space-1)); }
-  }
   .mat .bench {
     grid-area: bench;
     flex-wrap: wrap;
@@ -422,32 +438,25 @@
     .caption { display: none; }
   }
   .caption strong { font-weight: var(--fw-ui-title); color: var(--mat-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* The narrow board (timeline docked below) and a touch screen: the
-     count spelled out beside the pips ("4 prizes"), no "Prizes" label, and
-     the chips in a grid, each label at the left and its count at the
-     right: the opponent's four two by two, your three in a row. */
+  /* The narrow board (timeline docked below): the count spelled out
+     beside the pips ("4 prizes"), no "Prizes" label, and the chips in a
+     grid, each label at the left and its count at the right: the
+     opponent's four two by two, your three in a row. */
   :global(.app.panel-bottom) .mat .prizes .what { display: none; }
   :global(.app.panel-bottom) .mat .prizes .unit { display: inline; }
   :global(.app.panel-bottom) .mat .piles { display: grid; grid-template-columns: repeat(3, auto); }
   :global(.app.panel-bottom) .mat.mirrored .piles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   :global(.app.panel-bottom) .mat .piles .label { flex: 1; justify-content: space-between; gap: 0.8em; }
   :global(.app.panel-bottom) .mat .piles :global(.chip) { min-height: max(30px, 2.5em); }
+  /* The landscape mat on a touch screen (today's mat no longer shows on
+     one): the count spelled out beside the pips, no "Prizes" label, and
+     the pips one ghost Button, a fingertip tall, that opens the prizes;
+     the pips inside it are drawn as before. */
   @media (pointer: coarse) {
-    :is(.mat, .wide) .prizes .what { display: none; }
-    :is(.mat, .wide) .prizes .unit { display: inline; }
-    .mat .piles { display: grid; grid-template-columns: repeat(3, auto); gap: var(--space-1); }
-    .mat.mirrored .piles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .mat .piles .label { flex: 1; justify-content: space-between; gap: 0.8em; }
-    .mat .piles :global(.chip), :is(.mat, .wide) .prizes :global(.count) { min-height: var(--touch-target); min-width: var(--touch-target); border-radius: var(--space-2); }
-    .mat .piles :global(.chip) { padding: 0 calc(var(--space-3) - 1px); }
-    /* The name row reaches into the empty corner beside the Active panel
-       (above your row, below the opponent's), so the taller block does
-       not push the hand further down the screen. */
-    .mat:not(.mirrored) .block { margin-top: calc(var(--touch-target) * -1); }
-    .mat.mirrored .block { margin-bottom: calc(var(--touch-target) * -1); }
-    /* The pips are one ghost Button, a fingertip tall, that opens the
-       prizes; the pips inside it are drawn as before. */
-    :is(.mat, .wide) .prizes :global(.pips) {
+    .wide .prizes .what { display: none; }
+    .wide .prizes .unit { display: inline; }
+    .wide .prizes :global(.count) { min-height: var(--touch-target); min-width: var(--touch-target); border-radius: var(--space-2); }
+    .wide .prizes :global(.pips) {
       display: flex;
       align-items: center;
       gap: 0;
@@ -459,8 +468,7 @@
       transition-property: color, background-color, border-color, box-shadow;
     }
     .pip { padding: 0 3px; }
-    :is(.mat, .wide) .prize { width: 11px; }
-    .slot-box { width: max(44px, calc(var(--cw) * 0.62)); }
+    .wide .prize { width: 11px; }
   }
 
   /* The landscape mat: one row, the bench on its zone in the middle, the
@@ -507,21 +515,35 @@
   .label { font-size: 0.8em; color: var(--mat-muted); white-space: nowrap; }
   .wide .label b { font-family: var(--font-mono); font-weight: var(--fw-num); color: var(--mat-ink); }
 
-  /* Phone (the PhoneBoard design): each half's three rows (the counters
-     outermost, the Bench, the Active towards the middle) are rows of the
-     board itself, so the board spreads all eight of its rows evenly
-     (App.svelte), as today's mat does: the section takes no box of its
-     own. Each row is 12px in from the screen's edges. The Bench sits on a
-     12px-cornered zone, 8px inside and between the cards, its empty spots
-     shown, and scrolls sideways, a finger swiping it as in the hand. */
+  /* Phone upright (layout A): each half's three parts (the counters, the
+     Bench and the Active) are cells of the board's grid (App.svelte), so
+     the section takes no box of its own. The two Actives share a row,
+     yours first; each part is 12px in from the screen's edges, the
+     Actives 4px apart. The Bench sits on a 12px-cornered zone, 8px inside
+     and between the cards, its empty spots shown, and scrolls sideways, a
+     finger swiping it as in the hand. */
   .side.phone { display: contents; }
-  .phone.mirrored > :global(.counters) { order: 1; }
-  .phone.mirrored > .bench-wrap { order: 2; }
-  .phone.mirrored > .active-row { order: 3; }
-  .phone:not(.mirrored) > .active-row { order: 5; }
-  .phone:not(.mirrored) > .bench-wrap { order: 6; }
-  .phone:not(.mirrored) > :global(.counters) { order: 7; }
+  .phone.mirrored > :global(.counters) { grid-area: oppc; }
+  .phone.mirrored > .bench-wrap { grid-area: oppb; }
+  .phone.mirrored > .active-row { grid-area: acto; margin-left: 2px; }
+  .phone:not(.mirrored) > .active-row { grid-area: actm; margin-right: 2px; }
+  .phone:not(.mirrored) > .bench-wrap { grid-area: myb; }
+  .phone:not(.mirrored) > :global(.counters) { grid-area: myc; }
+  /* The compact form under 420px wide: your counters share their row with
+     Coin and End turn, so their gaps close to 4px and the bar loses its
+     right padding (the chips keep 44px; App/Strip make End turn an icon). */
+  @media (max-width: 419.98px) {
+    :global(.app[data-layout='phone-compact']) .phone:not(.mirrored) > :global(.counters) { gap: 4px; padding-right: 4px; }
+  }
   .bench-wrap { position: relative; min-width: 0; margin: 0 var(--space-3); }
+  /* Phone sideways: your counters sit at the foot of the left column; the
+     card rows keep 4px in, their Bench zones 2px inside above and below
+     (4px at the sides) and the Actives 4px apart, so four card rows fit a
+     short screen. */
+  :global(.app[data-layout='phone-sideways']) .phone:not(.mirrored) > :global(.counters) { align-self: end; }
+  :global(.app[data-layout='phone-sideways']) .bench-wrap { margin: 0 var(--space-1); }
+  :global(.app[data-layout='phone-sideways']) .phone .bench { padding: 2px var(--space-1); }
+  :global(.app[data-layout='phone-sideways']) .phone > .active-row { margin: 0 var(--space-1); }
   .phone .bench {
     flex-wrap: nowrap;
     justify-content: safe center;
@@ -534,7 +556,7 @@
   }
   .phone .bench :global(.pile),
   .phone .bench :global(.card) { touch-action: pan-x; }
-  .phone .active-row { margin: 0 var(--space-3); }
+  .phone .active-row { margin: 0 var(--space-3); min-width: 0; }
   .more {
     position: absolute;
     right: 0;
@@ -549,5 +571,22 @@
   }
   @media (pointer: coarse) {
     .wide .pile { min-width: 44px; min-height: 44px; }
+  }
+
+  /* A tablet held upright: the section takes no box of its own; its bar
+     and Bench are cells of the board's grid (App.svelte). The Bench sits
+     centred on its zone, 0.11 of a card width between the cards; five
+     fill the width (TABLET_UP in lib/layout.js), a longer Bench wraps. */
+  .side.upright { display: contents; }
+  .upright.mirrored > :global(.player-bar) { grid-area: oppbar; }
+  .upright.mirrored > .bench { grid-area: oppb; }
+  .upright:not(.mirrored) > .bench { grid-area: myb; }
+  .upright:not(.mirrored) > :global(.player-bar) { grid-area: mybar; }
+  .upright .bench {
+    justify-self: center;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    max-width: calc(100% - 2 * var(--space-3));
+    padding: calc(var(--cw) * 0.05) calc(var(--cw) * 0.08);
   }
 </style>

@@ -11,13 +11,14 @@
 		side = "right",
 		showCloseButton = true,
 		portalProps,
+		overlayProps,
 		children,
 		...restProps
 	} = $props();
 </script>
 
 <SheetPortal {...portalProps}>
-	<SheetOverlay />
+	<SheetOverlay {...overlayProps} />
 	<SheetPrimitive.Content
 		bind:ref
 		data-slot="sheet-content"

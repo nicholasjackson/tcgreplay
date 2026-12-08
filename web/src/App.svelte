@@ -1,7 +1,8 @@
 <script>
   import { untrack } from 'svelte';
   import { openDeckList } from './lib/actions.js';
-  import { app, benchSlots, setPanelAt, setPrizeReminders, setTheme, setMat, THEMES, MATS } from './lib/store.svelte.js';
+  import { app, benchSlots, setPanelAt, setPrizeReminders, setScreen, setTheme, setMat, THEMES, MATS } from './lib/store.svelte.js';
+  import { PHONE_A, PHONE_B, PHONE_COMPACT, TABLET_UP } from './lib/layout.js';
   import { act } from './lib/ws.js';
   import { setAutoplay } from './lib/playback.svelte.js';
   import Side from './components/Side.svelte';
@@ -27,6 +28,7 @@
   import { Separator } from '$lib/components/ui/separator/index.js';
   import { Toaster } from '$lib/components/ui/sonner/index.js';
   import * as Sidebar from '$lib/components/ui/sidebar/index.js';
+  import * as Sheet from '$lib/components/ui/sheet/index.js';
   import { cn } from '$lib/utils.js';
   import GitBranchIcon from '@lucide/svelte/icons/git-branch';
   import MenuIcon from '@lucide/svelte/icons/menu';
@@ -46,7 +48,31 @@
   // On a phone the board is compact, and the timeline is a full-screen
   // sheet opened from ☰ rather than a column beside the board.
   const phone = $derived(app.layout === 'phone');
+  // mouse: only with a mouse does the timeline sit beside or below the
+  // board (app.panelOpen, app.panelAt). On a touch screen it never takes
+  // room from the board: it is a sheet, full-screen on a phone and sliding
+  // in from the right over the board on a tablet.
+  const mouse = $derived(app.layout === 'desktop');
+  // timelineOpen is the touch timeline's open state, one for both sheets,
+  // so a fold or a turn from phone to tablet keeps an open timeline open.
+  // It starts closed and is never remembered.
   let timelineOpen = $state(false);
+  // headH is the header's height: the tablet's timeline sheet and its
+  // scrim start under it, so the header's timeline button stays in reach.
+  let headH = $state(0);
+  // keepToggle stops a tap on the header's timeline button from counting
+  // as a tap outside the sheet: the button itself closes it. Any other tap
+  // outside closes the sheet and leaves the focus where the tap put it (a
+  // header control's own menu, say), rather than sending it back.
+  let closedOutside = false;
+  function keepToggle(ev) {
+    if (ev.target?.closest?.('.panel-toggle')) ev.preventDefault();
+    else closedOutside = true;
+  }
+  function keepFocus(ev) {
+    if (closedOutside) ev.preventDefault();
+    closedOutside = false;
+  }
   // fit is how many pixels the phone board, the landscape mat or today's
   // mat above the docked timeline gives up so it never scrolls: the cards shrink when the board would run past
   // the screen (a two-row strip, Pokémon with many attachments) and grow
@@ -57,16 +83,38 @@
     // A box laid out as display: contents (today's mat's halves) counts by
     // its children, which are the board's rows.
     const flat = (els) => els.flatMap((c) => (getComputedStyle(c).display === 'contents' ? flat([...c.children]) : [c]));
+    // rowsOf groups the board's items into its rows: items side by side
+    // (a phone's two Actives, its header beside the counters) overlap from
+    // top to bottom, and their row counts once, by the tallest. A sticky
+    // item (a phone's hand) is a row of its own: on a board that runs past
+    // the screen it sticks over the row above, which must still count.
+    const rowsOf = (items) => {
+      const rows = [];
+      const boxes = items
+        .map((c) => Object.assign(c.getBoundingClientRect().toJSON(), { sticky: getComputedStyle(c).position === 'sticky' }))
+        .sort((a, b) => a.top - b.top);
+      for (const r of boxes) {
+        const last = rows.at(-1);
+        if (last && !r.sticky && !last.sticky && r.top < last.bottom - 1) {
+          last.bottom = Math.max(last.bottom, r.bottom);
+          last.h = Math.max(last.h, r.height);
+        } else rows.push({ bottom: r.bottom, h: r.height, sticky: r.sticky });
+      }
+      return rows;
+    };
     const measure = () => {
       const cs = getComputedStyle(main);
       const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-      const rows = flat([...main.children]).filter((c) => getComputedStyle(c).position !== 'absolute');
-      // The phone keeps a least gap between its rows, one more above the
-      // first (its ::before, which spaces the rows from the header).
+      // A column item spanning card rows (layout B's counters and its
+      // controls, marked data-fit="span") counts in none: it is shorter
+      // than the rows it spans, and counting it would merge them into one.
+      const rows = rowsOf(flat([...main.children]).filter((c) => getComputedStyle(c).position !== 'absolute' && c.dataset.fit !== 'span'));
+      // The rows keep a least gap between them, one more above the first
+      // where the board has a ::before row.
       const gaps = (parseFloat(cs.rowGap) || 0) * (rows.length - 1 + (getComputedStyle(main, '::before').content === 'none' ? 0 : 1));
       // Fractional heights, not offsetHeight's rounded ones, so a board a
       // fraction of a pixel too tall still shrinks rather than scrolling.
-      const used = rows.reduce((h, c) => h + c.getBoundingClientRect().height, pad + gaps);
+      const used = rows.reduce((h, r) => h + r.h, pad + gaps);
       const over = used - main.clientHeight;
       if (over > 0) fit += over;
       else if (over < -24 && fit > 0) fit = Math.max(0, fit + over);
@@ -92,17 +140,44 @@
       fit = 0;
     };
   }
-  // measureBoard keeps app.wide in step with the board area's width. The
-  // board area resizes with the window and when the timeline moves or
-  // hides, so one observer covers every way it can cross 1600px.
+  // measureBoard feeds the layout rule the board area's width, which with
+  // a mouse decides the landscape mat (1600px or more). The board area
+  // resizes with the window and when the timeline moves or hides, so one
+  // observer covers every way it can cross 1600px. On a touch screen the
+  // rule doesn't read it.
   function measureBoard(main) {
-    const ro = new ResizeObserver(() => (app.wide = main.clientWidth >= 1600));
+    const ro = new ResizeObserver(() => setScreen({ boardW: main.clientWidth }));
     ro.observe(main);
-    return () => {
-      ro.disconnect();
-      app.wide = false;
-    };
+    return () => ro.disconnect();
   }
+  // measureScreen feeds the layout rule the screen area: the app's own box
+  // (the visible window, 100dvh, which follows rotating, folding and
+  // Safari's toolbars) less the safe-area insets, which the hidden probe
+  // reads as its padding. Nothing else is taken off, not the header, a
+  // banner or the Reveal all border: the design's sizes are window sizes,
+  // and turning Reveal all on must not change the layout. The probe is
+  // observed too, so a change of insets alone re-runs the rule.
+  function measureScreen(root) {
+    const probe = root.querySelector('.safe-probe');
+    const measure = () => {
+      const r = root.getBoundingClientRect();
+      const cs = getComputedStyle(probe);
+      setScreen({
+        width: r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
+        height: r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom),
+      });
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(root, { box: 'border-box' });
+    ro.observe(probe);
+    untrack(measure);
+    return () => ro.disconnect();
+  }
+  // notice: the screen is a phone held sideways, too short for a board.
+  const notice = $derived(app.shape === 'notice');
+  // upright: a touch tablet held upright, its board in a box of its own
+  // (as the landscape mat's), its hands along the box's edges.
+  const upright = $derived(app.shape === 'tablet-upright');
   // mainH is the board area's height: what is left under the header, any
   // banners (Reveal all, game over) and, docked below, the timeline. Every
   // layout's card size follows it (--main-h), so the board takes exactly
@@ -163,18 +238,18 @@
   // benchN is the longer bench's slot count: the landscape mat's widest
   // row, which its card size must fit.
   const benchN = $derived(app.board ? Math.max(...Object.values(app.board.sides).map((s) => benchSlots(s).length)) : 5);
-  const showTimeline = $derived(!app.landscapePhone && (phone ? timelineOpen : app.panelOpen));
-  const bottom = $derived(!phone && app.panelOpen && app.panelAt === 'bottom');
-  // The playback controls head the timeline beside or below the board;
-  // with it hidden, or a phone's sheet, they float over the board.
-  const docked = $derived(showTimeline && !phone);
+  const showTimeline = $derived(!notice && (mouse ? app.panelOpen : timelineOpen));
+  const bottom = $derived(mouse && app.panelOpen && app.panelAt === 'bottom');
+  // The playback controls head the timeline beside or below the board, or
+  // a tablet's sheet; with it hidden, or a phone's sheet, they float over
+  // the board.
+  const docked = $derived(showTimeline && mouse);
+  const tabletSheet = $derived(app.layout === 'tablet' && showTimeline);
 
   // The docked timeline's height follows its handle, dragged or keyed,
   // within bounds that leave the board room for its smallest cards:
   // today's mat is about 540px tall at 40px cards, the landscape mat
-  // about 6.9 card widths and 80px at 48px. A touch screen's mat (48px
-  // cards) seldom fits under a docked timeline anyway, so there the board
-  // scrolls and keeps at least half the room. bodyRoom is the height the
+  // about 6.9 card widths and 80px at 48px (only a mouse docks it). bodyRoom is the height the
   // board and the timeline share. The height starts at a default (220px,
   // or 28% of the screen on the landscape mat), always within the bounds,
   // and is kept in memory only (app.dockHeight).
@@ -189,7 +264,7 @@
     ro.observe(body);
     return () => ro.disconnect();
   }
-  const boardMin = $derived(app.wide ? 6.9 * 48 + 80 : app.layout === 'tablet' ? bodyRoom / 2 : 540);
+  const boardMin = $derived(app.wide ? 6.9 * 48 + 80 : 540);
   const dockMax = $derived(Math.max(DOCK_MIN, Math.floor(bodyRoom - boardMin)));
   const dockDefault = $derived(app.wide ? Math.min(480, Math.max(200, screenH * 0.28)) : 220);
   const dockPx = $derived(Math.round(Math.min(dockMax, Math.max(DOCK_MIN, app.dockHeight ?? dockDefault))));
@@ -293,7 +368,7 @@
       {#if app.opponent}<span class="opp-status {app.opponent}">{oppStatus[app.opponent]}</span>{/if}
     </div>
   {/if}
-  {#if app.wide}<Hand seat={app.claude} small />{/if}
+  {#if app.wide || upright}<Hand seat={app.claude} small />{/if}
   <Side seat={app.claude} name={nameOf(app.claude)} mirrored status={!phone && !app.wide ? statusWord() : ''} />
   <Strip />
   <Side seat={app.human} name={nameOf(app.human)} />
@@ -329,14 +404,175 @@
   {/if}
 {/snippet}
 
+<!-- The timeline panel, the same wherever it sits: a fixed
+     (collapsible="none") Sidebar whose header holds the playback controls
+     (or a sheet's title and close) and whose content is the timeline. -->
+{#snippet timelinePanel()}
+  <!-- The panel is a fixed (collapsible="none") Sidebar filling the
+       aside: its header holds the playback controls (or a sheet's
+       title and close), its content the timeline. -->
+  <Sidebar.Provider class="timeline-frame min-h-0">
+    <Sidebar.Root collapsible="none" class="timeline-panel w-full h-full">
+      <Sidebar.Header class="timeline-head">
+        {#if !mouse}
+          <!-- A sheet (a phone's, or a tablet's): the title and a
+               round close; a tablet's playback controls under them. -->
+          <div class="sheet-head">
+            <h2>Timeline</h2>
+            <Button variant="ghost" size="icon" class="close" aria-label="Close the timeline" onclick={() => (timelineOpen = false)}><XIcon aria-hidden="true" /></Button>
+          </div>
+          {#if !phone}<PlaybackBar where="side" />{/if}
+        {:else if bottom}
+          <!-- Docked below, one row under the handle ends with the
+               dock button. -->
+          <div class="aside-head dock-row">
+            <h2>Timeline</h2>
+            <PlaybackBar where="dock" />
+            {@render dockButton()}
+          </div>
+        {:else}
+          <!-- Beside the board the playback controls head the
+               timeline (the dock button is in ☰, the row having no
+               room for it). -->
+          <PlaybackBar where="side" />
+        {/if}
+      </Sidebar.Header>
+      <Sidebar.Content class="timeline-content">
+        {#if phone}
+          <Timeline />
+        {:else}
+          <div class="aside-body">
+            <Timeline rail={bottom} />
+          </div>
+        {/if}
+      </Sidebar.Content>
+    </Sidebar.Root>
+  </Sidebar.Provider>
+{/snippet}
+
+<!-- ☰ and its menu: in the header, or on a phone in the board's own
+     header (the opponent's counter row). -->
+{#snippet menu()}
+<DropdownMenu.Root bind:open={menuOpen}>
+  <DropdownMenu.Trigger>
+    {#snippet child({ props })}
+      <Button {...props} variant="outline" size="icon" class="burger" aria-label="Menu">
+        <MenuIcon aria-hidden="true" />{#if phone && snap?.warnings?.length}<span class="badge" aria-label="{snap.warnings.length} warnings">{snap.warnings.length}</span>{/if}
+      </Button>
+    {/snippet}
+  </DropdownMenu.Trigger>
+  <!-- ☰'s menu: the design's DropdownMenu, at today's 264px wide and
+       34px rows with a mouse (mouse-sizes.spec), 44px rows on touch.
+       Settings and choices keep the menu open, as today's checkboxes
+       and radios did; commands close it. -->
+  <DropdownMenu.Content align="end" sideOffset={6} class="board-menu" collisionPadding={8}>
+    {#if snap && phone}
+      <!-- The header's controls, which a phone's header has no room for. -->
+      <div class="account">{snap.game}</div>
+      {#each snap.warnings || [] as w, i (i)}
+        <div class="warning">⚠ {w}</div>
+      {/each}
+      <DropdownMenu.Sub>
+        <DropdownMenu.SubTrigger class="menu-row"><GitBranchIcon aria-hidden="true" />Branch</DropdownMenu.SubTrigger>
+        <!-- ☰ sits at the phone's left edge, so there is no room beside
+             the menu: the branches open below Branch, over the menu. -->
+        <DropdownMenu.SubContent side="bottom" class="board-menu z-60" collisionPadding={8}>
+          <DropdownMenu.RadioGroup value={snap.branch} onValueChange={(b) => b && b !== snap.branch && checkoutBranch(b)}>
+            {#each snap.branches as b (b.name)}
+              <DropdownMenu.RadioItem value={b.name} class="menu-row font-mono">{branchLabel(b)}</DropdownMenu.RadioItem>
+            {/each}
+          </DropdownMenu.RadioGroup>
+        </DropdownMenu.SubContent>
+      </DropdownMenu.Sub>
+      <DropdownMenu.CheckboxItem closeOnSelect={false} class="menu-row" checked={review} onCheckedChange={(c) => pickMode(c ? 'review' : 'play')}>Review mode</DropdownMenu.CheckboxItem>
+      {#if review}
+        <DropdownMenu.CheckboxItem closeOnSelect={false} class="menu-row" checked={app.reveal} onCheckedChange={(c) => revealAll(c)}>Reveal all</DropdownMenu.CheckboxItem>
+      {/if}
+      <DropdownMenu.Separator />
+    {/if}
+    {#if snap && upright && review}
+      <!-- A tablet held upright: the header keeps one row, so Reveal all
+           is here. -->
+      <DropdownMenu.CheckboxItem closeOnSelect={false} class="menu-row" checked={app.reveal} onCheckedChange={(c) => revealAll(c)}>Reveal all</DropdownMenu.CheckboxItem>
+    {/if}
+    {#if snap}
+      <DropdownMenu.Item class="menu-row" title="Every card in your deck and where each copy is" onSelect={() => openDeckList(app.human)}><ListIcon aria-hidden="true" />Deck list</DropdownMenu.Item>
+    {/if}
+    {#if phone}
+      <DropdownMenu.Item class="menu-row" onSelect={() => (timelineOpen = true)}><PanelRightIcon aria-hidden="true" />Show timeline</DropdownMenu.Item>
+    {:else if !mouse}
+      <!-- A touch tablet: the timeline is a sheet over the board, so it
+           only shows and hides; it never moves below the board. -->
+      <DropdownMenu.Sub>
+        <DropdownMenu.SubTrigger class="menu-row"><PanelRightIcon aria-hidden="true" />Timeline</DropdownMenu.SubTrigger>
+        <DropdownMenu.SubContent class="board-menu">
+          <DropdownMenu.Item class="menu-row" onSelect={() => (timelineOpen = !timelineOpen)}>
+            {#if timelineOpen}<EyeOffIcon aria-hidden="true" />{:else}<EyeIcon aria-hidden="true" />{/if}{timelineOpen ? 'Hide' : 'Show'} timeline
+          </DropdownMenu.Item>
+        </DropdownMenu.SubContent>
+      </DropdownMenu.Sub>
+    {:else}
+      <DropdownMenu.Sub>
+        <DropdownMenu.SubTrigger class="menu-row"><PanelRightIcon aria-hidden="true" />Timeline</DropdownMenu.SubTrigger>
+        <DropdownMenu.SubContent class="board-menu">
+          <DropdownMenu.Item class="menu-row" onSelect={() => (app.panelOpen = !app.panelOpen)}>
+            {#if app.panelOpen}<EyeOffIcon aria-hidden="true" />{:else}<EyeIcon aria-hidden="true" />{/if}{app.panelOpen ? 'Hide' : 'Show'} timeline
+          </DropdownMenu.Item>
+          {#if app.panelOpen}
+            <!-- Beside the board the timeline's control row has no room for
+                 the dock button, so it is here. -->
+            <DropdownMenu.Item class="menu-row" onSelect={() => setPanelAt(bottom ? 'side' : 'bottom')}>
+              {#if bottom}<PanelRightIcon aria-hidden="true" />{:else}<PanelBottomIcon aria-hidden="true" />{/if}Move timeline {bottom ? 'beside' : 'below'} the board
+            </DropdownMenu.Item>
+          {/if}
+        </DropdownMenu.SubContent>
+      </DropdownMenu.Sub>
+    {/if}
+    <DropdownMenu.CheckboxItem closeOnSelect={false} class="menu-row" title="After a Knock Out, remind me how many prize cards to take" checked={app.prizeReminders} onCheckedChange={(c) => setPrizeReminders(c)}>Prize reminders</DropdownMenu.CheckboxItem>
+    <DropdownMenu.CheckboxItem closeOnSelect={false} class="menu-row" title="Play the assistant's moves on the board as they arrive" checked={app.autoplay} onCheckedChange={(c) => setAutoplay(c)}>Autoplay {app.assistant}'s moves</DropdownMenu.CheckboxItem>
+    <DropdownMenu.Separator />
+    <DropdownMenu.Group aria-labelledby="menu-interface">
+      <DropdownMenu.GroupHeading id="menu-interface">Interface</DropdownMenu.GroupHeading>
+      <DropdownMenu.RadioGroup value={app.theme} onValueChange={(t) => t && setTheme(t)}>
+        {#each THEMES as t (t)}
+          <DropdownMenu.RadioItem closeOnSelect={false} value={t} class="menu-row">{t === 'light' ? 'Light' : 'Dark'}</DropdownMenu.RadioItem>
+        {/each}
+      </DropdownMenu.RadioGroup>
+    </DropdownMenu.Group>
+    <DropdownMenu.Group aria-labelledby="menu-mat">
+      <DropdownMenu.GroupHeading id="menu-mat">Mat</DropdownMenu.GroupHeading>
+      <DropdownMenu.RadioGroup value={app.mat} onValueChange={(m) => m && setMat(m)}>
+        {#each MATS as m (m)}
+          <DropdownMenu.RadioItem closeOnSelect={false} value={m} class="menu-row">{m[0].toUpperCase() + m.slice(1)}</DropdownMenu.RadioItem>
+        {/each}
+      </DropdownMenu.RadioGroup>
+    </DropdownMenu.Group>
+    <!-- At every layout and in the desktop app alike, outside the hosted-only account block. -->
+    <DropdownMenu.Separator />
+    <DropdownMenu.Item class="menu-row" onSelect={() => (app.modal = { kind: 'about' })}><InfoIcon aria-hidden="true" />About tcgreplay</DropdownMenu.Item>
+    {#if app.account}
+      <DropdownMenu.Separator />
+      <div class="account" title={app.accountProvider === 'password' ? 'Signed in with a reviewer account' : 'Signed in with Google'}>{app.account}</div>
+      <form method="POST" action="/auth/logout" onsubmit={() => (app.signingOut = true)} bind:this={signOutForm}>
+        <DropdownMenu.Item class="menu-row" onSelect={() => signOutForm.requestSubmit()}><LogOutIcon aria-hidden="true" />Sign out</DropdownMenu.Item>
+      </form>
+    {/if}
+  </DropdownMenu.Content>
+</DropdownMenu.Root>
+{/snippet}
+
 <svelte:window bind:innerHeight={screenH} />
 
 <!-- One provider for every shadcn Tooltip on the board. -->
 <Tooltip.Provider>
-<div class="app" class:reveal={app.reveal} class:wide={!app.panelOpen || bottom} class:panel-bottom={bottom} class:panel-side={showTimeline && !phone && !bottom} class:landscape={app.wide} data-wide={app.wide} class:phone class:tablet={app.layout === 'tablet'} style:--fit="{fit}px" style:--main-h={mainH ? `${mainH}px` : null} style:--main-w={mainW ? `${mainW}px` : null} style:--block-w={blockW ? `${blockW}px` : null} style:--dock-h={bottom ? `${dockPx}px` : null}>
-  <!-- On a short phone the header lies over the mat, so its controls take
-       the mat's dark scope there. -->
-  <header data-scope={phone && screenH < 740 ? 'mat' : undefined}>
+<div class="app" data-layout={app.shape} {@attach measureScreen} class:reveal={app.reveal} class:wide={!docked || bottom} class:panel-bottom={bottom} class:panel-side={docked && !bottom} class:landscape={app.wide} data-wide={app.wide} class:phone class:tablet={app.layout === 'tablet'} style:--fit="{fit}px" style:--main-h={mainH ? `${mainH}px` : null} style:--main-w={mainW ? `${mainW}px` : null} style:--block-w={blockW ? `${blockW}px` : null} style:--dock-h={bottom ? `${dockPx}px` : null} style:--a-rest="{PHONE_A.rest}px" style:--a-k={PHONE_A.k} style:--a-wrest="{PHONE_A.wrest}px" style:--c-rest="{PHONE_COMPACT.rest}px" style:--c-k={PHONE_COMPACT.k} style:--b-rest="{PHONE_B.rest}px" style:--b-k={PHONE_B.k} style:--b-cols="{PHONE_B.cols}px" style:--t-rest="{TABLET_UP.rest}px" style:--t-k={TABLET_UP.k} style:--t-wrest="{TABLET_UP.wrest}px" style:--t-across={TABLET_UP.across}>
+  <!-- The safe-area insets, read by measureScreen as this box's padding. -->
+  <div class="safe-probe" aria-hidden="true"></div>
+  <!-- The header: on a phone with a board it moves into the board, beside
+       the opponent's counters (phoneHead), and the bar here is drawn only
+       over the "turn your phone upright" notice. -->
+  {#if !phone || notice}
+  <header bind:offsetHeight={headH}>
     {#if phone}
       <!-- A phone's header: the connection, whose turn it is, the
            warnings and ☰, which holds the rest. -->
@@ -388,25 +624,26 @@
           <Tabs.Trigger value="review" class={modeTab}>Review</Tabs.Trigger>
         </Tabs.List>
       </Tabs.Root>
-      {#if review}
+      {#if review && !upright}
         <span class="reveal-toggle"><Switch id="reveal-all" checked={app.reveal} onCheckedChange={revealAll} /><Label for="reveal-all" class="reveal-label">Reveal all</Label></span>
       {/if}
     {/if}
     {#if !phone}
       <span class="spacer"></span>
       {#snippet conn()}
-        <Badge variant="outline" class="conn"><span class="dot" class:on={app.connected} title={app.connected ? 'Connected' : 'Reconnecting…'}></span>{app.connected ? 'Live' : 'Reconnecting…'}</Badge>
+        <Badge variant="outline" class="conn"><span class="dot" class:on={app.connected} title={app.connected ? 'Connected' : 'Reconnecting…'}></span><span class:sr-only={upright}>{app.connected ? 'Live' : 'Reconnecting…'}</span></Badge>
       {/snippet}
       {#if app.layout === 'tablet'}
         <!-- A tablet: the connection, the warnings, then the button that
-             hides and shows the timeline, as ☰ does. -->
+             slides the timeline in over the board and out again, as ☰
+             does. -->
         {@render conn()}
         {@render warnings()}
         <Tooltip.Root>
-          <Tooltip.Trigger class={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'panel-toggle')} aria-label="{app.panelOpen ? 'Hide' : 'Show'} timeline" aria-pressed={app.panelOpen} onclick={() => (app.panelOpen = !app.panelOpen)}>
-            {#if app.panelAt === 'bottom'}<PanelBottomIcon aria-hidden="true" />{:else}<PanelRightIcon aria-hidden="true" />{/if}
+          <Tooltip.Trigger class={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'panel-toggle')} aria-label="{timelineOpen ? 'Hide' : 'Show'} timeline" aria-pressed={timelineOpen} onclick={() => (timelineOpen = !timelineOpen)}>
+            <PanelRightIcon aria-hidden="true" />
           </Tooltip.Trigger>
-          <Tooltip.Content side="bottom">{app.panelOpen ? 'Hide' : 'Show'} timeline</Tooltip.Content>
+          <Tooltip.Content side="bottom">{timelineOpen ? 'Hide' : 'Show'} timeline</Tooltip.Content>
         </Tooltip.Root>
       {:else}
         {@render warnings()}
@@ -421,95 +658,9 @@
         </Tooltip.Root>
       {/if}
     {/if}
-    <DropdownMenu.Root bind:open={menuOpen}>
-      <DropdownMenu.Trigger>
-        {#snippet child({ props })}
-          <Button {...props} variant="outline" size="icon" class="burger" aria-label="Menu">
-            <MenuIcon aria-hidden="true" />{#if phone && snap?.warnings?.length}<span class="badge" aria-label="{snap.warnings.length} warnings">{snap.warnings.length}</span>{/if}
-          </Button>
-        {/snippet}
-      </DropdownMenu.Trigger>
-      <!-- ☰'s menu: the design's DropdownMenu, at today's 264px wide and
-           34px rows with a mouse (mouse-sizes.spec), 44px rows on touch.
-           Settings and choices keep the menu open, as today's checkboxes
-           and radios did; commands close it. -->
-      <DropdownMenu.Content align="end" sideOffset={6} class="board-menu" collisionPadding={8}>
-        {#if snap && phone}
-          <!-- The header's controls, which a phone's header has no room for. -->
-          <div class="account">{snap.game}</div>
-          {#each snap.warnings || [] as w, i (i)}
-            <div class="warning">⚠ {w}</div>
-          {/each}
-          <DropdownMenu.Sub>
-            <DropdownMenu.SubTrigger class="menu-row"><GitBranchIcon aria-hidden="true" />Branch</DropdownMenu.SubTrigger>
-            <DropdownMenu.SubContent class="board-menu">
-              <DropdownMenu.RadioGroup value={snap.branch} onValueChange={(b) => b && b !== snap.branch && checkoutBranch(b)}>
-                {#each snap.branches as b (b.name)}
-                  <DropdownMenu.RadioItem value={b.name} class="menu-row font-mono">{branchLabel(b)}</DropdownMenu.RadioItem>
-                {/each}
-              </DropdownMenu.RadioGroup>
-            </DropdownMenu.SubContent>
-          </DropdownMenu.Sub>
-          <DropdownMenu.CheckboxItem closeOnSelect={false} class="menu-row" checked={review} onCheckedChange={(c) => pickMode(c ? 'review' : 'play')}>Review mode</DropdownMenu.CheckboxItem>
-          {#if review}
-            <DropdownMenu.CheckboxItem closeOnSelect={false} class="menu-row" checked={app.reveal} onCheckedChange={(c) => revealAll(c)}>Reveal all</DropdownMenu.CheckboxItem>
-          {/if}
-          <DropdownMenu.Separator />
-        {/if}
-        {#if snap}
-          <DropdownMenu.Item class="menu-row" title="Every card in your deck and where each copy is" onSelect={() => openDeckList(app.human)}><ListIcon aria-hidden="true" />Deck list</DropdownMenu.Item>
-        {/if}
-        {#if phone}
-          <DropdownMenu.Item class="menu-row" onSelect={() => (timelineOpen = true)}><PanelRightIcon aria-hidden="true" />Show timeline</DropdownMenu.Item>
-        {:else}
-          <DropdownMenu.Sub>
-            <DropdownMenu.SubTrigger class="menu-row"><PanelRightIcon aria-hidden="true" />Timeline</DropdownMenu.SubTrigger>
-            <DropdownMenu.SubContent class="board-menu">
-              <DropdownMenu.Item class="menu-row" onSelect={() => (app.panelOpen = !app.panelOpen)}>
-                {#if app.panelOpen}<EyeOffIcon aria-hidden="true" />{:else}<EyeIcon aria-hidden="true" />{/if}{app.panelOpen ? 'Hide' : 'Show'} timeline
-              </DropdownMenu.Item>
-              {#if app.panelOpen}
-                <!-- Beside the board the timeline's control row has no room for
-                     the dock button, so it is here. -->
-                <DropdownMenu.Item class="menu-row" onSelect={() => setPanelAt(bottom ? 'side' : 'bottom')}>
-                  {#if bottom}<PanelRightIcon aria-hidden="true" />{:else}<PanelBottomIcon aria-hidden="true" />{/if}Move timeline {bottom ? 'beside' : 'below'} the board
-                </DropdownMenu.Item>
-              {/if}
-            </DropdownMenu.SubContent>
-          </DropdownMenu.Sub>
-        {/if}
-        <DropdownMenu.CheckboxItem closeOnSelect={false} class="menu-row" title="After a Knock Out, remind me how many prize cards to take" checked={app.prizeReminders} onCheckedChange={(c) => setPrizeReminders(c)}>Prize reminders</DropdownMenu.CheckboxItem>
-        <DropdownMenu.CheckboxItem closeOnSelect={false} class="menu-row" title="Play the assistant's moves on the board as they arrive" checked={app.autoplay} onCheckedChange={(c) => setAutoplay(c)}>Autoplay {app.assistant}'s moves</DropdownMenu.CheckboxItem>
-        <DropdownMenu.Separator />
-        <DropdownMenu.Group aria-labelledby="menu-interface">
-          <DropdownMenu.GroupHeading id="menu-interface">Interface</DropdownMenu.GroupHeading>
-          <DropdownMenu.RadioGroup value={app.theme} onValueChange={(t) => t && setTheme(t)}>
-            {#each THEMES as t (t)}
-              <DropdownMenu.RadioItem closeOnSelect={false} value={t} class="menu-row">{t === 'light' ? 'Light' : 'Dark'}</DropdownMenu.RadioItem>
-            {/each}
-          </DropdownMenu.RadioGroup>
-        </DropdownMenu.Group>
-        <DropdownMenu.Group aria-labelledby="menu-mat">
-          <DropdownMenu.GroupHeading id="menu-mat">Mat</DropdownMenu.GroupHeading>
-          <DropdownMenu.RadioGroup value={app.mat} onValueChange={(m) => m && setMat(m)}>
-            {#each MATS as m (m)}
-              <DropdownMenu.RadioItem closeOnSelect={false} value={m} class="menu-row">{m[0].toUpperCase() + m.slice(1)}</DropdownMenu.RadioItem>
-            {/each}
-          </DropdownMenu.RadioGroup>
-        </DropdownMenu.Group>
-        <!-- At every layout and in the desktop app alike, outside the hosted-only account block. -->
-        <DropdownMenu.Separator />
-        <DropdownMenu.Item class="menu-row" onSelect={() => (app.modal = { kind: 'about' })}><InfoIcon aria-hidden="true" />About tcgreplay</DropdownMenu.Item>
-        {#if app.account}
-          <DropdownMenu.Separator />
-          <div class="account" title={app.accountProvider === 'password' ? 'Signed in with a reviewer account' : 'Signed in with Google'}>{app.account}</div>
-          <form method="POST" action="/auth/logout" onsubmit={() => (app.signingOut = true)} bind:this={signOutForm}>
-            <DropdownMenu.Item class="menu-row" onSelect={() => signOutForm.requestSubmit()}><LogOutIcon aria-hidden="true" />Sign out</DropdownMenu.Item>
-          </form>
-        {/if}
-      </DropdownMenu.Content>
-    </DropdownMenu.Root>
+    {@render menu()}
   </header>
+  {/if}
 
   {#if app.board?.winner}
     <div class="over-banner" role="status">Game over: {nameOf(app.board.winner)} wins ({app.board.win_reason})</div>
@@ -518,19 +669,46 @@
     <div class="reveal-banner">{phone ? 'REVEAL VIEW: every card face up. Post-mortem only.' : 'REVEAL VIEW: both hands, prizes and decks are face up. Post-mortem only.'}</div>
   {/if}
 
-  <div class="body" class:panel={showTimeline && !phone} class:bottom {@attach measureBody}>
-    {#if app.landscapePhone}
+  <div class="body" class:panel={docked} class:bottom {@attach measureBody}>
+    {#if notice}
       <!-- A phone held sideways is too short for the board. -->
       <div class="upright" role="status">
         <span class="phone-icon" aria-hidden="true">📱</span>
         <p>Turn your phone upright to see the board.</p>
       </div>
     {:else}
-    <main data-scope="mat" {@attach measureMain} {@attach phone ? fitBoard : measureBoard} {@attach !phone && !app.wide && fitBoard} {@attach !phone && !app.wide && measureBlocks}>
+    <main data-scope="mat" {@attach measureMain} {@attach measureBoard} {@attach phone && fitBoard} {@attach !phone && !app.wide && !upright && fitBoard} {@attach !phone && !app.wide && !upright && measureBlocks}>
+      {#if phone}
+        <!-- A phone's header is a cell of the board: the connection dot
+             and ☰ (warnings counted on it and listed in it), beside the
+             opponent's counters. -->
+        <header class="phone-head">
+          <span class="dot" class:on={app.connected} title={app.connected ? 'Connected' : 'Reconnecting…'}></span>
+          {#if app.shape === 'phone-compact' && app.board}
+            <!-- The compact form has no strip: the turn tag moves here,
+                 between the dot and ☰, with whose turn it is for a
+                 screen reader. -->
+            {#if app.board.phase === 'setup'}
+              <!-- No turn yet: the setup buttons beside your counters say
+                   so; the cell has no room for a "Setup" tag. -->
+              <span class="sr-only">Setup</span>
+            {:else}
+              <span class="turn-tag">T{app.board.turn}</span>
+              <span class="sr-only">{app.board.current === app.human ? 'Your turn' : `${nameOf(app.board.current)}'s turn`}</span>
+            {/if}
+          {/if}
+          {@render menu()}
+        </header>
+      {/if}
       {#if app.board && app.wide}
         <!-- The landscape mat sizes its cards from the board area, so it
              sits in a box whose container units measure <main>. -->
         <div class="board" style:--bench-n={benchN} {@attach fitBoard}>{@render board()}</div>
+      {:else if app.board && upright}
+        <!-- A tablet held upright sizes its cards from the board area too:
+             its rows are a grid in a box whose container units measure
+             <main>. -->
+        <div class="board portrait" {@attach fitBoard}>{@render board()}</div>
       {:else if app.board}
         {@render board()}
       {:else}
@@ -546,7 +724,18 @@
       {/if}
     </main>
     {/if}
-    {#if showTimeline}
+    {#if app.layout === 'tablet'}
+      <!-- A touch tablet's timeline: a sheet sliding in from the right over
+           the board, under the header, so the board keeps its size. Its ✕,
+           a tap on the board (the scrim) or the header's button closes it.
+           The body keeps its pointer events (the scrim blocks the board),
+           so the header's button and the toasts still take a tap. -->
+      <Sheet.Root bind:open={timelineOpen}>
+        <Sheet.Content side="right" showCloseButton={false} class="timeline-sheet" style="top: {headH}px" overlayProps={{ style: `top: ${headH}px` }} aria-label="Timeline" preventBodyPointerEvents={false} onInteractOutside={keepToggle} onCloseAutoFocus={keepFocus}>
+          <aside class="in-sheet" aria-label="Timeline">{@render timelinePanel()}</aside>
+        </Sheet.Content>
+      </Sheet.Root>
+    {:else if showTimeline}
       <aside class:sheet={phone} aria-label="Timeline">
         {#if !phone && bottom}
           <!-- Drag (or key) the handle to share the height between the
@@ -568,41 +757,7 @@
             <span></span>
           </div>
         {/if}
-        <!-- The panel is a fixed (collapsible="none") Sidebar filling the
-             aside: its header holds the playback controls (or a phone's
-             title and close), its content the timeline. -->
-        <Sidebar.Provider class="timeline-frame min-h-0">
-          <Sidebar.Root collapsible="none" class="timeline-panel w-full h-full">
-            <Sidebar.Header class="timeline-head">
-              {#if phone}
-                <h2>Timeline</h2>
-                <Button variant="ghost" size="icon" class="close" aria-label="Close the timeline" onclick={() => (timelineOpen = false)}><XIcon aria-hidden="true" /></Button>
-              {:else if bottom}
-                <!-- Docked below, one row under the handle ends with the
-                     dock button. -->
-                <div class="aside-head dock-row">
-                  <h2>Timeline</h2>
-                  <PlaybackBar where="dock" />
-                  {@render dockButton()}
-                </div>
-              {:else}
-                <!-- Beside the board the playback controls head the
-                     timeline (the dock button is in ☰, the row having no
-                     room for it). -->
-                <PlaybackBar where="side" />
-              {/if}
-            </Sidebar.Header>
-            <Sidebar.Content class="timeline-content">
-              {#if phone}
-                <Timeline />
-              {:else}
-                <div class="aside-body">
-                  <Timeline rail={bottom} />
-                </div>
-              {/if}
-            </Sidebar.Content>
-          </Sidebar.Root>
-        </Sidebar.Provider>
+        {@render timelinePanel()}
       </aside>
     {/if}
   </div>
@@ -611,7 +766,7 @@
        wraps to. With the timeline beside or below the board, the bar heads
        the timeline instead and only the caption floats. -->
   <div class="overlay">
-    {#if !docked}<PlaybackBar />{/if}
+    {#if !docked && !tabletSheet}<PlaybackBar />{/if}
     {#if app.caption}
       <div class="caption">{app.caption}</div>
     {/if}
@@ -663,6 +818,10 @@
        take more. */
     --cw: clamp(48px, min((100vh - 115px) / 11.1, (var(--main-h, calc(100dvh - 80px)) - 35px - var(--fit, 0px)) / 11.1, (100vw - 360px) / 10, var(--cw-w)), 240px);
     --fs: clamp(var(--fs-12), calc(var(--cw) * 0.15), var(--fs-28));
+    /* Clear of a notch, the Dynamic Island and the home indicator (the
+       page is viewport-fit=cover): every layout keeps inside the safe
+       area, which measureScreen measures. Zero where there is none. */
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   }
   /* --cw-w is the width's limit on today's mat: the widest row is the
      player block (--block-w, measured), the bench (about 4.4 card widths
@@ -674,11 +833,16 @@
   @media (max-height: 820px) { .app { --gutter-y: var(--space-1); } }
   @media (max-height: 740px) { .app { --gutter-y: 0px; } }
   .app.panel-side { --panel-w: calc(var(--panel-col) + var(--gutter)); }
-  /* A touch screen's timeline is 362px: the design's 310px plus one Play
-     button's width (52px), so its playback row fits on one line (growing
-     with a very wide screen, as the desktop's does). */
-  .app.tablet { --panel-col: clamp(362px, 18vw, var(--timeline-width-max)); }
   .app.reveal { border: 6px solid var(--warn-line); }
+  /* The safe-area insets as padding, for measureScreen: a box with no size
+     of its own that never shows. */
+  .safe-probe {
+    position: fixed;
+    inset: 0;
+    visibility: hidden;
+    pointer-events: none;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  }
   /* With no timeline beside the board, the board takes the full width (see
      --cw in app.css). With the timeline below, the board also keeps 200px of
      height for it, and the timeline fills whatever height the board leaves. */
@@ -693,9 +857,6 @@
   .app.panel-bottom {
     --dock-h: 220px;
     --cw: clamp(40px, min((100vh - 120px - var(--dock-h)) / 11.1, (var(--main-h, calc(100dvh - 300px)) - 40px - var(--fit, 0px)) / 11.1, (100vw - 64px) / 10, var(--cw-w)), 240px);
-  }
-  @media (pointer: coarse) {
-    .app.panel-bottom { --cw: clamp(48px, min((100vh - 120px - var(--dock-h)) / 11.1, (var(--main-h, calc(100dvh - 300px)) - 40px - var(--fit, 0px)) / 11.1, (100vw - 64px) / 10, var(--cw-w)), 240px); }
   }
   /* The landscape mat (app.wide) fills the window and sizes its cards
      from the board area: <main> is a size container, and .board inside it
@@ -739,43 +900,233 @@
      yours bottom left. */
   .board > .seat-name.top { position: absolute; top: 8px; left: 12px; z-index: 6; padding: 0; text-align: left; }
   .board > .seat-name:not(.top) { position: absolute; bottom: 8px; left: 12px; z-index: 7; padding: 0; text-align: left; }
-  /* Phone: the board fits the screen and never scrolls; only the hand, a
-     bench of more than five and the menus do. --cw is a benched card's
-     width, the design's 56px, or smaller when the board area is short:
-     the cards (two Benches, two Active cards and the hand, whose cards
-     are your Active's size up to 70px) are about 7.79 --cw tall, beside
-     284px of counters, strip, Bench readouts, panel padding, the 10px foot
-     and the least gaps between the rows (290px on touch, whose Stadium is
-     a fingertip wide); a busy board gives up --fit as well (fitBoard). */
+  /* A tablet held upright (design shadcn-duo, "Tablet, upright"): the
+     board's rows, top to bottom, are the opponent's player bar and Bench,
+     both Actives, the turn strip, your Bench and your player bar, their
+     spare height spread evenly; the hands are strips in its top and
+     bottom margins (Hand.svelte), yours showing about two thirds of each
+     card. --cw is a benched card's width: five Bench cards across the
+     width (--t-across card widths beside --t-wrest), or the height left
+     over when that is smaller (--t-k card widths beside --t-rest), less
+     --fit when a busy board would still run past the screen (fitBoard).
+     The constants come from lib/layout.js (TABLET_UP). */
+  .app[data-layout='tablet-upright'] main { container-type: size; }
+  .board.portrait {
+    --cw: max(48px, min((100cqw - var(--t-wrest)) / var(--t-across), (100cqh - var(--t-rest) - var(--fit, 0px)) / var(--t-k)));
+    --strip-h: max(var(--touch-target), calc(var(--cw) * 88 / 63 * 0.67));
+    /* The hands keep 4px from the player bars: the height goes to the
+       cards. */
+    --gap-edge: var(--space-1);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'oppbar' 'oppb' 'act' 'strip' 'myb' 'mybar';
+    align-content: space-evenly;
+    row-gap: var(--space-2);
+  }
+  /* Phone upright (layout A, design shadcn-duo): the board fits the screen
+     and never scrolls; only the hand, a Bench of more than five and the
+     menus do. --cw is a benched card's width: as large as the height left
+     over allows, up to five Bench cards across the width (no cap). The card
+     rows (two Benches, the Actives' row at 1.07 --cw and the hand at 1.07
+     --cw) are --a-k card widths tall, beside --a-rest of counters, strip,
+     Bench readouts, padding and least gaps; the constants come from
+     lib/layout.js (PHONE_A), which decides the compact form from the same
+     numbers. A busy board gives up --fit as well (fitBoard). */
   .app.phone {
-    --phone-rest: 284px;
-    --cw: clamp(40px, min(56px, (100vw - 72px) / 5, (var(--main-h, calc(100dvh - 52px)) - var(--phone-rest) - var(--fit, 0px)) / 7.79), 56px);
+    --cw: clamp(40px, min((var(--main-w, 100vw) - var(--a-wrest)) / 5, (var(--main-h, 100dvh) - var(--a-rest) - var(--fit, 0px)) / var(--a-k)), 200px);
     --fs: var(--fs-13);
     --gutter: 0px;
     --gutter-y: 0px;
+    /* The header's cell: 12px in, the dot, 8px, then ☰. */
+    --head-w: 72px;
   }
-  /* The board's eight rows spread evenly down the screen, as the design
-     has them: the ::before is an empty first row, so the gap under the
-     header matches the gaps between the rows, and the hand sits 10px off
-     the foot. */
-  @media (pointer: coarse) { .app.phone { --phone-rest: 290px; } }
-  .app.phone main { justify-content: space-between; row-gap: var(--space-1); padding: 0 0 10px; overflow: hidden; border-radius: 0; }
-  .app.phone main::before { content: ''; order: -1; }
-  .app.phone main > .seat-name { order: 0; }
-  /* A phone's header: a slim light bar of the dot, the turn tag and whose
-     turn it is, then the warnings and ☰. */
-  .app.phone header {
+  /* The board's rows, spread evenly down the screen:
+       the header (dot, ☰) | the opponent's counters
+       the opponent's Bench
+       your Active         | the opponent's Active
+       the strip: the Stadium, the turn, Coin and End turn
+       your Bench
+       your counters
+       your hand
+     Columns put the header's cell at the start and split the Actives' row
+     in half. The gap between rows is a row-gap, which fitBoard counts. */
+  .app.phone main {
+    display: grid;
+    grid-template-columns: var(--head-w) calc(50% - var(--head-w)) minmax(0, 1fr);
+    grid-template-rows: repeat(7, auto);
+    grid-template-areas:
+      'head oppc oppc'
+      'oppb oppb oppb'
+      'actm actm acto'
+      'strip strip strip'
+      'myb myb myb'
+      'myc myc myc'
+      'hand hand hand';
+    align-content: space-between;
+    /* A board that gives up room (--fit, its cards at a fingertip's 44px
+       already on a short screen with both banners) closes its gaps to 2px
+       and its foot to 2px first. fitBoard reads both as it measures. */
+    row-gap: clamp(2px, 4px - var(--fit, 0px) / 8, 4px);
+    padding: 0 0 clamp(2px, 10px - var(--fit, 0px), 10px);
+    overflow: hidden;
+    border-radius: 0;
+  }
+  /* The opponent's status (hosted play) takes a slim row above the rest. */
+  .app.phone main:has(> .seat-name.top) {
+    grid-template-rows: repeat(8, auto);
+    grid-template-areas:
+      'stat stat stat'
+      'head oppc oppc'
+      'oppb oppb oppb'
+      'actm actm acto'
+      'strip strip strip'
+      'myb myb myb'
+      'myc myc myc'
+      'hand hand hand';
+  }
+  .app.phone main > .seat-name { grid-area: stat; }
+  /* The compact form (design shadcn-duo, "Phone, upright, compact"): layout
+     A with one row fewer, for short screens (Safari's toolbars on the Duo
+     folded, an iPhone SE). The strip's row goes: the Stadium (--stad-w
+     wide) sits between the Actives, the turn tag in the header's cell,
+     Coin and End turn at the right of your counters (ctrl, as wide as
+     they need). The columns keep the Actives' halves equal: the header's
+     cell | the rest of your half | the Stadium | the opponent's half, whose
+     last part is ctrl's column. --cw uses the compact constants
+     (PHONE_COMPACT), the card rows being layout A's. */
+  .app[data-layout='phone-compact'] {
+    --cw: clamp(40px, min((var(--main-w, 100vw) - var(--a-wrest)) / 5, (var(--main-h, 100dvh) - var(--c-rest) - var(--fit, 0px)) / var(--c-k)), 200px);
+    /* 12px in, the dot, the turn tag, ☰. */
+    --head-w: 116px;
+    --stad-w: max(var(--touch-target), calc(var(--cw) * 0.8));
+  }
+  .app[data-layout='phone-compact'] main {
+    grid-template-columns: var(--head-w) calc(50% - var(--head-w) - var(--stad-w) / 2) var(--stad-w) minmax(0, 1fr) auto;
+    grid-template-rows: repeat(6, auto);
+    grid-template-areas:
+      'head oppc oppc oppc oppc'
+      'oppb oppb oppb oppb oppb'
+      'actm actm stad acto acto'
+      'myb myb myb myb myb'
+      'myc myc myc myc ctrl'
+      'hand hand hand hand hand';
+  }
+  .app[data-layout='phone-compact'] main:has(> .seat-name.top) {
+    grid-template-rows: repeat(7, auto);
+    grid-template-areas:
+      'stat stat stat stat stat'
+      'head oppc oppc oppc oppc'
+      'oppb oppb oppb oppb oppb'
+      'actm actm stad acto acto'
+      'myb myb myb myb myb'
+      'myc myc myc myc ctrl'
+      'hand hand hand hand hand';
+  }
+  /* Phone sideways (layout B, design shadcn-duo): four card rows down the
+     middle, the opponent's Bench, the Stadium then your Active then the
+     opponent's, your Bench and your hand; the left column holds the
+     opponent's counters at the top and yours at the bottom, each a
+     two-across grid; the right column ☰ at the top and the turn, Coin,
+     Draw and End turn at the bottom. Each card row is one card tall, so
+     --cw is the height left over (less --b-rest) over four cards' heights
+     (--b-k), or the width beside the columns (--b-cols) over five Bench
+     cards (PHONE_B in lib/layout.js). */
+  /* A phone's safe-area insets (a sideways notch, the home indicator)
+     show the mat's colour, as the board runs to the screen's edges. */
+  .app.phone { background: var(--mat-surface); }
+  .app[data-layout='phone-sideways'] {
+    --cw: clamp(40px, min((var(--main-w, 100vw) - var(--b-cols)) / 5, (var(--main-h, 100dvh) - var(--b-rest) - var(--fit, 0px)) / var(--b-k)), 200px);
+    --stad-w: max(var(--touch-target), calc(var(--cw) * 0.8));
+  }
+  .app[data-layout='phone-sideways'] main {
+    grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-rows: repeat(4, auto);
+    grid-template-areas:
+      'oppc oppb oppb oppb head'
+      'oppc stad actm acto ctrl'
+      'myc myb myb myb ctrl'
+      'myc hand hand hand ctrl';
+    row-gap: 2px;
+    padding: 0 0 2px;
+  }
+  .app[data-layout='phone-sideways'] main:has(> .seat-name.top) {
+    grid-template-rows: repeat(5, auto);
+    grid-template-areas:
+      'stat stat stat stat stat'
+      'oppc oppb oppb oppb head'
+      'oppc stad actm acto ctrl'
+      'myc myb myb myb ctrl'
+      'myc hand hand hand ctrl';
+  }
+  .app[data-layout='phone-sideways'] .phone-head { align-self: start; justify-content: flex-end; padding: 0 var(--space-2) 0 var(--space-1); }
+  /* During setup the controls (Coin, Mulligan, who goes first) are too
+     wide to sit beside your counters: they take a row of their own under
+     them, and the cards give up the room (fitBoard). */
+  .app[data-layout='phone-compact'] main:has(:global(.strip.setup)) {
+    grid-template-rows: repeat(7, auto);
+    grid-template-areas:
+      'head oppc oppc oppc oppc'
+      'oppb oppb oppb oppb oppb'
+      'actm actm stad acto acto'
+      'myb myb myb myb myb'
+      'myc myc myc myc myc'
+      'ctrl ctrl ctrl ctrl ctrl'
+      'hand hand hand hand hand';
+  }
+  .app[data-layout='phone-compact'] main:has(> .seat-name.top):has(:global(.strip.setup)) {
+    grid-template-rows: repeat(8, auto);
+    grid-template-areas:
+      'stat stat stat stat stat'
+      'head oppc oppc oppc oppc'
+      'oppb oppb oppb oppb oppb'
+      'actm actm stad acto acto'
+      'myb myb myb myb myb'
+      'myc myc myc myc myc'
+      'ctrl ctrl ctrl ctrl ctrl'
+      'hand hand hand hand hand';
+  }
+  /* No game yet: the header, then the landing. */
+  .app.phone main:has(> .landing) { display: flex; flex-direction: column; }
+  /* A phone's header, a cell of the board in the mat's colours: the dot
+     and ☰, with the warnings counted on ☰. */
+  .phone-head {
+    grid-area: head;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--touch-target);
+    padding: 0 0 0 var(--space-3);
+    border: 0;
+    background: none;
+    font-size: var(--fs-ui);
+  }
+  .phone-head .turn-tag { flex: none; }
+  .phone-head :global(.burger) { border-radius: var(--space-2); }
+  .phone-head :global(.burger svg) { width: 20px; height: 20px; }
+  .badge { display: none; }
+  .app.phone .badge {
+    display: block;
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--warn-line);
+    background: var(--warn-bg);
+    color: var(--warn-ink);
+    font: var(--fw-num) var(--fs-num-s)/16px var(--font-mono);
+  }
+  /* Over the "turn your phone upright" notice, a slim bar: the dot, the
+     turn and ☰. */
+  .app.phone header:not(.phone-head) {
     flex-wrap: nowrap;
     min-height: calc(var(--space-12) + var(--space-1));
     gap: 10px;
     padding: 0 10px 0 14px;
     font-size: var(--fs-ui);
   }
-  .app.phone header button { border-radius: var(--space-2); }
-  .app.phone header :global(.burger) { border-radius: var(--space-2); }
-  .app.phone header :global(.burger svg) { width: 20px; height: 20px; }
-  .app.phone header :global(.warn) { gap: var(--space-1); padding: 0 10px; font-size: var(--fs-13); }
-  .app.phone header :global(.warn svg) { width: 16px; height: 16px; }
   .turn-tag {
     padding: 3px 7px;
     border-radius: var(--radius-xs);
@@ -784,32 +1135,6 @@
     font: var(--fw-num) var(--fs-ui-s) var(--font-mono);
   }
   .whose { font-size: var(--fs-ui-title); font-weight: var(--fw-ui-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  /* A short phone has no room for the bar: the dot and ☰ sit at the start
-     of the opponent's counters (CounterBar leaves room for them), the
-     warnings counted on ☰, and the turn tag and whose turn it is move to
-     the strip, over the Stadium's name (Strip.svelte). */
-  .badge { display: none; }
-  @media (max-height: 739px) {
-    .app.phone { position: relative; }
-    /* No room to spare: the rows may close up entirely. */
-    .app.phone main { row-gap: 0; }
-    .app.phone header { position: absolute; top: 0; left: 0; z-index: 6; min-height: 0; gap: 6px; padding: var(--space-1) 4px var(--space-1) 8px; background: none; border: 0; }
-    .app.phone header :is(.turn-tag, .whose, .spacer), .app.phone header :global(.warn) { display: none; }
-    .app.phone .badge {
-      display: block;
-      position: absolute;
-      top: -6px;
-      right: -6px;
-      min-width: 18px;
-      height: 18px;
-      padding: 0 4px;
-      border-radius: var(--radius-pill);
-      border: 1px solid var(--warn-line);
-      background: var(--warn-bg);
-      color: var(--warn-ink);
-      font: var(--fw-num) var(--fs-num-s)/16px var(--font-mono);
-    }
-  }
   header :global(.burger) { position: relative; }
   .warning {
     margin: 2px 4px;
@@ -821,18 +1146,36 @@
     color: var(--warn-ink);
     font-size: var(--fs-ui-s);
   }
+  /* A phone's sheet fills the screen, its contents clear of a notch or
+     the home indicator. */
   aside.sheet {
     position: fixed;
     inset: 0;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
     z-index: 65;
     max-height: none;
     border: 0;
     border-radius: 0;
   }
-  /* A phone's sheet heads its lines with the title and a round close. */
-  aside.sheet :global(.timeline-head) { flex-direction: row; align-items: center; justify-content: space-between; padding: var(--space-1) var(--space-2) var(--space-1) 14px; border-bottom: 1px solid var(--ui-border); }
-  aside.sheet :global(.close) { width: var(--touch-target); height: var(--touch-target); padding: 0; }
-  aside.sheet :global(.close svg) { width: 18px; height: 18px; }
+  /* A sheet heads its lines with the title and a round close (a tablet's
+     with its playback controls under them). */
+  aside:is(.sheet, .in-sheet) :global(.timeline-head) { border-bottom: 1px solid var(--ui-border); }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-1) var(--space-2) var(--space-1) 14px; }
+  aside :global(.close) { width: var(--touch-target); height: var(--touch-target); padding: 0; }
+  aside :global(.close svg) { width: 18px; height: 18px; }
+  /* A touch tablet's sheet: the touch timeline's 362px (the design's 310px
+     plus one Play button's width, so its playback row fits on one line),
+     growing with a very wide screen, never more than 90% of it; under the
+     header, over the board. */
+  :global(.timeline-sheet[data-slot='sheet-content']) {
+    width: min(90vw, clamp(362px, 18vw, var(--timeline-width-max)));
+    max-width: none;
+    height: auto;
+    bottom: 0;
+    gap: 0;
+    padding: 0;
+  }
+  aside.in-sheet { flex: 1; min-height: 0; border: 0; border-radius: 0; max-height: none; position: static; }
   .upright { background: var(--mat-surface); color: var(--mat-ink); font-size: var(--fs-16); flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; text-align: center; }
   .phone-icon { font-size: var(--fs-40); display: inline-block; transform: rotate(90deg); }
 
@@ -948,8 +1291,8 @@
      its cards can give (--fit grows past what the cards' least size
      allows: a touch screen's busy mat under a banner), so the window
      still never scrolls. */
-  .app:not(.landscape, .phone) main { padding: max(0px, 14px - var(--fit, 0px) / 4) 22px; justify-content: space-between; }
-  .app:not(.landscape, .phone) main > :global(.hand) { order: 6; }
+  .app:not(.landscape, .phone, [data-layout='tablet-upright']) main { padding: max(0px, 14px - var(--fit, 0px) / 4) 22px; justify-content: space-between; }
+  .app:not(.landscape, .phone, [data-layout='tablet-upright']) main > :global(.hand) { order: 6; }
   aside {
     background: var(--panel);
     color: var(--ink);
@@ -1037,6 +1380,11 @@
   /* On a touch screen every header control is at least a fingertip's 44px. */
   @media (pointer: coarse) {
     .app:not(.phone) header { min-height: 60px; }
+    /* A tablet held upright keeps its header on one row: the mark alone,
+       the game's name giving way (it truncates), the connection its dot
+       alone and Reveal all in ☰. */
+    .app[data-layout='tablet-upright'] header { flex-wrap: nowrap; }
+    .app[data-layout='tablet-upright'] .brand strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     header :global(.warn) { min-width: var(--touch-target); height: var(--touch-target); justify-content: center; }
     /* The switch is shadcn's small toggle: its row, with the label (the
        label is a target too), is a fingertip tall. */

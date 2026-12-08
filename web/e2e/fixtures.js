@@ -258,6 +258,14 @@ export function isWide(testInfo) {
   return testInfo.project.name === 'wide';
 }
 
+// isLandscape reports whether the test runs on a profile whose default
+// size gives the landscape mat: the big monitor, and the tablet held
+// sideways (1024×768 touch, 640px tall or more). isWide stays for the
+// checks that need a mouse.
+export function isLandscape(testInfo) {
+  return ['wide', 'tablet'].includes(testInfo.project.name);
+}
+
 // discardTop finds where a seat's top discard card lies on the mat: the
 // "Top of discard" block on today's mat, the pile on the landscape mat.
 export function discardTop(page, seat = 'p1') {
@@ -346,6 +354,48 @@ export async function timelineItem(page, name) {
   const item = page.getByRole('menuitem', { name, exact: true });
   await expect(item).toBeVisible();
   return item;
+}
+
+// isTablet reports whether the test runs in the touch tablet profile,
+// whose timeline is a sheet sliding in over the board from the right.
+export function isTablet(testInfo) {
+  return testInfo.project.name === 'tablet';
+}
+
+// timelineSheet is a touch tablet's timeline sheet: a dialog named
+// "Timeline" holding the timeline's aside.
+export function timelineSheet(page) {
+  return page.getByRole('dialog', { name: 'Timeline' });
+}
+
+// showTimeline opens the timeline where it waits behind a control: a
+// phone's full-screen sheet (☰ → Show timeline) or a touch tablet's sheet
+// over the board (the header's Show timeline button), waiting for the
+// tablet's to finish sliding in. With a mouse the timeline is already
+// beside the board (or wherever the test put it), so nothing is done.
+export async function showTimeline(page, testInfo) {
+  if (isPhone(testInfo)) {
+    await page.getByRole('button', { name: 'Menu' }).tap();
+    await page.getByRole('menuitem', { name: 'Show timeline' }).tap();
+    await expect(page.locator('aside.sheet')).toBeVisible();
+  } else if (isTouch(testInfo)) {
+    await page.locator('header').getByRole('button', { name: 'Show timeline', exact: true }).tap();
+    await expect(timelineSheet(page).getByRole('complementary', { name: 'Timeline' })).toBeVisible();
+    await settleSheet(page);
+  }
+}
+
+// settleSheet waits for a tablet's timeline sheet to finish sliding in or
+// out (its animations, and its scrim's).
+export async function settleSheet(page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.target?.closest?.('[data-slot^="sheet-"]') && a.effect.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished.catch(() => {})),
+    ),
+  );
 }
 
 // branchItems opens ☰'s Branch submenu on a phone (☰ must be open) and
