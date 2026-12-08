@@ -446,7 +446,11 @@
       height: 100dvh;
       max-height: none;
       border-radius: 0;
+      /* Clear of a sideways phone's notch (the insets are zero upright). */
+      padding-left: calc(var(--space-6) + env(safe-area-inset-left, 0px));
+      padding-right: calc(var(--space-6) + env(safe-area-inset-right, 0px));
     }
+    .view-dialog.phone.touch > [data-slot='dialog-close'] { right: calc(var(--space-3) + env(safe-area-inset-right, 0px)); }
     /* A card dragged out of a view lands on the board: the view lets the
        pointer through and fades while the drag lasts. Important, as
        bits-ui sets the dialog's pointer events inline. */
@@ -555,7 +559,7 @@
   :global(.view-dialog.lv:not(.phone)) .vh.search .hr:first-child { flex: 0 1 auto; min-width: 8em; }
   :global(.view-dialog.lv:not(.phone)) .vh.search .tools { flex: 1 1 auto; justify-content: flex-end; }
   :global(.view-dialog.lv:not(.phone)) .vh.search .field { flex: 0 1 360px; }
-  :global(.view-dialog.lv.phone) { padding: 0; }
+  :global(.view-dialog.lv.phone) { padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); }
   :global(.view-dialog.lv.phone) .vh { padding: var(--space-3) 56px var(--space-3) var(--space-4); gap: var(--space-2); }
   .lvbody { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-3); }
   :global(.view-dialog.phone) .lvbody { padding: var(--space-3) var(--space-4) 0; }

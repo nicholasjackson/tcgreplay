@@ -4,7 +4,7 @@
 // the defaults when the browser's storage is unavailable. The board's text
 // is set in IBM Plex, served here from testdata/fonts in place of Google
 // Fonts, with system fonts standing in when Google Fonts cannot be reached.
-import { test, expect, isTouch, pile } from './fixtures.js';
+import { test, expect, isTouch, isTablet, pile, showTimeline } from './fixtures.js';
 
 const menu = (page) => page.getByRole('button', { name: 'Menu' });
 
@@ -101,7 +101,8 @@ test('changing the theme and the mat changes colours only: every element keeps i
 });
 
 // PARTS opens each part of the board in turn: none, ☰, a card's menu (a
-// tap, or with a mouse a right click) and a pile view.
+// tap, or with a mouse a right click), a pile view and a tablet's
+// timeline sheet.
 const PARTS = {
   board: async () => {},
   '☰': async (page) => {
@@ -117,6 +118,12 @@ const PARTS = {
   'a pile view': async (page) => {
     await pile(page, 'Discard').click();
     await expect(page.locator('[data-kind]')).toBeVisible();
+  },
+  // A touch tablet's timeline is a sheet over the board, closed at load:
+  // open it so its colours are checked too (elsewhere the timeline is
+  // already in the board part, or a phone's sheet).
+  'the timeline sheet': async (page, testInfo) => {
+    if (isTablet(testInfo)) await showTimeline(page, testInfo);
   },
 };
 

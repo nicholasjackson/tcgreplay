@@ -163,9 +163,17 @@ test('on a phone, the drawer leaves the top of the board in view and nothing in 
 
 test('on a tablet, the card sits left of the actions and only the actions scroll', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'tablet', 'the side-by-side panel is the tablet');
-  // The Active's actions fit a 768px-tall panel, so a shorter tablet
-  // window makes them taller than the panel.
-  await page.setViewportSize({ width: 1024, height: 560 });
+  // A tablet held sideways at 1180×820 (an iPad): the landscape mat, still
+  // a tablet's side-by-side panel. (A window under 640px tall, the old
+  // 1024×560 check, is a phone held sideways now.)
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await expect.poll(() => page.locator('.app').getAttribute('data-layout')).toBe('landscape');
+  // The Active's actions fit that panel as they start, so a Tool and a
+  // stack of Energy, each a row in the Attached list, make them taller.
+  await act(page, 'move', { iid: 'p1-9', to: 'active', as: 'tool' });
+  for (const iid of ['p1-17', 'p1-18', 'p1-19', 'p1-20', 'p1-21', 'p1-22', 'p1-58']) await act(page, 'move', { iid, to: 'active', as: 'energy' });
+  await page.reload();
+  await expect(page.locator('header .dot.on')).toBeVisible();
   await openActions(page, active(page), testInfo);
   await expect(sheet(page)).toHaveAttribute('data-mode', 'tablet');
 

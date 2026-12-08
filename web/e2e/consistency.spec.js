@@ -11,7 +11,7 @@
 // a button group, whose inner corners are square by design, and the height
 // of a control whose words run onto a second line (a timeline line). Menu
 // items show focus by their highlight, not a ring, alike everywhere.
-import { test, expect, isTouch, isPhone, pile, settle } from './fixtures.js';
+import { test, expect, isTouch, isPhone, isTablet, pile, settle, showTimeline } from './fixtures.js';
 
 const CONTROLS = [
   '[data-slot=button]',
@@ -115,7 +115,7 @@ async function tap(target, testInfo) {
 }
 
 // containers opens each part in turn — the board alone, ☰, a card's menu,
-// a pile view and, on a phone, the timeline's sheet — calling look on each,
+// a pile view and, on a phone or a tablet, the timeline's sheet — calling look on each,
 // and closes it again.
 async function containers(page, testInfo, look) {
   const still = async () => {
@@ -145,10 +145,10 @@ async function containers(page, testInfo, look) {
   await look('pile view');
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-kind]')).toHaveCount(0);
-  if (isPhone(testInfo)) {
-    await tap(page.getByRole('button', { name: 'Menu' }), testInfo);
-    await tap(page.getByRole('menuitem', { name: 'Show timeline' }), testInfo);
-    await expect(page.locator('aside.sheet')).toBeVisible();
+  // A phone's timeline is a full-screen sheet behind ☰, a touch tablet's a
+  // sheet over the board behind the header's button.
+  if (isPhone(testInfo) || isTablet(testInfo)) {
+    await showTimeline(page, testInfo);
     await still();
     await look('timeline');
   }

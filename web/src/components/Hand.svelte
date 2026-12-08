@@ -9,8 +9,9 @@
   // their own (edge): yours along the bottom, cropped to each card's top
   // strip, a card lifting whole above it on roll-over or focus; the
   // opponent's (small) along the top, turned 180° to face their owner
-  // across the table. A hand too long for the mat scrolls sideways, each
-  // edge with cards past it fading with a count. Today's mat and the phone
+  // across the table; a tablet held upright has the same strips, yours
+  // showing about two thirds of each card. A hand too long for the mat
+  // scrolls sideways, each edge with cards past it fading with a count. Today's mat and the phone
   // count the opponent's hand in a chip instead (Side.svelte,
   // CounterBar.svelte).
   import { app, cardInfo, openSheet } from '../lib/store.svelte.js';
@@ -63,9 +64,10 @@
     return info.category || '';
   }
   const phone = $derived(app.layout === 'phone');
-  const peek = $derived(app.wide && small);
-  // edge: the landscape mat's strips, yours (bottom) or the opponent's.
-  const edge = $derived(app.wide);
+  // edge: the landscape mat's strips, yours (bottom) or the opponent's;
+  // a tablet held upright has them too.
+  const edge = $derived(app.wide || app.shape === 'tablet-upright');
+  const peek = $derived(edge && small);
   // past is how many slots are scrolled off each end of an edge strip.
   let past = $state({ left: 0, right: 0 });
   // hidden counts the cards past the right edge of the phone's sideways
@@ -230,14 +232,14 @@
     pointer-events: none;
   }
 
-  /* Phone: a flat strip of 70px cards along the bottom that scrolls
-     sideways, under your counters; it stays on screen, the board fitting
-     above it. On a short screen, or under banners, the cards shrink with
-     the board's (1.25 --cw, as your Active card). */
+  /* Phone: a flat strip of cards along the bottom that scrolls sideways,
+     under your counters; it stays on screen, the board fitting above it.
+     Its cards are the Actives' size (1.07 --cw), growing and shrinking
+     with the board's. */
   .hand.phone {
-    --hw: min(70px, calc(var(--cw) * 1.25));
+    --hw: calc(var(--cw) * 1.07);
     --gap: var(--space-2);
-    order: 8;
+    grid-area: hand;
     flex: none;
     justify-content: safe center;
     align-items: center;
@@ -252,6 +254,9 @@
     background: var(--mat-surface);
   }
   .hand.phone .cards :global(.card) { box-shadow: none; }
+  /* Phone sideways (layout B): your hand is the fourth card row down the
+     middle, one card (a benched card's width) tall, 4px in. */
+  :global(.app[data-layout='phone-sideways']) .hand.phone { --hw: var(--cw); padding: 0 var(--space-1); }
   /* The row is exactly a card tall, so a stack's count sits inside it, as
      on the opponent's cropped row (below). */
   .hand.phone .dup { top: 2px; right: 2px; }
@@ -370,4 +375,11 @@
   .strip.top .hand.edge { height: var(--peek-h); }
   .peek .cards { align-items: flex-end; height: 100%; }
   .peek .copy { rotate: 180deg; }
+  /* A tablet held upright shows about two thirds of each of your cards
+     along the bottom edge, at least a fingertip tall (App.svelte reserves
+     the same room). */
+  :global(.app[data-layout='tablet-upright']) .strip { --strip-h: max(var(--touch-target), calc(var(--card-h) * 0.67)); }
+  /* Its hands fill the width, so the tally beside them goes: each player
+     bar counts its hand (PlayerBar.svelte). */
+  :global(.app[data-layout='tablet-upright']) .tally { display: none; }
 </style>

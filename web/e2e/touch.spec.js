@@ -1,7 +1,7 @@
 // Touch-friendly controls: fingertip-sized targets, no hover-only effects
 // on a touch screen (hover kept for the mouse), the timeline's buttons
 // shown without a hover, and cards a long touch cannot select.
-import { test, expect, act, isTouch, pile, isPhone, branchItems, settle } from './fixtures.js';
+import { test, expect, act, isTouch, pile, isPhone, branchItems, settle, showTimeline, settleSheet, timelineSheet } from './fixtures.js';
 
 const hand = (page) => page.getByRole('list', { name: 'p1 hand' });
 const region = (page, name) => page.getByRole('region', { name, exact: true });
@@ -79,10 +79,11 @@ test('every control in a pile view is at least 44×44 on a touch screen', async 
   test.skip(!isTouch(testInfo), 'touch screens');
   await pile(page, 'Discard').tap();
   await expect(page.locator('[data-kind]')).toBeVisible();
+  await settle(page); // the view zooms in as it opens
   expect(await tooSmall(page)).toEqual([]);
 });
 
-test('every control in ☰, its Timeline submenu and a phone\'s timeline sheet is at least 44×44 on a touch screen', async ({ page }, testInfo) => {
+test('every control in ☰, its Timeline submenu and the timeline sheet is at least 44×44 on a touch screen', async ({ page }, testInfo) => {
   test.skip(!isTouch(testInfo), 'touch screens');
   await page.getByRole('button', { name: 'Menu' }).tap();
   await expect(page.getByRole('menu').first()).toBeVisible();
@@ -90,9 +91,16 @@ test('every control in ☰, its Timeline submenu and a phone\'s timeline sheet i
   expect(await tooSmall(page)).toEqual([]);
   const sub = page.getByRole('menuitem', { name: 'Timeline', exact: true });
   if (await sub.count()) {
-    // A tablet's Timeline submenu.
+    // A tablet's Timeline submenu, whose Show timeline slides the
+    // timeline's sheet in over the board.
     await sub.tap();
     await expect(page.getByRole('menu')).toHaveCount(2);
+    await settle(page);
+    expect(await tooSmall(page)).toEqual([]);
+    await page.getByRole('menuitem', { name: 'Show timeline', exact: true }).tap();
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(timelineSheet(page).getByRole('complementary', { name: 'Timeline' })).toBeVisible();
+    await settleSheet(page);
     await settle(page);
     expect(await tooSmall(page)).toEqual([]);
   } else {
@@ -104,7 +112,59 @@ test('every control in ☰, its Timeline submenu and a phone\'s timeline sheet i
   }
 });
 
+// A phone held sideways (the iPhone Duo folded, 678×466) gets layout B on
+// the tablet profile's touch screen: its board, ☰ and a card's menu keep
+// every control a fingertip wide too.
+test('every control on the phone sideways board, in ☰ and in a card\'s menu is at least 44×44 at 678×466', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'tablet', 'a touch screen resized to a phone held sideways');
+  await page.setViewportSize({ width: 678, height: 466 });
+  await expect.poll(() => page.locator('.app').getAttribute('data-layout')).toBe('phone-sideways');
+  await expect(page.locator('main')).toBeVisible();
+  await settle(page);
+  expect(await tooSmall(page), 'the board').toEqual([]);
+
+  await page.getByRole('button', { name: 'Menu' }).tap();
+  await expect(page.getByRole('menu').first()).toBeVisible();
+  await settle(page);
+  expect(await tooSmall(page), '☰').toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+
+  await titled(region(page, 'p1 Active'), 'Makuhita (p1-5)').tap();
+  await expect(page.locator('[data-mode="phone"]')).toBeVisible();
+  await settle(page); // the Drawer slides up as it opens
+  expect(await tooSmall(page), 'a card\'s menu').toEqual([]);
+});
+
 // scaleOf is a card's current scale from its computed transform.
+// Every touch layout keeps every control a fingertip wide, on the board,
+// in ☰ and in a card's menu: phone upright and its compact form (the Duo
+// folded, without and with Safari's toolbars), phone sideways, tablet
+// upright and the landscape mat (the Duo open, either way up).
+for (const [width, height, layout] of [[466, 678, 'phone-upright'], [466, 490, 'phone-compact'], [678, 466, 'phone-sideways'], [669, 951, 'tablet-upright'], [951, 669, 'landscape']]) {
+  test(`every control on the ${layout} board, in ☰ and in a card's menu is at least 44×44 at ${width}×${height}`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'tablet', 'a touch screen resized to each layout');
+    await page.setViewportSize({ width, height });
+    await page.reload();
+    await expect(page.locator('header .dot.on')).toBeVisible();
+    await expect.poll(() => page.locator('.app').getAttribute('data-layout')).toBe(layout);
+    await settle(page);
+    expect(await tooSmall(page), 'the board').toEqual([]);
+
+    await page.getByRole('button', { name: 'Menu' }).tap();
+    await expect(page.getByRole('menu').first()).toBeVisible();
+    await settle(page);
+    expect(await tooSmall(page), '☰').toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+
+    await titled(region(page, 'p1 Active'), 'Makuhita (p1-5)').tap();
+    await expect(sheet(page)).toBeVisible();
+    await settle(page); // a phone's Drawer slides up as it opens
+    expect(await tooSmall(page), 'a card\'s menu').toEqual([]);
+  });
+}
+
 function scaleOf(card) {
   return card.evaluate((el) => {
     const t = getComputedStyle(el).transform;
@@ -134,12 +194,10 @@ test('with a mouse, hover enlarges a card and shows the quick damage buttons', a
 
 test('the timeline shows its rewind and play buttons on a touch screen, and they work', async ({ page }, testInfo) => {
   test.skip(!isTouch(testInfo), 'touch screens');
-  // A phone keeps the timeline behind ☰.
-  if (isPhone(testInfo)) {
-    await page.getByRole('button', { name: 'Menu' }).tap();
-    await page.getByRole('menuitem', { name: 'Show timeline' }).tap();
-  }
-  // A tablet's timeline beside the board has no per-line or heading
+  // A phone keeps the timeline behind ☰, a tablet behind the header's
+  // button.
+  await showTimeline(page, testInfo);
+  // A tablet's timeline sheet has no per-line or heading
   // buttons (the Studio design): tapping a line shows its two. A phone's
   // sheet keeps them on every line and heading.
   const tablet = testInfo.project.name === 'tablet';
@@ -165,17 +223,15 @@ test('the timeline shows its rewind and play buttons on a touch screen, and they
   // The board rewinds to just after that line, on a branch of its own.
   await expect.poll(async () => Number((await page.locator('.line .id').last().innerText()).slice(1))).toBe(id);
   // The branch picker gains the new branch (behind ☰ on a phone, under
-  // the timeline sheet).
+  // the timeline sheet; in the header on a tablet, the sheet closed first
+  // as on a phone, and opened again after).
+  await page.getByRole('button', { name: 'Close the timeline' }).tap();
+  await expect(page.locator('aside')).toHaveCount(0);
   if (isPhone(testInfo)) {
-    await page.getByRole('button', { name: 'Close the timeline' }).tap();
     await page.getByRole('button', { name: 'Menu' }).tap();
-  }
-  if (isPhone(testInfo)) {
     await expect(await branchItems(page)).toHaveCount(2);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('menu')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Menu' }).tap();
-    await page.getByRole('menuitem', { name: 'Show timeline' }).tap();
   } else {
     // The tablet's header Select lists its branches once opened.
     await page.getByRole('combobox', { name: 'branch' }).tap();
@@ -183,6 +239,7 @@ test('the timeline shows its rewind and play buttons on a touch screen, and they
     await page.keyboard.press('Escape');
     await expect(page.getByRole('listbox')).toHaveCount(0);
   }
+  await showTimeline(page, testInfo);
 
   const again = page.locator('.line').filter({ hasText: 'Move Riolu' }).first();
   if (tablet && (await again.locator('.row').getAttribute('aria-expanded')) !== 'true') await again.locator('.row').tap();

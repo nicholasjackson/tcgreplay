@@ -50,8 +50,9 @@
   const outside = $derived(hidden || shown ? 'ignore' : 'close');
   const escape = $derived(hidden ? 'ignore' : 'close');
 
-  // drawerTop is where a phone's drawer starts: the bottom of the
-  // opponent's counters, the board's first row, read as the menu opens
+  // drawerTop is where a phone's drawer starts: the bottom of the board's
+  // part its layout marks (data-drawer-edge: the opponent's counters on a
+  // phone held upright), read as the menu opens
   // (the board does not move under it), so the top of the board stays in
   // view.
   let drawerTop = $state(96);
@@ -59,7 +60,7 @@
     s;
     showText = false;
     panel = null;
-    const counters = mode === 'phone' && document.querySelector('main .counters');
+    const counters = mode === 'phone' && (document.querySelector('main [data-drawer-edge]') || document.querySelector('main .counters'));
     if (counters) drawerTop = Math.round(counters.getBoundingClientRect().bottom);
   });
   // The card left play (a knock out, say): nothing is left to act on.
@@ -484,7 +485,9 @@
        its width, two to a line, a button whose label needs more taking the
        line and wrapping its label; three or more attacks one per line;
        Conditions three across, Other two across. */
-    .card-menu.phone { max-height: none; margin-top: 0; }
+    /* Clear of a sideways phone's notch: the safe-area insets (zero
+       upright) inside the drawer's sides. */
+    .card-menu.phone { max-height: none; margin-top: 0; padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
     .card-menu.phone > .main { min-height: 0; }
     .card-menu.phone header { padding: 10px 12px 14px var(--space-4); touch-action: none; }
     .card-menu.phone header.sub { padding: 10px 12px 12px; gap: var(--space-2); }

@@ -10,14 +10,18 @@
   import { dropZone } from '../lib/pointer.svelte.js';
   import { Button } from '$lib/components/ui/button/index.js';
 
-  // inset leaves room at the start for the phone's dot and ☰ when, on a
-  // short screen, they sit over the opponent's counters.
-  let { seat, name, inset = false } = $props();
+  // edge marks the bar whose bottom a phone's card-menu drawer starts at
+  // (ActionSheet), so the top of the board stays in view.
+  let { seat, name, edge = false } = $props();
 
   const side = $derived(app.board.sides[seat]);
   const mine = $derived(seat === app.human);
   const pile = (zone) => dropZone(zone, (data) => dropOnZone(data, zone));
   const open = (kind, zone) => (app.modal = { kind, seat, zone });
+  // Phone sideways (layout B): the counters are a two-across grid in the
+  // board's left column, Prizes first, then the opponent's hand count (your
+  // hand is on the board), the deck, discard and Lost Zone.
+  const grid = $derived(app.shape === 'phone-sideways');
 </script>
 
 <!-- Each counter names its pile, then counts it; the count shows on top.
@@ -31,19 +35,19 @@
   <Button variant="outline" class="chip" aria-label="Hand {side.hand_count}" onclick={() => open('hand')}><small>Hand</small> <b>{side.hand_count}</b></Button>
 {/snippet}
 
-<div class="counters" class:inset role="group" aria-label="{seat} counters">
+<div class="counters" class:grid data-fit={grid ? 'span' : undefined} data-drawer-edge={edge || undefined} role="group" aria-label="{seat} counters">
   <span class="name">{name}</span>
-  {#if mine}{@render prizes()}{/if}
+  {#if mine || grid}{@render prizes()}{/if}
   {#if !mine}
     {@render hand()}
   {/if}
   <Button variant="outline" class="chip" {@attach pile('deck')} onclick={(ev) => openSheet(ev, () => deckMenu(seat))}><small>Deck</small> <b>{side.deck_count}</b></Button>
   <Button variant="outline" class="chip" {@attach pile('discard')} onclick={() => open('pile', 'discard')}><small>Discard</small> <b>{side.discard.length}</b></Button>
   <Button variant="outline" class="chip" {@attach pile('lost')} onclick={() => open('pile', 'lost')}><small>Lost</small> <b>{side.lost?.length ?? 0}</b></Button>
-  {#if !mine}{@render prizes()}{/if}
+  {#if !mine && !grid}{@render prizes()}{/if}
   <!-- Your hand's count ends your bar, as the phone design has it, clear
        of the hand's cards. -->
-  {#if mine}{@render hand()}{/if}
+  {#if mine && !grid}{@render hand()}{/if}
 </div>
 
 <style>
@@ -58,7 +62,6 @@
     font-size: var(--fs-ui);
     color: var(--mat-ink);
   }
-  @media (max-height: 739px) { .counters.inset { padding-left: 76px; } }
   .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* The counters are outline Buttons (ui components): their box is set
      here, through :global, since plain CSS outranks the components'
@@ -91,4 +94,14 @@
   :where(.counters) :global(.prize-chip.p2) { background: var(--prize-chip-p2); }
   .counters small { font-size: var(--fs-10); font-weight: var(--fw-ui); color: var(--ui-muted-foreground); }
   .counters b { font: var(--fw-num) var(--fs-14) var(--font-mono); }
+  /* Layout B's grid: two 48px columns of fingertip chips, 4px apart, 8px
+     in from the screen's (safe area's) edge. */
+  .counters.grid {
+    display: grid;
+    grid-template-columns: repeat(2, 48px);
+    align-content: start;
+    gap: 4px;
+    padding: 0 0 0 var(--space-2);
+  }
+  .counters.grid :global(.chip) { min-width: 0; }
 </style>

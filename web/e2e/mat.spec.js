@@ -4,7 +4,7 @@
 // as the Studio design has them; and the Studio's colours
 // painted on every mat (slate, felt, navy) in both interface themes. The
 // pixel match is the recorded screenshots' job (screenshots.spec.js).
-import { test, expect, act, drag, isTouch, isPhone, isWide } from './fixtures.js';
+import { test, expect, act, drag, isTouch, isPhone, isWide, isLandscape } from './fixtures.js';
 
 const region = (page, name) => page.getByRole('region', { name, exact: true });
 const side = (page, seat) => region(page, `${seat} side`);
@@ -97,16 +97,12 @@ test('prizes left read off the mat: pips and a count on either mat, or the phone
 test('the player blocks, the turn strip and the Stadium read as the Studio design lays them out', async ({ page }, testInfo) => {
   const strip = page.locator('.strip');
   if (isPhone(testInfo)) {
-    // The phone's header bar: the turn tag and whose turn it is.
-    await expect(page.locator('header .turn-tag')).toHaveText('T1');
-    await expect(page.locator('header .whose')).toHaveText('Your turn');
-    await expect(strip.locator('.turn')).toBeHidden();
-    // A short phone's header has no room for them: they show in the strip,
-    // over the Stadium's name, so the turn is always on screen.
-    for (const size of [{ width: 390, height: 664 }, { width: 375, height: 667 }]) {
-      await page.setViewportSize(size);
-      const at = `${size.width}×${size.height}`;
-      await expect(page.locator('header .turn-tag'), at).toBeHidden();
+    // A phone has no header row: the turn tag and whose turn it is sit in
+    // the strip, over the Stadium's name, at every phone size, on screen.
+    await expect(page.locator('header .turn-tag')).toHaveCount(0);
+    for (const size of [null, { width: 390, height: 664 }, { width: 375, height: 667 }]) {
+      if (size) await page.setViewportSize(size);
+      const at = size ? `${size.width}×${size.height}` : '390×844';
       await expect(strip.locator('.turn .tag'), at).toHaveText('T1');
       await expect(strip.locator('.turn .tag'), at).toBeInViewport();
       await expect(strip.locator('.turn strong'), at).toHaveText('Your turn');
@@ -114,7 +110,7 @@ test('the player blocks, the turn strip and the Stadium read as the Studio desig
       await expect(strip.locator('.stadium-name strong'), at).toHaveText('Arena');
     }
     await page.setViewportSize({ width: 390, height: 844 });
-  } else if (isWide(testInfo)) {
+  } else if (isLandscape(testInfo)) {
     // The landscape mat spells the turn out and names each player in the
     // corner and under the hand.
     await expect(strip.locator('.turn')).toHaveText('Turn 1 · Your turn');
@@ -148,7 +144,7 @@ test('the player blocks, the turn strip and the Stadium read as the Studio desig
   if (isPhone(testInfo)) await expect(strip.getByRole('button', { name: 'Draw', exact: true })).toHaveCount(0);
   await expect(strip.getByRole('button', { name: 'Flip coin' })).toBeVisible();
   // Off the landscape mat, the Stadium's thumbnail is captioned with its name.
-  if (!isWide(testInfo)) {
+  if (!isLandscape(testInfo)) {
     await expect(strip.locator('.stadium-name small')).toHaveText('Stadium');
     await expect(strip.locator('.stadium-name strong')).toHaveText('Arena');
   }
@@ -160,7 +156,7 @@ test('a Stadium played as a pair shows as one card, captioned "· pair" off the 
   await act(page, 'play_trainer', { iid: pair[0], pair_iid: pair[1] });
   const stadium = page.getByRole('region', { name: 'Stadium' });
   await expect(stadium.getByRole('group', { name: 'Twin Peak (pair)' })).toHaveCount(1);
-  if (isWide(testInfo)) {
+  if (isLandscape(testInfo)) {
     await expect(page.locator('.strip .stadium-name')).toHaveCount(0);
   } else {
     await expect(page.locator('.strip .stadium-name strong')).toHaveText('Twin Peak · pair');
@@ -218,7 +214,7 @@ function painted(page) {
     const p2Active = '[aria-label="p2 Active"]';
     const phone = !!el('.app.phone');
     const wide = !!el('.app.landscape');
-    const tag = phone ? 'header .turn-tag' : '.strip .turn .tag';
+    const tag = '.strip .turn .tag';
     const endTurn = [...document.querySelectorAll('.strip button')].find((b) => b.textContent.trim() === 'End turn');
     const got = {
       p1ActiveEdge: css(p1Active, 'boxShadow'),
@@ -343,9 +339,21 @@ test('a click on a prize pip takes that prize, and the count opens the prize vie
   await expect(prizes.locator('.prize.taken')).toHaveCount(2);
 });
 
-test('on a touch screen the pips are one fingertip-sized button that opens the prize view, where a tap takes a prize', async ({ page }, testInfo) => {
-  test.skip(!isTouch(testInfo) || isPhone(testInfo) || isWide(testInfo), 'today\'s mat on a touch screen');
-  const prizes = side(page, 'p1').getByRole('group', { name: /^Prizes: \d left$/ });
+// The tablet's default 1024×768 is the landscape mat, whose prize row on a
+// touch screen is one fingertip-sized button; held upright (669×951) the
+// player bar's prizes are the same button.
+for (const size of [null, { width: 669, height: 951 }]) {
+test(`on a touch screen the pips are one fingertip-sized button that opens the prize view, where a tap takes a prize${size ? ', in the upright player bar' : ''}`, async ({ page }, testInfo) => {
+  test.skip(!isTouch(testInfo) || isPhone(testInfo), 'a mat on a touch screen');
+  if (size) {
+    await page.setViewportSize(size);
+    await page.reload();
+    await expect(page.locator('header .dot.on')).toBeVisible();
+    await expect(page.locator('.app')).toHaveAttribute('data-layout', 'tablet-upright');
+  }
+  // Upright, the prizes lie in the player bar ("p1 counters"), which is in
+  // the p1 side region too.
+  const prizes = (size ? counters(page, 'p1') : side(page, 'p1')).getByRole('group', { name: /^Prizes: \d left$/ });
   const row = prizes.locator('button.pips');
   await expect(row).toHaveAccessibleName('Open the prizes: 6 left');
   const box = await row.boundingBox();
@@ -363,7 +371,9 @@ test('on a touch screen the pips are one fingertip-sized button that opens the p
   await expect(prizes).toHaveAccessibleName('Prizes: 5 left');
   await expect(prizes.locator('.prize.taken')).toHaveCount(1);
   await expect(page.getByRole('list', { name: 'p1 hand' }).locator('.count')).toHaveText('9 in hand');
+  if (size) await expect(row).toHaveAccessibleName('Open the prizes: 5 left');
 });
+}
 
 test('a hand card takes a tap or a drag anywhere on it, its foot included', async ({ page }, testInfo) => {
   const riolu = hand(page).locator('.card[title="Riolu (p1-2)"]');

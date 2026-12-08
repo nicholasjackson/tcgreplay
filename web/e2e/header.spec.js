@@ -5,10 +5,11 @@
 // the theme button on a mouse layout 1200px wide or more, and ☰), each
 // found by its role and accessible name. Its text is IBM Plex Sans, the
 // branch in IBM Plex Mono, and on a touch screen every control is a
-// fingertip wide and tall. A phone's header is the dot, the turn, the
-// warnings and ☰ alone. (Its height is header-height.spec.js's, the board
+// fingertip wide and tall. A phone's header, a cell of the board beside
+// the opponent's counters, is the dot and ☰ alone, the warnings counted on
+// ☰. (Its height is header-height.spec.js's, the board
 // below it below-header.spec.js's.)
-import { test, expect, act, isTouch, isPhone, settle } from './fixtures.js';
+import { test, expect, act, isTouch, isPhone, settle, settleSheet, timelineSheet } from './fixtures.js';
 import { readFileSync } from 'node:fs';
 
 // mark is the TCG Replay mark the header shows (the build may inline it
@@ -162,6 +163,7 @@ test('the Reveal all switch turns the reveal view on and off', async ({ page }, 
 });
 
 test('the warnings badge shows only with warnings, and opens and closes their list', async ({ page }, testInfo) => {
+  test.skip(isPhone(testInfo), 'a phone counts the warnings on ☰ and lists them inside it (phone.spec.js)');
   await expect(warningsButton(page)).toHaveCount(0);
   await makeWarnings(page);
   const button = warningsButton(page);
@@ -214,12 +216,15 @@ test('☰ holds checkable settings, radio choices and a Timeline submenu', async
     await expect(menu.getByRole('menuitem', { name: 'Timeline', exact: true })).toHaveCount(0);
     return;
   }
-  await expect(menu.getByRole('menuitem', { name: 'Hide timeline' })).toHaveCount(0);
+  await expect(menu.getByRole('menuitem', { name: /^(Hide|Show) timeline$/ })).toHaveCount(0);
   const sub = menu.getByRole('menuitem', { name: 'Timeline', exact: true });
   await expect(sub).toHaveAttribute('aria-haspopup', 'menu');
   await press(sub, testInfo);
   const timeline = page.getByRole('menu').last();
-  await expect(timeline.getByRole('menuitem')).toHaveText(['Hide timeline', 'Move timeline below the board']);
+  // On a touch tablet the timeline is a sheet over the board: it only
+  // shows and hides, and never moves below the board.
+  if (isTouch(testInfo)) await expect(timeline.getByRole('menuitem')).toHaveText(['Show timeline']);
+  else await expect(timeline.getByRole('menuitem')).toHaveText(['Hide timeline', 'Move timeline below the board']);
 });
 
 test('every ☰ item, and every item of its submenus, is a fingertip tall on a touch screen', async ({ page }, testInfo) => {
@@ -239,21 +244,57 @@ test('every ☰ item, and every item of its submenus, is a fingertip tall on a t
   await tall('☰ and its submenu');
 });
 
-test('on a tablet the header button hides and shows the timeline', async ({ page }, testInfo) => {
+// On a touch tablet the timeline is a sheet sliding in from the right over
+// the board, under the header: the header's button opens it and closes it
+// again, and so do the sheet's ✕ and a tap on the board beside it.
+test('on a tablet the header button slides the timeline sheet in over the board, and ✕, a tap on the board and the button close it', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'tablet', 'the header timeline button is for a tablet or touch PC');
-  const aside = page.locator('aside');
-  await expect(aside).toBeVisible();
-  const hide = header(page).getByRole('button', { name: 'Hide timeline', exact: true });
-  await expect(hide).toHaveAttribute('aria-pressed', 'true');
-
-  await hide.tap();
-  await expect(aside).toHaveCount(0);
+  const sheet = timelineSheet(page);
+  const aside = sheet.getByRole('complementary', { name: 'Timeline' });
+  // Closed on every load.
+  await expect(page.locator('aside')).toHaveCount(0);
   const show = header(page).getByRole('button', { name: 'Show timeline', exact: true });
+  const hide = header(page).getByRole('button', { name: 'Hide timeline', exact: true });
   await expect(show).toHaveAttribute('aria-pressed', 'false');
+  const box = await show.boundingBox();
+  expect(box.width, 'the button is a fingertip wide').toBeGreaterThanOrEqual(FINGERTIP);
+  expect(box.height, 'the button is a fingertip tall').toBeGreaterThanOrEqual(FINGERTIP);
 
-  await show.tap();
-  await expect(aside).toBeVisible();
-  await expect(hide).toBeVisible();
+  // open slides the sheet in with the button, and checks where it lies:
+  // against the window's right edge, under the header, over the board,
+  // which keeps its box.
+  const board = await page.locator('main').boundingBox();
+  const open = async () => {
+    await header(page).getByRole('button', { name: 'Show timeline', exact: true }).tap();
+    await expect(aside).toBeVisible();
+    await expect(hide).toHaveAttribute('aria-pressed', 'true');
+    await settleSheet(page);
+    const [s, h, m] = [await sheet.boundingBox(), await header(page).boundingBox(), await page.locator('main').boundingBox()];
+    const vw = page.viewportSize().width;
+    expect(Math.round(s.x + s.width), 'the sheet meets the right edge').toBe(vw);
+    expect(s.y, 'the sheet starts under the header').toBeGreaterThanOrEqual(h.y + h.height - 1);
+    expect(s.x, 'the sheet lies over the board').toBeLessThan(m.x + m.width);
+    expect(m, 'the board keeps its box').toEqual(board);
+  };
+  const closed = async (how) => {
+    await expect(sheet, how).toHaveCount(0);
+    await expect(page.locator('aside'), how).toHaveCount(0);
+    await expect(show, how).toHaveAttribute('aria-pressed', 'false');
+  };
+
+  await open();
+  await sheet.getByRole('button', { name: 'Close the timeline' }).tap();
+  await closed('✕');
+
+  await open();
+  // A tap on the board left of the sheet and below the header: the scrim.
+  const [s, m] = [await sheet.boundingBox(), await page.locator('main').boundingBox()];
+  await page.touchscreen.tap(Math.max(m.x + 10, s.x / 2), m.y + m.height / 2);
+  await closed('a tap on the board');
+
+  await open();
+  await hide.tap();
+  await closed('the button again');
 });
 
 test('the desktop and the phone have no header timeline button', async ({ page }, testInfo) => {
@@ -308,17 +349,18 @@ test("the header's text is IBM Plex Sans and the branch is IBM Plex Mono", async
   expect(await font(branchValue(page))).toMatch(MONO);
 });
 
-test("a phone's header shows the dot, the turn, whose turn it is, the warnings and ☰", async ({ page }, testInfo) => {
+test("a phone's header is the dot and ☰ alone, the warnings counted on ☰, the turn in the strip", async ({ page }, testInfo) => {
   test.skip(!isPhone(testInfo), 'phone only');
   await makeWarnings(page);
   await expect(header(page).locator('.dot.on')).toBeVisible();
-  await expect(header(page).locator('.turn-tag')).toHaveText(/^T\d+$/);
-  await expect(header(page).locator('.whose')).toHaveText(/turn$/);
-  await expect(warningsButton(page)).toBeVisible();
-  // The badge shows the count alone, its name the whole phrase.
-  await expect(warningsButton(page).locator('.warn-word')).toBeHidden();
-  expect(await warningsButton(page).innerText()).toMatch(/^\d+$/);
   await expect(menuButton(page)).toBeVisible();
+  // The warnings are a count on ☰, its name the whole phrase; there is no
+  // separate warnings button.
+  await expect(menuButton(page).getByLabel(/^\d+ warnings$/)).toHaveText(/^\d+$/);
+  await expect(warningsButton(page)).toHaveCount(0);
+  // The turn is the strip's, not the header's.
+  await expect(header(page).locator('.turn-tag, .whose')).toHaveCount(0);
+  await expect(page.locator('.strip .turn')).toHaveText(/^T\d+\s*.*turn$/);
   // The rest is behind ☰.
   await expect(breadcrumb(page)).toHaveCount(0);
   await expect(branch(page)).toHaveCount(0);
@@ -332,7 +374,9 @@ test("a phone's header shows the dot, the turn, whose turn it is, the warnings a
 test('on a touch screen every header control is at least a fingertip wide and tall', async ({ page }, testInfo) => {
   test.skip(!isTouch(testInfo), 'touch screens');
   await makeWarnings(page);
-  await expect(warningsButton(page)).toBeVisible();
+  // A phone counts the warnings on ☰; elsewhere they have their own button.
+  if (isPhone(testInfo)) await expect(menuButton(page).getByLabel(/^\d+ warnings$/)).toBeVisible();
+  else await expect(warningsButton(page)).toBeVisible();
   const controls = [header(page).getByRole('button'), header(page).getByRole('combobox'), header(page).getByRole('tab'), header(page).getByRole('switch')];
   const small = [];
   let seen = 0;
@@ -348,8 +392,8 @@ test('on a touch screen every header control is at least a fingertip wide and ta
     }
   }
   // A tablet: branch, two tabs, Reveal all, warnings, timeline, ☰; a phone:
-  // warnings and ☰.
-  expect(seen).toBeGreaterThanOrEqual(isPhone(testInfo) ? 2 : 7);
+  // ☰, the warnings counted on it.
+  expect(seen).toBeGreaterThanOrEqual(isPhone(testInfo) ? 1 : 7);
   expect(small).toEqual([]);
 });
 

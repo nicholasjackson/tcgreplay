@@ -175,7 +175,6 @@
   :global(.side.mat) .slot:not(.active) .main :global(.card) { --w: var(--sw); }
   @media (pointer: coarse) {
     .slot { --sw: max(44px, var(--cw)); }
-    :global(.side.mat) .slot:not(.active) { --sw: max(44px, calc(var(--cw) * 0.88)); }
   }
 
   /* Tucked cards (Tools and Special Energy). Each is 84% of the Pokémon
@@ -376,11 +375,11 @@
   .readout :global(.cond) { font: var(--fw-ui) max(var(--fs-ui-s), 0.92em) var(--font-sans); }
   .readout :global(.tag) { font: var(--fw-num) max(var(--fs-ui-s), 1em) var(--font-mono); }
 
-  /* The phone (the PhoneBoard design): flat cards. A benched card is one
-     --cw (56px on a 390 × 844 phone) with a 14px line under it, 3px below
-     the card: HP left in 10px mono and 7px Energy dots. The Active panel
-     spans the width, 8px by 12px inside, with the card on the left (yours
-     1.25 --cw, 70px; the opponent's 60px) and the readout beside it: the
+  /* The phone (layout A): flat cards. A benched card is one --cw with a
+     14px line under it, 3px below the card: HP left in 10px mono and 7px
+     Energy dots. The Active panel fills its half of the Actives' row, 8px
+     by 12px inside, with the card on the left (1.07 --cw, a little larger
+     than the Bench) and the readout beside it: the
      name in 13px, HP left in 22px over "/ 80" in 12px, a 5px bar, then the
      damage tag in 11px and 9px dots, 5px between the lines. */
   :global(.app.phone) .slot :global(.card) { box-shadow: none; }
@@ -395,7 +394,11 @@
     padding: var(--space-2) var(--space-3);
     border-radius: 12px;
   }
-  :global(.app.phone .side.mirrored) .slot.active .main :global(.card.lg) { --w: calc(var(--cw) * 60 / 56); }
+  :global(.app.phone) .slot.active .main :global(.card.lg) { --w: calc(var(--cw) * 1.07); }
+  /* Phone sideways (layout B): the Actives' row is one card tall, as every
+     card row there, inside 4px of panel padding. */
+  :global(.app[data-layout='phone-sideways']) .slot.active { padding: var(--space-1) var(--space-2); }
+  :global(.app[data-layout='phone-sideways']) .slot.active .main :global(.card.lg) { --w: var(--cw); }
   :global(.app.phone) .readout:not(.bench-readout) { flex: 1; width: auto; min-width: 0; gap: 5px; }
   :global(.app.phone) .name { font-size: var(--fs-13); line-height: normal; }
   :global(.app.phone) .hp { gap: var(--space-1); line-height: 1; }

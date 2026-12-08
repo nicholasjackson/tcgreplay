@@ -12,6 +12,7 @@
   import { Badge } from '$lib/components/ui/badge/index.js';
   import { Button } from '$lib/components/ui/button/index.js';
   import CoinsIcon from '@lucide/svelte/icons/coins';
+  import EndTurnIcon from '@lucide/svelte/icons/arrow-right-to-line';
   import XIcon from '@lucide/svelte/icons/x';
 
   const b = $derived(app.board);
@@ -29,9 +30,19 @@
   const review = $derived(snap?.mode === 'review');
   const actor = $derived(review && b.current ? b.current : app.human);
   const nameOf = (seat) => b.sides?.[seat]?.name || (seat === app.human ? 'You' : app.assistant);
-  // A phone's strip is one row; its header shows whose turn it is.
+  // A phone's strip is one row, with whose turn it is beside the Stadium.
   const phone = $derived(app.layout === 'phone');
+  // The compact phone form has no strip of its own: its Stadium sits
+  // between the Actives and its controls beside your counters. Nor has
+  // phone sideways (layout B): its Stadium starts the Actives' row and its
+  // controls, with the turn tag, stand at the foot of the right column.
+  const sideways = $derived(app.shape === 'phone-sideways');
+  const short = $derived(app.shape === 'phone-compact' || sideways);
   const wide = $derived(app.wide && !phone);
+  // A tablet held upright: both Actives are a row of their own above the
+  // strip, captioned as on the landscape mat; the strip is today's bar,
+  // a row of the board's grid.
+  const upright = $derived(app.shape === 'tablet-upright');
   // spotName captions an Active Spot with whose it is.
   const spotName = (seat) => (b.sides?.[seat]?.name ? `${b.sides[seat].name}'s Active` : seat === app.human ? 'Your Active' : `${app.assistant}'s Active`);
   // The two halves of a pair-played Stadium form one picture, left half the
@@ -68,7 +79,19 @@
 <!-- Today's mat and the phone: one strip across the mat, the Stadium at
      the left, the turn in the middle and the turn buttons at the right. The
      landscape mat's middle row also holds both Active Spots. -->
-<div class="strip" class:phone class:wide class:bar={!phone && !wide}>
+{#snippet actives(cls)}
+  <div class="actives {cls}">
+    {#each [app.human, app.claude] as seat, i (seat)}
+      {#if i}<span class="vs" aria-hidden="true">vs</span>{/if}
+      <figure class="spot {seat}">
+        <Stack {seat} slot="active" stack={b.sides[seat].active} label="{seat} Active" />
+        <figcaption>{spotName(seat)}</figcaption>
+      </figure>
+    {/each}
+  </div>
+{/snippet}
+{#if upright}{@render actives('upright')}{/if}
+<div class="strip" class:phone class:short class:sideways class:setup class:wide class:upright class:bar={!phone && !wide}>
   <div class="stadium" class:pair={!!b.stadium?.pair} class:empty={!b.stadium} {@attach zone('stadium')} role="region" aria-label="Stadium">
     {#if b.stadium?.pair}
       <!-- A Stadium played as a pair stands as one card, as TCG Live shows
@@ -89,9 +112,9 @@
       <span>Stadium</span>
     {/if}
   </div>
-  {#if phone}
-    <!-- A phone's Stadium name; a short phone, whose header has no room
-         for the turn, shows the turn tag and whose turn it is over it. -->
+  {#if phone && !short}
+    <!-- A phone's turn tag and whose turn it is, over the Stadium's
+         name. -->
     <!-- The name is part of the Stadium's tap target (its 30px thumbnail
          alone is under a fingertip wide): a tap opens the card, as a tap
          on the thumbnail does. -->
@@ -102,23 +125,20 @@
         <span class="stadium-name"><small>Stadium</small><strong>{b.stadium.name}{#if b.stadium.pair}<span class="pair-note">{' · pair'}</span>{/if}</strong></span>
       {/if}
     </span>
-  {:else if !wide && b.stadium}
+  {:else if !phone && !wide && b.stadium}
     <span class="stadium-name"><small>Stadium</small><strong>{b.stadium.name}{#if b.stadium.pair}<span class="pair-note">{' · pair'}</span>{/if}</strong></span>
   {/if}
 
-  {#if wide}
-    <div class="actives">
-      {#each [app.human, app.claude] as seat, i (seat)}
-        {#if i}<span class="vs" aria-hidden="true">vs</span>{/if}
-        <figure class="spot {seat}">
-          <Stack {seat} slot="active" stack={b.sides[seat].active} label="{seat} Active" />
-          <figcaption>{spotName(seat)}</figcaption>
-        </figure>
-      {/each}
-    </div>
-  {/if}
+  {#if wide}{@render actives('')}{/if}
 
-  <div class="controls">
+  <div class="controls" data-fit={sideways ? 'span' : undefined}>
+    {#if sideways}
+      <!-- Layout B's turn tag, over the turn buttons, with whose turn it
+           is for a screen reader. -->
+      <div class="turn side-turn" class:mine={myTurn}>
+        {#if setup}<strong>Setup</strong>{:else}<Badge class="tag font-mono bg-(--brand-navy) text-(--turn-tag-ink)">T{b.turn}</Badge><span class="sr-only">{whoseTurn()}</span>{/if}
+      </div>
+    {/if}
     {#if !phone}
       <!-- The turn tag and whose turn it is (a phone shows them in its
            header, or beside the Stadium on a short phone). The landscape
@@ -152,14 +172,16 @@
         {/if}
         <!-- Draw shows only when it applies: when the player may act, and
              not in the attack step. A phone's strip has no room for it, as
-             its design has it: there the Deck counter's menu draws. -->
-        {#if canAct() && !step && !phone}
+             its design has it: there the Deck counter's menu draws. Phone
+             sideways has the room, in its right column. -->
+        {#if canAct() && !step && (!phone || sideways)}
           <Button variant="secondary" onclick={() => act('draw', { n: 1, ...seatArgs(actor) })}>
             {actor === app.human ? 'Draw' : `Draw for ${nameOf(actor)}`}
           </Button>
         {/if}
-        <Button class="lead" onclick={() => endTurn(actor)} disabled={(!myTurn && !review) || oppActing()}>
-          {actor === app.human ? 'End turn' : `End ${nameOf(actor)}'s turn`}
+        <Button class="lead end-turn" onclick={() => endTurn(actor)} disabled={(!myTurn && !review) || oppActing()}>
+          {#if short && !sideways}<EndTurnIcon class="end-icon" aria-hidden="true" />{/if}
+          <span class="end-label">{actor === app.human ? 'End turn' : `End ${nameOf(actor)}'s turn`}</span>
         </Button>
       {/if}
     </div>
@@ -225,10 +247,6 @@
   .bar .stadium :global(.card.sm), .bar .stadium.empty { --w: calc(var(--cw) * 0.48); width: var(--w); }
   .bar .stadium :global(.card.sm) { box-shadow: none; }
   .bar .joined.sm { --jw: calc(var(--cw) * 0.48); }
-  @media (pointer: coarse) {
-    .bar .stadium :global(.card.sm), .bar .stadium.empty { --w: max(44px, calc(var(--cw) * 0.48)); }
-    .bar .joined.sm { --jw: max(44px, calc(var(--cw) * 0.48)); }
-  }
   .stadium-name { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
   .stadium-name small { font-size: max(var(--fs-label), 0.92em); color: var(--mat-muted); }
   .stadium-name strong { font-size: max(var(--fs-ui), 1.08em); font-weight: var(--fw-ui-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -370,12 +388,12 @@
   }
   .vs { align-self: center; font-weight: 700; font-size: 1.1em; color: var(--mat-muted); }
 
-  /* Phone (the PhoneBoard design): one row between the halves, 12px in
+  /* Phone (layout A): one row between the Actives and your Bench, 12px in
      from the screen's edges, on a 12px-cornered strip: the Stadium's 30px
      thumbnail (44px on touch; or its empty box) and its name, then the 44px coin and End
      turn. The play area covers the row while a card is dragged. */
   .strip.phone {
-    order: 4;
+    grid-area: strip;
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -400,16 +418,12 @@
   .phone-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-self: stretch; cursor: pointer; }
   .phone .stadium-name small { font-size: var(--fs-10); }
   .phone .stadium-name strong { font-size: var(--fs-12); }
-  /* The turn shows here only on a short phone (App.svelte's header drops
-     it below 740px tall), over the Stadium's name in place of its
-     "Stadium" caption. */
-  .phone-turn { display: none; min-width: 0; gap: var(--space-1); font-size: var(--fs-ui-s); line-height: 1.3; }
+  /* The turn, over the Stadium's name in place of its "Stadium"
+     caption. */
+  .phone-turn { display: flex; min-width: 0; gap: var(--space-1); font-size: var(--fs-ui-s); line-height: 1.3; }
   .phone-turn strong { overflow: hidden; text-overflow: ellipsis; }
   .phone-turn :global(.tag) { flex: none; padding: 0 0.4em; font-size: var(--fs-num-s); }
-  @media (max-height: 739px) {
-    .phone-turn { display: flex; }
-    .phone .stadium-name small { display: none; }
-  }
+  .phone .stadium-name small { display: none; }
   .phone .controls { margin-left: auto; gap: var(--space-2); }
   .phone .buttons { flex-wrap: nowrap; gap: var(--space-2); }
   .phone .buttons :global(button) { min-height: var(--touch-target); padding: 0 var(--space-2); border-radius: var(--space-2); font-size: var(--fs-ui); }
@@ -417,8 +431,51 @@
   .phone .buttons :global(.coin svg) { width: 20px; height: 20px; }
   .phone .buttons :global(button.lead) { padding: 0 14px; border: 0; font: 700 var(--fs-14) var(--font-sans); }
   .phone .effects { position: absolute; top: 100%; left: var(--space-2); right: var(--space-2); z-index: 3; }
+  /* The compact form: the strip's box goes (display: contents), so its
+     Stadium and controls are cells of the board's grid. The Stadium,
+     between the Actives, is --stad-w wide; the controls sit at the right
+     of your counters, 12px in from the screen's edge, and the play area
+     covers them while a card is dragged. The turn tag is in the header's
+     cell. */
+  .strip.phone.short { display: contents; }
+  .short .stadium { grid-area: stad; align-self: center; justify-self: center; position: relative; z-index: 2; }
+  .short .stadium :global(.card.sm), .short .stadium.empty { --w: var(--stad-w); }
+  .short .joined.sm { --jw: var(--stad-w); }
+  .short .stadium.empty { font-size: 0; box-shadow: inset 0 0 0 1px var(--mat-slot-line); }
+  .short .controls { grid-area: ctrl; position: relative; z-index: 2; align-self: center; margin: 0 var(--space-3) 0 var(--space-1); }
+  .short .effects { left: auto; right: 0; justify-content: flex-end; }
+  .short .buttons :global(.end-icon) { display: none; }
+  .short.setup .controls { justify-content: flex-end; margin: 0 var(--space-3); }
+  /* Phone sideways: the controls are a column at the foot of the right
+     column, the turn tag over Coin, Draw and End turn, each a fingertip
+     tall and as wide as the column; 8px in from the screen's (safe
+     area's) edge. */
+  .sideways .controls { flex-direction: column; align-items: stretch; align-self: end; gap: var(--space-1); margin: 0 var(--space-2) 0 var(--space-1); }
+  .sideways .buttons { flex-direction: column; align-items: stretch; gap: var(--space-1); }
+  .sideways .side-turn { justify-content: center; font-size: var(--fs-ui-s); }
+  .sideways .effects { top: auto; bottom: 100%; left: auto; right: 0; width: max-content; max-width: 40vw; }
+  /* Under 420px wide the compact form's End turn is a 44px icon button,
+     its label kept for screen readers, and the controls close up to 4px,
+     so your five counters keep 44px beside them (down to about 352px). */
+  @media (max-width: 419.98px) {
+    .short:not(.sideways) .controls { margin: 0 var(--space-3) 0 0; gap: 4px; }
+    .short:not(.sideways) .buttons { gap: 4px; }
+    .short:not(.sideways) .buttons :global(button.end-turn) { width: var(--touch-target); min-width: var(--touch-target); padding: 0; justify-content: center; }
+    .short:not(.sideways) .buttons :global(.end-icon) { display: block; width: 22px; height: 22px; }
+    .short:not(.sideways) .end-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
   @media (pointer: coarse) {
     .buttons :global(button) { min-height: var(--touch-target); }
     .buttons :global(button.coin) { justify-content: center; min-width: var(--touch-target); }
   }
+  /* A tablet held upright: the Actives' row, centred, its captions in the
+     room above it; the Actives a little larger than the Bench, as on the
+     landscape mat. The strip below is today's bar, 12px in from the
+     screen's edges, its Stadium 0.6 of a card width. */
+  .actives.upright { grid-area: act; justify-self: center; padding-top: 1.2em; }
+  .actives.upright :global(.slot.active) { --pw: calc(var(--cw) * 1.1); }
+  .actives.upright :global(.card.lg) { --w: calc(var(--cw) * 1.1); }
+  .strip.upright { grid-area: strip; margin: 0 var(--space-3); }
+  .upright .stadium :global(.card.sm), .upright .stadium.empty { --w: max(var(--touch-target), calc(var(--cw) * 0.6)); width: var(--w); }
+  .upright .joined.sm { --jw: max(var(--touch-target), calc(var(--cw) * 0.6)); }
 </style>

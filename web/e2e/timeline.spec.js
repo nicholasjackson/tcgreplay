@@ -5,7 +5,7 @@
 // touch screen; and, docked below the board, the timeline shares the
 // height with the board through its handle, and its turn list jumps to any
 // player's half and shows the prizes left after each turn.
-import { test, expect, act, isTouch, isPhone, mouseStart, touchStart, branchItems, timelineItem } from './fixtures.js';
+import { test, expect, act, isTouch, isPhone, mouseStart, branchItems, timelineItem, showTimeline } from './fixtures.js';
 
 // snapshot reads the board's state from the server, as the board gets it:
 // the branch, its head, its log and the branches.
@@ -29,14 +29,10 @@ function hit(locator, testInfo) {
   return isTouch(testInfo) ? locator.tap() : locator.click();
 }
 
-// openTimeline shows the phone's timeline sheet (behind ☰); elsewhere the
-// timeline is already beside the board.
-async function openTimeline(page, testInfo) {
-  if (!isPhone(testInfo)) return;
-  await hit(page.getByRole('button', { name: 'Menu' }), testInfo);
-  await hit(page.getByRole('menuitem', { name: 'Show timeline' }), testInfo);
-  await expect(page.locator('aside.sheet')).toBeVisible();
-}
+// openTimeline shows the touch timeline: the phone's full-screen sheet
+// (behind ☰) or the tablet's sheet over the board (the header's button);
+// with a mouse the timeline is already beside the board.
+const openTimeline = showTimeline;
 
 // bare reports whether the timeline runs without per-line and heading
 // buttons, as the design has a touch screen's timeline beside the board:
@@ -137,12 +133,12 @@ const nowLine = (page) => page.locator('.line.now .id').first();
 
 // goLive leaves a replay with the playback controls' Go live. On a phone
 // they float over the board, under the timeline sheet, which closes for
-// them and opens again after.
+// them and opens again after; a tablet's head its sheet, which stays open.
 async function goLive(page, testInfo) {
   if (isPhone(testInfo)) await hit(page.getByRole('button', { name: 'Close the timeline' }), testInfo);
   await hit(page.getByRole('toolbar', { name: 'Playback' }).getByRole('button', { name: 'Go live' }), testInfo);
   await expect(page.getByRole('toolbar', { name: 'Playback' })).toHaveCount(isPhone(testInfo) ? 0 : 1);
-  await openTimeline(page, testInfo);
+  if (isPhone(testInfo)) await openTimeline(page, testInfo);
   await expect(page.locator('.line.now')).toHaveCount(0);
 }
 
@@ -175,12 +171,11 @@ test('a line\'s Play from here plays on from its event, and its Rewind to here r
   expect(snap.head).toBe(id);
   expect(snap.branches.map((b) => b.name).sort()).toEqual(['at-' + id, 'main']);
   // The branch picker gains the branch, chosen, at that event (behind ☰
-  // on a phone).
+  // on a phone; in the header on a tablet, under the timeline sheet, which
+  // closes first as a phone's does).
+  if (isTouch(testInfo)) await hit(page.getByRole('button', { name: 'Close the timeline' }), testInfo);
   if (isPhone(testInfo)) {
-    await hit(page.getByRole('button', { name: 'Close the timeline' }), testInfo);
     await hit(page.getByRole('button', { name: 'Menu' }), testInfo);
-  }
-  if (isPhone(testInfo)) {
     const items = await branchItems(page);
     await expect(items).toHaveCount(2);
     await expect(items.and(page.locator('[aria-checked="true"]'))).toHaveText(`at-${id} · #${id}`);
@@ -361,6 +356,8 @@ test('the timeline\'s play and rewind show without a hover, a fingertip\'s 44px 
 
 test('choosing a speed in the playback controls\' Select stores it', async ({ page }, testInfo) => {
   test.skip(isPhone(testInfo), "a phone's playback controls show only during a replay");
+  // A tablet's head its timeline sheet.
+  await openTimeline(page, testInfo);
   const speed = page.getByRole('toolbar', { name: 'Playback' }).getByRole('combobox', { name: 'Speed' });
   await expect(speed).toHaveText('1×');
   await hit(speed, testInfo);
@@ -384,10 +381,7 @@ const height = async (loc) => (await loc.boundingBox()).height;
 
 test('docked below, dragging the handle up gives the timeline height and the board less, its cards shrinking, and keys move it too; the height is not kept', async ({ page }, testInfo) => {
   test.skip(isPhone(testInfo), 'the phone timeline is a sheet');
-  // A touch screen's cards are already at their 48px floor under a docked
-  // timeline, so there the board scrolls (from its top) rather than its
-  // cards shrinking.
-  const touch = isTouch(testInfo);
+  test.skip(isTouch(testInfo), 'only a mouse docks the timeline below the board; a touch tablet\'s is a sheet over it');
   await dock(page, testInfo);
   const aside = page.getByRole('complementary', { name: 'Timeline' });
   const main = page.locator('main');
@@ -405,24 +399,12 @@ test('docked below, dragging the handle up gives the timeline height and the boa
   const up = Math.min(80, max - Math.round(before.aside));
   expect(up, 'room to grow the timeline').toBeGreaterThanOrEqual(40);
   const box = await handle.boundingBox();
-  const h = await (touch ? touchStart : mouseStart)(page, handle);
+  const h = await mouseStart(page, handle);
   await h.move({ x: box.x + box.width / 2, y: box.y + box.height / 2 - up });
   await h.end();
   await expect.poll(() => height(aside)).toBeGreaterThanOrEqual(before.aside + up - 2);
   await expect.poll(() => height(main)).toBeLessThanOrEqual(before.main - up + 2);
-  if (!touch) await expect.poll(async () => (await riolu(page).boundingBox()).width).toBeLessThan(before.card);
-  else {
-    // The board scrolls from its top: nothing above the area is out of reach.
-    const top = await main.evaluate((m) => {
-      m.scrollTop = 0;
-      // Today's mat lays each half out as display: contents, its rows the
-      // mat's own: the first row is the first box.
-      const flat = (els) => els.flatMap((c) => (getComputedStyle(c).display === 'contents' ? flat([...c.children]) : [c]));
-      const first = flat([...m.children]).filter((c) => getComputedStyle(c).position !== 'absolute').sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
-      return first.getBoundingClientRect().top - m.getBoundingClientRect().top;
-    });
-    expect(top).toBeGreaterThanOrEqual(0);
-  }
+  await expect.poll(async () => (await riolu(page).boundingBox()).width).toBeLessThan(before.card);
   const dragged = Number(await handle.getAttribute('aria-valuenow'));
   expect(dragged).toBe(Math.round(await height(aside)));
 
@@ -451,6 +433,7 @@ test('docked below, dragging the handle up gives the timeline height and the boa
 
 test('docked below, the turn list rewinds to any player\'s half and shows the prizes left after each turn', async ({ page }, testInfo) => {
   test.skip(isPhone(testInfo), 'the phone timeline is a sheet');
+  test.skip(isTouch(testInfo), 'only a mouse docks the timeline below the board; a touch tablet\'s is a sheet over it');
   await playTwoTurns(page);
   await fresh(page);
   await dock(page, testInfo);

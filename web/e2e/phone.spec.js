@@ -1,8 +1,10 @@
-// The compact phone board: no sideways page scroll, counters for each
-// player's piles and prizes, a bench row reaching all 8 slots, the header's
-// controls behind ☰, and a notice when the phone is held sideways. Tablets
+// The phone board (phone upright, layout A): no sideways page scroll,
+// counters for each player's piles and prizes, both Actives in one row, a
+// bench row reaching all 8 slots, the board's own header (the dot and ☰,
+// beside the opponent's counters) with the header's controls behind ☰,
+// and a notice when the phone is held sideways. Tablets
 // and desktops keep the mat.
-import { test, expect, act, isPhone, isWide, pile, menuOf, branchItems, timelineItem } from './fixtures.js';
+import { test, expect, act, isPhone, isTouch, isLandscape, pile, menuOf, branchItems, timelineItem, showTimeline } from './fixtures.js';
 
 const region = (page, name) => page.getByRole('region', { name, exact: true });
 const counters = (page, seat) => page.getByRole('group', { name: `${seat} counters` });
@@ -37,6 +39,8 @@ test('the phone board fits the screen with the hand along the bottom, no scrolli
     await expect.poll(async () => (await fit()).page, `page scroll at ${at}`).toBeLessThanOrEqual(0);
     await expect.poll(async () => (await fit()).handOver, `hand on screen at ${at}`).toBeLessThanOrEqual(0);
     await expect.poll(async () => (await fit()).board, `board scroll at ${at}`).toBeLessThanOrEqual(0);
+    // The rows, side-by-side items counted once, fit the board's height.
+    await expect.poll(() => overflow(page), `rows overflow at ${at}`).toBeLessThanOrEqual(0.5);
   }
   // Each counter bar is one row.
   for (const seat of ['p1', 'p2']) {
@@ -46,15 +50,28 @@ test('the phone board fits the screen with the hand along the bottom, no scrolli
 });
 
 // overflow sums the phone board's rows, flattening the halves (laid out
-// as display: contents, gotcha board-mat-display-contents), with the least
-// gap between them and the one above the first, less the board's height.
+// as display: contents, gotcha board-mat-display-contents) and counting
+// items side by side (the header beside the opponent's counters, the two
+// Actives) as one row by the tallest, as fitBoard does, with the least gap
+// between rows, less the board's height.
 async function overflow(page) {
   return page.locator('main').evaluate((m) => {
     const flat = (els) => els.flatMap((c) => (getComputedStyle(c).display === 'contents' ? flat([...c.children]) : [c]));
-    const rows = flat([...m.children]).filter((c) => getComputedStyle(c).position !== 'absolute');
+    const boxes = flat([...m.children])
+      .filter((c) => getComputedStyle(c).position !== 'absolute')
+      .map((c) => c.getBoundingClientRect())
+      .sort((a, b) => a.top - b.top);
+    const rows = [];
+    for (const r of boxes) {
+      const last = rows.at(-1);
+      if (last && r.top < last.bottom - 1) {
+        last.bottom = Math.max(last.bottom, r.bottom);
+        last.h = Math.max(last.h, r.height);
+      } else rows.push({ bottom: r.bottom, h: r.height });
+    }
     const cs = getComputedStyle(m);
-    const gaps = (parseFloat(cs.rowGap) || 0) * rows.length;
-    return rows.reduce((h, c) => h + c.offsetHeight, gaps + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)) - m.clientHeight;
+    const gaps = (parseFloat(cs.rowGap) || 0) * (rows.length - 1);
+    return rows.reduce((h, r) => h + r.h, gaps + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)) - m.clientHeight;
   });
 }
 
@@ -79,55 +96,105 @@ test('a busy phone board still fits: a two-row strip and Pokémon with several a
   }
 });
 
-test('the phone board follows the PhoneBoard design: even rows 12px in from the edges, 56px Bench cards with their empty spots', async ({ page }, testInfo) => {
+// cwOf reads the board's card width, --cw on .app.
+function cwOf(page) {
+  return page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.style.width = 'var(--cw)';
+    document.querySelector('.app').append(probe);
+    const cw = probe.getBoundingClientRect().width;
+    probe.remove();
+    return cw;
+  });
+}
+
+test('the phone board is layout A: the header in the opponent\'s counters, both Actives in one row, the strip above your Bench, cards at --cw', async ({ page }, testInfo) => {
   test.skip(!isPhone(testInfo), 'the phone board');
   const b = async (l) => {
     const r = await l.boundingBox();
     return { ...r, right: r.x + r.width, bottom: r.y + r.height };
   };
-  const header = await b(page.locator('header'));
+  await expect(page.locator('.app')).toHaveAttribute('data-layout', 'phone-upright');
+  // No header row above the board: the only header is the board's own,
+  // a cell of <main>.
+  await expect(page.locator('header')).toHaveCount(1);
+  await expect(page.locator('main > header.phone-head')).toHaveCount(1);
+  const head = await b(page.locator('header'));
+  const main = await b(page.locator('main'));
   const top = await b(counters(page, 'p2'));
   const p2Bench = await b(page.locator('.side.phone.mirrored .bench'));
+  const p1Active = await b(region(page, 'p1 Active'));
   const p2Active = await b(region(page, 'p2 Active'));
   const strip = await b(page.locator('.strip'));
-  const p1Active = await b(region(page, 'p1 Active'));
   const p1Bench = await b(page.locator('.side.phone:not(.mirrored) .bench'));
   const bottom = await b(counters(page, 'p1'));
   const hand = await b(page.getByRole('list', { name: 'p1 hand' }));
-  // Top to bottom: the opponent's counters, Bench and Active, the strip,
-  // your Active, Bench and counters, then your hand 10px off the foot.
-  const rows = [header, top, p2Bench, p2Active, strip, p1Active, p1Bench, bottom, hand];
-  const gaps = rows.slice(1).map((r, i) => r.y - rows[i].bottom);
-  // The gap under the header matches the one under your counters, and
-  // every gap between the rows is the same (the design's 13px).
-  for (const [i, g] of gaps.entries()) expect(g, `gap ${i}`).toBeCloseTo(gaps[0], 0);
-  expect(gaps[0]).toBeGreaterThanOrEqual(12);
+  // The header (the dot and ☰) shares the opponent's counter row, to its
+  // left, at the top of the board.
+  expect(head.y, 'the header in the opponent\'s counter row').toBeLessThan(top.bottom);
+  expect(head.bottom, 'the header in the opponent\'s counter row').toBeGreaterThan(top.y);
+  expect(head.right, 'the header left of the counters\' chips').toBeLessThanOrEqual((await b(counters(page, 'p2').getByRole('button').first())).x + 1);
+  expect(Math.min(head.y, top.y) - main.y, 'the first row at the top of the board').toBeLessThanOrEqual(1);
+  // Both Actives share a row, yours on the left, each about half the
+  // board's width.
+  expect(Math.abs(p1Active.y - p2Active.y), 'the Actives\' tops level').toBeLessThanOrEqual(2);
+  expect(p1Active.right, 'your Active left of the opponent\'s').toBeLessThanOrEqual(p2Active.x);
+  for (const [who, a] of [['p1', p1Active], ['p2', p2Active]]) {
+    expect(a.width, `${who} Active about half the width`).toBeGreaterThan(main.width * 0.4);
+    expect(a.width, `${who} Active about half the width`).toBeLessThanOrEqual(main.width * 0.5);
+  }
+  const actives = { y: Math.min(p1Active.y, p2Active.y), bottom: Math.max(p1Active.bottom, p2Active.bottom) };
+  // Top to bottom: the opponent's counters (and the header), Bench, the
+  // Actives, the strip, your Bench, counters and hand, 10px off the foot,
+  // with at least the least gap (4px) between rows.
+  const first = { y: Math.min(head.y, top.y), bottom: Math.max(head.bottom, top.bottom) };
+  const rows = [first, p2Bench, actives, strip, p1Bench, bottom, hand];
+  const names = ['counters', 'opponent\'s Bench', 'Actives', 'strip', 'your Bench', 'your counters', 'hand'];
+  for (let i = 1; i < rows.length; i++) expect(rows[i].y - rows[i - 1].bottom, `gap above the ${names[i]}`).toBeGreaterThanOrEqual(3.5);
   expect(844 - hand.bottom).toBeCloseTo(10, 0);
-  // Each row is 12px in from the screen's edges (a counter bar's chips).
+  // Each row is 12px in from the screen's edges (a counter bar's chips,
+  // the Actives' outer edges).
   const chips = async (seat) => {
     const all = counters(page, seat).getByRole('button');
     const [first, last] = [await b(all.first()), await b(all.last())];
     return { x: first.x, right: last.right };
   };
-  for (const [i, r] of [await chips('p2'), p2Bench, p2Active, strip, p1Active, p1Bench, await chips('p1')].entries()) {
-    expect(r.x, `row ${i} left`).toBeCloseTo(12, 0);
-    expect(390 - r.right, `row ${i} right`).toBeCloseTo(12, 0);
+  expect(head.x + 12, 'the header\'s dot 12px in').toBeCloseTo((await b(page.locator('header .dot'))).x, 0);
+  const edges = [
+    ['p2 counters', { x: head.x + 12, right: (await chips('p2')).right }],
+    ['p2 Bench', p2Bench],
+    ['Actives', { x: p1Active.x, right: p2Active.right }],
+    ['strip', strip],
+    ['p1 Bench', p1Bench],
+    ['p1 counters', await chips('p1')],
+  ];
+  for (const [i, r] of edges) {
+    expect(r.x, `${i} left`).toBeCloseTo(12, 0);
+    expect(390 - r.right, `${i} right`).toBeCloseTo(12, 0);
   }
-  // 56px Bench cards, and each empty spot shown as a box of a card's size.
-  expect((await b(region(page, 'p1 bench 1').locator('.card'))).width).toBeCloseTo(56, 0);
+  // A benched card is --cw wide, no longer capped at 56px: at 390×844 the
+  // width bounds it, five across, (390 - 72) / 5.
+  const cw = await cwOf(page);
+  expect(cw, '--cw at 390×844').toBeCloseTo((390 - 72) / 5, 0);
+  expect((await b(region(page, 'p1 bench 1').locator('.card'))).width).toBeCloseTo(cw, 0);
+  expect((await b(region(page, 'p2 bench 1').locator('.card'))).width).toBeCloseTo(cw, 0);
+  // Each empty spot is a box of a card's size.
   const empty = await b(region(page, 'p1 bench 5'));
-  expect(empty.width).toBeCloseTo(56, 0);
-  expect(empty.height).toBeCloseTo(78, 0);
-  // The Active cards: yours 70px, the opponent's 60px; no "N Energy" or
-  // "HP" words, and no attached card hanging below.
-  expect((await b(region(page, 'p1 Active').locator('.main .card'))).width).toBeCloseTo(70, 0);
-  expect((await b(region(page, 'p2 Active').locator('.main .card'))).width).toBeCloseTo(60, 0);
+  expect(empty.width).toBeCloseTo(cw, 0);
+  expect(empty.height).toBeCloseTo((cw * 88) / 63, 0);
+  // Both Active cards and the hand's cards are 1.07 --cw; no "N Energy"
+  // or "HP" words, and no attached card hanging below.
+  for (const seat of ['p1', 'p2']) expect((await b(region(page, `${seat} Active`).locator('.main .card'))).width, `${seat} Active card`).toBeCloseTo(1.07 * cw, 0);
+  expect((await b(page.getByRole('list', { name: 'p1 hand' }).locator('.card').first())).width, 'a hand card').toBeCloseTo(1.07 * cw, 0);
   await expect(region(page, 'p1 Active').locator('.readout')).not.toContainText('Energy');
   await expect(region(page, 'p1 Active').locator('.readout')).not.toContainText('HP');
   await expect(region(page, 'p1 Active').getByLabel('1 Energy')).toBeVisible();
   await expect(region(page, 'p1 Active').locator('.tuck')).toHaveCount(0);
-  // The strip: the Stadium and its name, a 44px coin and End turn; no Draw.
-  await expect(page.locator('.strip .stadium-name')).toHaveText(/Stadium\s*Arena/);
+  // The strip: the Stadium, the turn over its name, a 44px coin and End
+  // turn; no Draw.
+  await expect(page.locator('.strip .turn')).toBeVisible();
+  await expect(page.locator('.strip .turn')).toHaveText(/T1\s*Your turn/);
+  await expect(page.locator('.strip .stadium-name')).toHaveText(/Arena/);
   const coin = await b(page.locator('.strip').getByRole('button', { name: 'Flip coin' }));
   expect(coin.width).toBeCloseTo(44, 0);
   expect(coin.height).toBeCloseTo(44, 0);
@@ -165,22 +232,32 @@ test('a Pokémon\'s attachments are listed last in its phone sheet, each opening
   await expect(region(page, 'p1 Active').getByLabel('1 Energy')).toHaveCount(0);
 });
 
-test('the phone header\'s warnings button opens the warnings list, as on the desktop', async ({ page }, testInfo) => {
+test('on a phone the warnings are a count on ☰ and a list inside it', async ({ page }, testInfo) => {
   test.skip(!isPhone(testInfo), 'the phone board');
-  await expect(page.locator('header .warn')).toHaveCount(0);
+  await expect(menu(page).getByLabel(/^\d+ warnings$/)).toHaveCount(0);
   // Half of a Stadium played as a pair, played alone, warns.
   await act(page, 'move', { iid: 'p1-59', to: 'hand' });
   await act(page, 'play_trainer', { iid: 'p1-59' });
-  const warn = page.locator('header').getByRole('button', { name: /^\d+ warnings?$/ });
-  await expect(warn).toBeVisible();
-  const box = await warn.boundingBox();
+  const badge = menu(page).getByLabel(/^\d+ warnings$/);
+  await expect(badge).toBeVisible();
+  await expect(badge).toHaveText(/^\d+$/);
+  // The phone has no separate warnings button: the count rides on ☰,
+  // which is a fingertip wide.
+  await expect(page.locator('header').getByRole('button', { name: /^\d+ warnings?$/ })).toHaveCount(0);
+  const box = await menu(page).boundingBox();
   expect(box.height).toBeGreaterThanOrEqual(44);
   expect(box.width).toBeGreaterThanOrEqual(44);
-  await warn.tap();
-  const list = page.getByRole('dialog', { name: 'Warnings' });
-  await expect(list).toBeVisible();
-  await expect(list.locator('.warning').first()).toContainText('is played as a pair');
-  const lb = await list.boundingBox();
+  // The badge sits on ☰'s corner.
+  const bb = await badge.boundingBox();
+  expect(bb.x + bb.width / 2, 'the badge on ☰').toBeGreaterThan(box.x + box.width / 2);
+  expect(bb.y + bb.height / 2, 'the badge on ☰').toBeLessThan(box.y + box.height / 2);
+  // ☰ lists them, on screen.
+  await menu(page).tap();
+  const list = menuOf(page).locator('.warning');
+  const n = Number(await badge.textContent());
+  await expect(list).toHaveCount(n);
+  await expect(list.first()).toContainText('is played as a pair');
+  const lb = await menuOf(page).boundingBox();
   expect(lb.x).toBeGreaterThanOrEqual(0);
   expect(lb.x + lb.width).toBeLessThanOrEqual(390);
 });
@@ -255,11 +332,76 @@ test('a full bench of 8 can be reached by scrolling the bench row', async ({ pag
   expect(slot.x + slot.width).toBeLessThanOrEqual(390);
 });
 
-test('the header keeps the dot, warnings and ☰, and ☰ reaches every other control', async ({ page }, testInfo) => {
+// sideways lists what on the board scrolls sideways (content wider than
+// its box, and free to scroll), with the page and <main> themselves.
+function sideways(page) {
+  return page.evaluate(() => {
+    const doc = document.scrollingElement;
+    const main = document.querySelector('main');
+    const scrollers = [...main.querySelectorAll('*')]
+      .filter((el) => ['auto', 'scroll'].includes(getComputedStyle(el).overflowX) && el.scrollWidth > el.clientWidth + 1)
+      .map((el) => el.closest('[aria-label="p1 hand"]') ? 'hand' : el.matches('.bench') ? el.closest('[aria-label$=" side"]').getAttribute('aria-label').replace(' side', ' bench') : el.className);
+    return { page: doc.scrollWidth - innerWidth, main: main.scrollWidth - main.clientWidth, scrollers };
+  });
+}
+
+test('only the hand and a Bench past five scroll sideways, and every control is a fingertip wide', async ({ page }, testInfo) => {
+  test.skip(!isPhone(testInfo), 'the phone board');
+  // Eight in hand and the starting Benches: only the hand may run past
+  // the screen.
+  let got = await sideways(page);
+  expect(got.page, 'the page').toBeLessThanOrEqual(0);
+  expect(got.main, 'the board').toBeLessThanOrEqual(1);
+  for (const s of got.scrollers) expect(s, 'a sideways scroller').toBe('hand');
+  // Five on your Bench still fit; a sixth (Area Zero Underdepths' rule,
+  // Deep Zone here) makes the Bench scroll, and nothing else.
+  for (const [iid, slot] of [['p1-2', 2], ['p1-3', 3], ['p1-4', 4]]) await act(page, 'move', { iid, to: `bench:${slot}`, as: 'pokemon' });
+  await expect(region(page, 'p1 bench 5').locator('.card')).toHaveCount(1);
+  got = await sideways(page);
+  expect(got.scrollers.filter((s) => s !== 'hand'), 'five on the Bench fit').toEqual([]);
+  await act(page, 'move', { iid: 'p1-11', to: 'discard' });
+  await act(page, 'move', { iid: 'p1-12', to: 'stadium' });
+  await act(page, 'move', { iid: 'p1-19', to: 'bench:5', as: 'pokemon' });
+  await expect(region(page, 'p1 bench 6').locator('.card')).toHaveCount(1);
+  await expect.poll(async () => (await sideways(page)).scrollers, 'the Bench scrolls').toContain('p1 bench');
+  got = await sideways(page);
+  // (The hand, down to two cards, may no longer need to.)
+  for (const s of got.scrollers) expect(['hand', 'p1 bench'], 'a sideways scroller').toContain(s);
+  expect(got.page, 'the page').toBeLessThanOrEqual(0);
+  expect(got.main, 'the board').toBeLessThanOrEqual(1);
+  // Every control and card is at least 44×44 (touch.spec.js's check, on
+  // the busy board).
+  const small = await page.evaluate(() =>
+    [...document.querySelectorAll('main :is(button, [role="button"], .card)')]
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        const st = getComputedStyle(el);
+        return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.pointerEvents !== 'none' && el.checkVisibility({ opacityProperty: true });
+      })
+      .map((el) => [el.title || el.getAttribute('aria-label') || el.textContent.trim().slice(0, 30), el.getBoundingClientRect()])
+      .filter(([, r]) => r.width < 43.5 || r.height < 43.5)
+      .map(([n, r]) => `${n} ${Math.round(r.width)}×${Math.round(r.height)}`),
+  );
+  expect(small).toEqual([]);
+});
+
+test('the board\'s header keeps the dot and ☰ in the opponent\'s counter row, and ☰ reaches every other control', async ({ page }, testInfo) => {
   test.skip(!isPhone(testInfo), 'the phone board');
   const header = page.locator('header');
   await expect(header.locator('.dot')).toBeVisible();
   await expect(menu(page)).toBeVisible();
+  // No header row above the board: the header is a cell of <main>, its dot
+  // and ☰ within the opponent's counter row's band, and nothing of the
+  // page sits above the board.
+  await expect(page.locator('main header')).toHaveCount(1);
+  await expect(page.locator('header:not(main header)')).toHaveCount(0);
+  const band = await counters(page, 'p2').boundingBox();
+  for (const [what, l] of [['the dot', header.locator('.dot')], ['☰', menu(page)]]) {
+    const r = await l.boundingBox();
+    expect(r.y, `${what} in the opponent's counter row`).toBeGreaterThanOrEqual(band.y - 1);
+    expect(r.y + r.height, `${what} in the opponent's counter row`).toBeLessThanOrEqual(band.y + band.height + 1);
+  }
+  expect((await page.locator('main').boundingBox()).y, 'the board at the top of the page').toBeLessThanOrEqual(1);
   // The header itself has no branch picker or mode tabs on a phone.
   await expect(header.getByRole('combobox', { name: 'branch' })).toHaveCount(0);
   await expect(header.getByRole('tablist', { name: 'Mode' })).toHaveCount(0);
@@ -320,7 +462,7 @@ test('held sideways, a phone asks to be turned upright and loses nothing', async
 
 test('tablets and desktops keep the mat: piles and prizes beside it, no counters', async ({ page }, testInfo) => {
   test.skip(isPhone(testInfo), 'the mat');
-  test.skip(isWide(testInfo), 'the landscape mat (wide.spec.js)');
+  test.skip(isLandscape(testInfo), 'the landscape mat (wide.spec.js, layouts.spec.js)');
   for (const seat of ['p1', 'p2']) {
     await expect(counters(page, seat)).toHaveCount(0);
     const side = region(page, `${seat} side`);
@@ -389,7 +531,7 @@ test('tablets and desktops use none of the phone board', async ({ page }, testIn
   await expect(page.locator('.hand.phone, .strip.phone, .side.phone')).toHaveCount(0);
   // Each player block names its player: "you" and your name; the
   // opponent's name and status. The landscape mat names each by seat.
-  if (isWide(testInfo)) {
+  if (isLandscape(testInfo)) {
     await expect(page.locator('.seat-name').filter({ hasText: 'Alice · p1' })).toBeVisible();
     await expect(page.locator('.seat-name').filter({ hasText: 'Bob · p2' })).toBeVisible();
   } else {
@@ -404,42 +546,69 @@ test('tablets and desktops use none of the phone board', async ({ page }, testIn
   await expect(header.getByRole('tablist', { name: 'Mode' }).getByRole('tab', { name: 'Review', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(header.getByRole('switch', { name: 'Reveal all' })).toBeVisible();
   await page.getByRole('button', { name: 'Menu' }).click();
-  await expect(await timelineItem(page, 'Hide timeline')).toBeVisible();
-  // Beside the board the timeline's control row has no room for the dock
-  // button (the Studio design), so moving the timeline is in ☰.
-  await expect(page.getByRole('menuitem', { name: 'Move timeline below the board' })).toBeVisible();
+  if (isTouch(testInfo)) {
+    // A touch tablet's timeline is a sheet over the board, closed at load:
+    // ☰ only shows it, and never moves it below the board.
+    await expect(await timelineItem(page, 'Show timeline')).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Move timeline below the board' })).toHaveCount(0);
+  } else {
+    await expect(await timelineItem(page, 'Hide timeline')).toBeVisible();
+    // Beside the board the timeline's control row has no room for the dock
+    // button (the Studio design), so moving the timeline is in ☰.
+    await expect(page.getByRole('menuitem', { name: 'Move timeline below the board' })).toBeVisible();
+  }
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menu')).toHaveCount(0);
 
-  // The timeline sits beside the board, and the cards keep the mat's
-  // size: --cw from the root rule (timeline beside: the height, and the
-  // width the widest row needs, --cw-w). The landscape mat sizes its
+  // With a mouse the timeline sits beside the board (on a touch tablet it
+  // is closed, the board taking the whole width), and the cards keep the
+  // mat's size: --cw from the root rule (timeline beside: the height, and
+  // the width the widest row needs, --cw-w). The landscape mat sizes its
   // cards from the board area instead.
-  const [aside, main] = [await page.locator('aside').boundingBox(), await page.locator('main').boundingBox()];
-  expect(aside.x).toBeGreaterThanOrEqual(main.x + main.width - 1);
-  if (isWide(testInfo)) return;
-  // A benched card is a little under one --cw wide, 0.88 of it, as the
-  // Studio design draws the Bench (at least 44px on a touch screen).
-  const width = await page.evaluate(() => {
-    const probe = document.createElement('div');
-    probe.style.width = 'var(--cw)';
-    document.querySelector('.app').append(probe);
-    const cw = probe.getBoundingClientRect().width;
-    probe.remove();
-    const card = document.querySelector('[aria-label="p1 bench 1"] .card').getBoundingClientRect().width;
-    return { card: Math.round(card), cw: Math.round(Math.max(cw * 0.88, matchMedia('(pointer: coarse)').matches ? 44 : 0)) };
-  });
-  expect(width.card).toBe(width.cw);
+  if (isTouch(testInfo)) {
+    await expect(page.locator('aside')).toHaveCount(0);
+    // No timeline column: the board takes the whole width but its gutters.
+    expect(page.viewportSize().width - (await page.locator('main').boundingBox()).width).toBeLessThanOrEqual(16);
+  } else {
+    const [aside, main] = [await page.locator('aside').boundingBox(), await page.locator('main').boundingBox()];
+    expect(aside.x).toBeGreaterThanOrEqual(main.x + main.width - 1);
+  }
+  if (!isLandscape(testInfo)) {
+    // A benched card is a little under one --cw wide, 0.88 of it, as the
+    // Studio design draws the Bench (today's mat, the desktop).
+    const width = await page.evaluate(() => {
+      const probe = document.createElement('div');
+      probe.style.width = 'var(--cw)';
+      document.querySelector('.app').append(probe);
+      const cw = probe.getBoundingClientRect().width;
+      probe.remove();
+      const card = document.querySelector('[aria-label="p1 bench 1"] .card').getBoundingClientRect().width;
+      return { card: Math.round(card), cw: Math.round(Math.max(cw * 0.88, matchMedia('(pointer: coarse)').matches ? 44 : 0)) };
+    });
+    expect(width.card).toBe(width.cw);
+  }
 
-  // A tablet in a short window is not a phone held sideways.
   await page.setViewportSize({ width: 1024, height: 560 });
-  await expect(page.getByRole('status').filter({ hasText: 'Turn your phone upright' })).toHaveCount(0);
-  await expect(page.locator('main')).toBeVisible();
+  if (isTouch(testInfo)) {
+    // A touch screen 1024×560 is held sideways and under 640px tall (and
+    // 400px tall or more): a phone held sideways, so not the tablet's mat
+    // but the phone sideways board (layout B), no notice.
+    await expect.poll(() => page.locator('.app').getAttribute('data-layout')).toBe('phone-sideways');
+    await expect(page.getByRole('status').filter({ hasText: 'Turn your phone upright' })).toHaveCount(0);
+    await expect(page.locator('main')).toBeVisible();
+    await expect(page.locator('.app')).toHaveClass(/\bphone\b/);
+  } else {
+    // A mouse window that short is not a phone held sideways.
+    await expect.poll(() => page.locator('.app').getAttribute('data-layout')).toBe('mat');
+    await expect(page.getByRole('status').filter({ hasText: 'Turn your phone upright' })).toHaveCount(0);
+    await expect(page.locator('main')).toBeVisible();
+  }
 });
 
 test('☰ moves the timeline below the board, and the docked timeline\'s dock button moves it back', async ({ page }, testInfo) => {
   test.skip(isPhone(testInfo), 'the phone timeline is a sheet');
+  test.skip(isTouch(testInfo), 'only a mouse moves the timeline below the board; a touch tablet\'s is a sheet over it');
   const aside = page.locator('aside');
   await page.getByRole('button', { name: 'Menu' }).click();
   await (await timelineItem(page, 'Move timeline below the board')).click();
@@ -454,6 +623,8 @@ test('☰ moves the timeline below the board, and the docked timeline\'s dock bu
 
 test('the last timeline entry has no rewind button: rewinding there would change nothing', async ({ page }, testInfo) => {
   test.skip(isPhone(testInfo), 'the phone timeline is a sheet');
+  // A tablet's timeline is a sheet over the board, opened from the header.
+  await showTimeline(page, testInfo);
   const lines = page.locator('aside .line');
   // A tablet's lines show their buttons when tapped (the Studio design has
   // no per-line buttons on a touch screen's timeline beside the board).

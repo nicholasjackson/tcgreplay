@@ -4,7 +4,12 @@
 // surface. These clipped captures, in every profile, were recorded from
 // the board as it was before the restyle began. Unlike the full-board
 // baselines in screenshots.spec.js, they are never re-recorded for the
-// restyle: a difference here is a regression.
+// restyle: a difference here is a regression. The phone and tablet
+// captures were re-recorded on purpose once, by spec
+// 20261206135504-7a3fb132-layouts-by-screen-shape, whose layouts resize
+// the cards on those profiles (and turn the tablet's 1024×768 into the
+// landscape mat, with its own pips and surface); outside a deliberate
+// layout change they are still never re-recorded.
 import { test, expect, act, isPhone, settle } from './fixtures.js';
 
 const region = (page, name) => page.getByRole('region', { name, exact: true });

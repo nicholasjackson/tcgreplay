@@ -3,7 +3,7 @@
 // they and the caption centre on the board area, not the window; on screens wider
 // than 1920px the header and timeline text grow and the timeline widens.
 // The board knows when its area is wide enough for the landscape mat.
-import { test, expect, isPhone, isWide, timelineItem } from './fixtures.js';
+import { test, expect, isPhone, isTouch, isLandscape, timelineItem, showTimeline, settleSheet, timelineSheet } from './fixtures.js';
 
 // offCentre is how far the floating playback bar's and the caption's
 // horizontal centres sit from the board area's (main's), null for one not
@@ -27,9 +27,11 @@ async function offCentre(page) {
 test('during a replay the playback controls head the timeline beside or below the board, and with it hidden float centred on the board, the caption centred throughout', async ({ page }, testInfo) => {
   test.skip(isPhone(testInfo), 'the phone timeline is a sheet');
   const aside = page.locator('aside');
-  // A tablet's lines show their Play from here when tapped (the Studio
-  // design has no per-line buttons on a touch screen's timeline).
-  if (testInfo.project.name === 'tablet') await aside.locator('.line .row').first().click();
+  // A tablet's timeline is a sheet over the board, opened from the header;
+  // its lines show their Play from here when tapped (the Studio design has
+  // no per-line buttons on a touch screen's timeline).
+  await showTimeline(page, testInfo);
+  if (isTouch(testInfo)) await aside.locator('.line .row').first().click();
   await aside.locator('.line').first().getByTitle('Play from here').click();
   const controls = aside.getByRole('toolbar', { name: 'Playback' });
   // Pause so the replay holds still while it is measured.
@@ -46,16 +48,23 @@ test('during a replay the playback controls head the timeline beside or below th
   await expect(controls).toBeVisible();
   await check('beside');
 
-  // Beside the board, the dock button is in ☰ (the Studio design).
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await (await timelineItem(page, 'Move timeline below the board')).click();
-  await expect(page.locator('.body')).toHaveClass(/\bbottom\b/);
-  await expect(controls).toBeVisible();
-  await check('below');
+  if (isTouch(testInfo)) {
+    // A touch tablet's timeline never docks below the board: closing its
+    // sheet floats the controls over the board.
+    await aside.getByRole('button', { name: 'Close the timeline' }).tap();
+    await expect(timelineSheet(page)).toHaveCount(0);
+  } else {
+    // Beside the board, the dock button is in ☰ (the Studio design).
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await (await timelineItem(page, 'Move timeline below the board')).click();
+    await expect(page.locator('.body')).toHaveClass(/\bbottom\b/);
+    await expect(controls).toBeVisible();
+    await check('below');
 
-  await aside.getByRole('button', { name: 'Move timeline beside the board' }).click();
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await (await timelineItem(page, 'Hide timeline')).click();
+    await aside.getByRole('button', { name: 'Move timeline beside the board' }).click();
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await (await timelineItem(page, 'Hide timeline')).click();
+  }
   await expect(aside).toHaveCount(0);
   const bar = page.locator('.overlay').getByRole('toolbar', { name: 'Playback' });
   await expect(bar).toBeVisible();
@@ -78,6 +87,8 @@ async function textSizes(page) {
 test('header and timeline text keep today\'s size up to 1920px wide and grow only a little above it', async ({ page }, testInfo) => {
   test.skip(isPhone(testInfo), 'the phone timeline is a sheet');
   await page.setViewportSize({ width: 1440, height: 900 });
+  // A tablet's timeline is a sheet over the board, opened from the header.
+  await showTimeline(page, testInfo);
   // The Studio design: lines at 13px, each half's heading at 12px.
   expect(await textSizes(page)).toEqual({ header: 13, timeline: 13, line: 13, heading: 12 });
   await page.setViewportSize({ width: 1920, height: 1080 });
@@ -101,8 +112,15 @@ test('header and timeline text keep today\'s size up to 1920px wide and grow onl
 test('on a wide screen the timeline beside the board grows with it, to at most 520px', async ({ page }, testInfo) => {
   test.skip(isPhone(testInfo), 'the phone timeline is a sheet');
   await page.setViewportSize({ width: 3840, height: 2160 });
-  const [aside, main] = [await page.locator('aside').boundingBox(), await page.locator('main').boundingBox()];
-  expect(aside.x).toBeGreaterThanOrEqual(main.x + main.width - 1);
+  // A tablet's timeline is a sheet over the board, opened from the header,
+  // against the window's right edge; with a mouse it sits beside the board.
+  await showTimeline(page, testInfo);
+  // The timeline's box: the tablet's sheet (its aside sits inside the
+  // sheet's 1px left border), or the aside beside the board.
+  const timeline = isTouch(testInfo) ? timelineSheet(page) : page.locator('aside');
+  const [aside, main] = [await timeline.boundingBox(), await page.locator('main').boundingBox()];
+  if (isTouch(testInfo)) expect(Math.round(aside.x + aside.width)).toBe(3840);
+  else expect(aside.x).toBeGreaterThanOrEqual(main.x + main.width - 1);
   // Capped (timeline-width-max): the board keeps the rest of a 4K screen.
   expect(Math.round(aside.width)).toBe(520);
   // Up to about 2111px wide it keeps the design's timeline width, 380px
@@ -110,15 +128,20 @@ test('on a wide screen the timeline beside the board grows with it, to at most 5
   // grows with the screen (18vw) above it.
   await page.setViewportSize({ width: 1920, height: 1080 });
   const base = testInfo.project.name === 'tablet' ? 362 : 380;
-  expect(Math.round((await page.locator('aside').boundingBox()).width)).toBe(base);
+  const width = async () => Math.round((await timeline.boundingBox()).width);
+  await expect.poll(width, '1920px wide').toBe(base);
   await page.setViewportSize({ width: 2560, height: 1440 });
-  expect(Math.round((await page.locator('aside').boundingBox()).width)).toBe(Math.round(2560 * 0.18));
+  await expect.poll(width, '2560px wide').toBe(Math.round(2560 * 0.18));
 });
 
 const wide = (page) => page.locator('.app').getAttribute('data-wide');
 
 test('the board is wide when its area beside the timeline is 1600px or more, and follows resizing live', async ({ page }, testInfo) => {
   test.skip(isPhone(testInfo), 'the phone board');
+  // A touch screen chooses by its shape, not the board area's width: held
+  // sideways and 640px tall or more it is always the landscape mat
+  // (layouts.spec.js).
+  test.skip(isTouch(testInfo), 'the board area rule is a mouse\'s');
   await page.setViewportSize({ width: 2560, height: 1440 });
   await expect(page.locator('.app')).toHaveAttribute('data-wide', 'true');
   await expect(page.locator('.app')).toHaveClass(/\blandscape\b/);
@@ -152,6 +175,8 @@ test('the board is wide when its area beside the timeline is 1600px or more, and
   expect(await page.evaluate(() => window.__samePage)).toBe(true);
 });
 
-test('the wide profile starts wide; the other profiles start narrow', async ({ page }, testInfo) => {
-  expect(await wide(page)).toBe(isWide(testInfo) ? 'true' : 'false');
+test('the wide and tablet profiles start wide; the other profiles start narrow', async ({ page }, testInfo) => {
+  // The tablet's 1024×768 is a touch screen held sideways, 640px tall or
+  // more: the landscape mat.
+  expect(await wide(page)).toBe(isLandscape(testInfo) ? 'true' : 'false');
 });
