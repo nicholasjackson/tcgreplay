@@ -1,0 +1,95 @@
+{
+ "box": {
+  "x": 0,
+  "y": 423,
+  "width": 390,
+  "height": 421
+ },
+ "bodyTransform": "none|nowrapper",
+ "afterClose": 0,
+ "c1": "drawer",
+ "afterEscape": 0,
+ "c2": "drawer,drawer",
+ "c3pre": "drawer,drawer",
+ "afterSwipe": 0,
+ "closes": "drawer,drawer,drawer,drawer",
+ "coarse": {
+  "menuitem": [
+   120,
+   44
+  ],
+  "checkbox": [
+   120,
+   48
+  ],
+  "radio": [
+   120,
+   44
+  ],
+  "toggle": [
+   80,
+   44
+  ],
+  "tgi": [
+   61,
+   44
+  ],
+  "input": [
+   236,
+   44
+  ],
+  "thumb": [
+   44,
+   44
+  ],
+  "sbtn": [
+   200,
+   44
+  ],
+  "sinput": [
+   184,
+   44
+  ],
+  "drawerClose": [
+   390,
+   44
+  ]
+ },
+ "mouse": {
+  "menuitem": [
+   120,
+   28
+  ],
+  "toggle": [
+   80,
+   32
+  ],
+  "input": [
+   209,
+   32
+  ],
+  "thumb": [
+   12,
+   12
+  ],
+  "sbtn": [
+   200,
+   32
+  ]
+ },
+ "dialogClose": [
+  28,
+  28
+ ],
+ "overlay": "rgba(10, 12, 16, 0.55)",
+ "toastLight": [
+  "rgb(255, 255, 255)",
+  "light"
+ ],
+ "cookie": "",
+ "toastDark": [
+  "rgb(29, 34, 43)",
+  "dark"
+ ]
+}
+errors []

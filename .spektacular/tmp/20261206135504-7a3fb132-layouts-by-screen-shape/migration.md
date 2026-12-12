@@ -1,0 +1,4 @@
+- **No stored data, server or protocol change.**
+- **A remembered `panelAt = 'bottom'` stays.** It now applies with a mouse only. A touch browser holding it ignores it, and the timeline is a sheet there.
+- **The two earlier plans must be merged first.** Line numbers in `App.svelte`, `ActionSheet.svelte` and `Timeline.svelte` will have moved, so locate code by its markup.
+- **Worktrees:** run `npm ci` in `web/` and build before running the suite (gotcha `board-test-server-serves-built-board`).

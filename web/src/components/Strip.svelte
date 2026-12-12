@@ -372,7 +372,24 @@
   .wide :global(.card.lg) { --w: calc(var(--cw) * 1.1); }
   /* A pair-played Stadium matches a single Stadium on the landscape mat. */
   .wide .joined { --jw: calc(var(--cw) * 1.1); }
-  .actives { display: flex; align-items: flex-start; gap: calc(var(--cw) * 0.2); }
+  /* The Actives' row: your panel, "vs", the opponent's. The two panels
+     are always the same width (two equal columns, as wide as the wider
+     panel), and their readouts a set width (the design's 150px at the
+     least), so a panel does not grow or shrink as Tools, Special
+     Conditions and Energy come and go, and the row does not shift or run
+     off the screen (an upright tablet's row did, by one panel's extra
+     chips). A chip that does not fit wraps to the next line, and a long
+     Tool name ends in an ellipsis. */
+  .actives { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: calc(var(--cw) * 0.2); }
+  .actives :global(.readout:not(.bench-readout)) { width: max(150px, 14em); min-width: 0; }
+  /* An upright tablet's row has only the screen's width, so there the
+     two panels share it instead: the row spans the board, and each
+     readout takes what its panel's card leaves. The panels' width then follows the screen
+     alone, and the row never runs off it. */
+  .actives.upright { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .actives.upright :global(.readout:not(.bench-readout)) { flex: 1; width: auto; }
+  .actives :global(.readout .tags) { flex-wrap: wrap; row-gap: 0.3em; }
+  .actives :global(.readout .tool) { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   /* The caption sits on the spot's top edge, taking no row of its own. */
   .spot { margin: 0; position: relative; --seat-c: var(--seat-p1-mat); }
   .spot.p2 { --seat-c: var(--seat-p2-mat); }
@@ -468,11 +485,11 @@
     .buttons :global(button) { min-height: var(--touch-target); }
     .buttons :global(button.coin) { justify-content: center; min-width: var(--touch-target); }
   }
-  /* A tablet held upright: the Actives' row, centred, its captions in the
-     room above it; the Actives a little larger than the Bench, as on the
+  /* A tablet held upright: the Actives' row across the board, its
+     captions in the room above it; the Actives a little larger than the Bench, as on the
      landscape mat. The strip below is today's bar, 12px in from the
      screen's edges, its Stadium 0.6 of a card width. */
-  .actives.upright { grid-area: act; justify-self: center; padding-top: 1.2em; }
+  .actives.upright { grid-area: act; justify-self: stretch; padding-top: 1.2em; }
   .actives.upright :global(.slot.active) { --pw: calc(var(--cw) * 1.1); }
   .actives.upright :global(.card.lg) { --w: calc(var(--cw) * 1.1); }
   .strip.upright { grid-area: strip; margin: 0 var(--space-3); }

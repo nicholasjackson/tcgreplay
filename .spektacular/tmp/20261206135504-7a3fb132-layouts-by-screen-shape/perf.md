@@ -1,0 +1,4 @@
+- **One ResizeObserver on the app's box** replaces three media queries. The rule is a few comparisons, and the store is written only when a value changes, so a resize doesn't re-render the board unless the layout or card inputs change.
+- **No feedback loops.** The rule never reads the card size or `--fit`. Every first measure runs untracked (gotcha `landscape-mat-fit-stall`). Watch the landscape mat at 951×669 and 1180×820, where the height and width limits come close (78.2 against about 83px). If the resize specs slow down, move the frame a few pixels so one limit clearly wins, rather than loosening tests.
+- **fitBoard's row grouping** sorts at most about twenty flattened items per measure, which is negligible.
+- **The tablet sheet** mounts the timeline only while open, so a closed sheet costs nothing on the board's hot paths.

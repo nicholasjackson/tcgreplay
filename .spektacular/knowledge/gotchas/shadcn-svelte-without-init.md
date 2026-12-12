@@ -1,0 +1,15 @@
+---
+tags: [webui, board, shadcn, tailwind, css, touch, playwright]
+---
+
+# shadcn-svelte components on the board without `shadcn-svelte init`
+
+Found while building the board's shadcn header (spec `20261206125626-af9039a7-shadcn-board-and-duo-layouts`). The board added Tailwind v4 and the components by hand (`npx shadcn-svelte@1.8.2 add …`, style "vega"), and never ran `init`. That leaves these traps:
+
+- **The vega components use state variants that only `init` defines.** Classes such as `data-checked:`, `data-unchecked:`, `data-active:`, `data-open:`, `data-closed:`, `data-disabled:`, `data-horizontal:` and `data-vertical:` come from `@custom-variant` lines in shadcn-svelte's own tailwind.css. bits-ui sets `data-state="checked"` and `data-orientation`, not bare `data-checked`. Without those lines the classes compile to nothing: the Switch had no track and the active Tab had no fill. `web/src/app.css` now carries the eight `@custom-variant` lines. Any new component that uses another such variant needs its line added there too.
+- **The board's element rules still paint the components.** Moving `button`/`select` into `@layer base` lets utilities win, but only where a component names a utility for that property. A shadcn Button variant that sets no text colour (outline, ghost) inherits the board's base `button` colour and background. On the short phone's mat this left the ☰ icon dark on a dark mat. Button and the Select trigger now start with `text-foreground`, and the ghost variant carries `bg-transparent`.
+- **The touch size can't just stretch a Switch.** `min-h-(--touch-target)` on the 32×18 Switch makes a 44px pill or circle. The board's Switch keeps its drawn size on coarse pointers with `pointer-coarse:min-h/min-w-(--touch-target) px-[6px] py-[12px] bg-clip-content`: a 44×44 target with the track painted only in the content box.
+- **`shadcn-svelte add` runs `npm install` and loosens pins.** It rewrites `web/package.json` entries to `^x.y.z`, and the board pins exact versions. Re-pin after every add.
+- **Tailwind scans everything under `web/` that git doesn't ignore**, the e2e specs included. A bare word in a test or a comment that happens to be a utility name gets compiled, and board class names such as `block` or `grid` are Tailwind utilities too. Rebuild before running a spec that checks the CSS, because the scan runs at build time.
+- **Names the components give themselves.** Breadcrumb names its `<nav>` "breadcrumb" in lowercase. The header passes `aria-label="Breadcrumb"`, which works because `restProps` spread after the default. On the board, `getByRole('option')` also matches the timeline speed `<select>`'s options, so scope option lookups to `getByRole('listbox')`.
+- **`shadcn-svelte add` asks to overwrite components it depends on, even with `--yes`.** Adding a component that pulls in one the board already owns and has edited (button, for example) stops at an overwrite prompt, and agreeing would replace the board's edits. Move the owned dependency aside, run the add, then put the board's copy back. Adding a component with no edited dependencies (`textarea`) goes through without a prompt.

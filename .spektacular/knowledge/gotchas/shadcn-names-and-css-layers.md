@@ -1,0 +1,11 @@
+---
+tags: [webui, board, css, design, tokens, shadcn, tailwind, theme]
+---
+
+# shadcn's variable names collide with Studio tokens, and the board's global CSS outranks Tailwind
+
+Two traps for anyone adding Tailwind CSS v4 and shadcn-svelte to the board (`web/`), found while planning the shadcn redesign (design `shadcn-duo/design.md`):
+
+**shadcn's theme variable names are already Studio token names with other meanings.** `internal/design/tokens.css` defines `--muted` (a text colour, `#5B6370`), `--accent` (End turn's `#38BDF8`) and `--primary` on `:root`, and the board and the website use them everywhere. shadcn's own `--muted` is a background (the design maps it to `panel-sunk`) and its `--accent` is the hover colour (`hover`). Declaring shadcn's variables under their stock names would silently repaint the whole board and the website. Tailwind's default theme also has `--font-sans`, `--font-mono`, `--radius-xs` and `--radius-xl`, which Studio defines too. tokens.css is unlayered, so for those names Studio's value wins over Tailwind's `@layer theme` copy. That is right for the fonts, but it means a stock utility such as `rounded-xs` resolves to Studio's 4px. shadcn components only read colours through Tailwind's `--color-<name>` theme variables (`bg-muted`, `text-muted-foreground`), so the colour roles can be carried under those names, mapped to differently named raw variables, without touching Studio's.
+
+**Unlayered CSS beats every Tailwind layer.** Tailwind v4 puts preflight in `@layer base` and its utilities in `@layer utilities`. The board's global element rules in `web/src/app.css` (`button { padding; border; background }`, `button:hover`, `select`, and the coarse-pointer `button { min-height: 44px }`) are unlayered, so they override the utility classes on every shadcn `<button>` and `<select>`, whatever their specificity. Move those rules into `@layer base` (after preflight) when Tailwind arrives, and give the shadcn components their own coarse-pointer size from `--touch-target`. Svelte's scoped styles don't leak into a child component's elements, so `header button` in `App.svelte` doesn't reach a shadcn `Button` rendered inside the header. Only global rules do.

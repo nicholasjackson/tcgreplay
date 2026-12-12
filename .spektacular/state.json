@@ -1,32 +1,24 @@
 {
-  "kind": "plan",
-  "run_id": "bc6735d721a7013c2caebb18cfe79f22",
+  "kind": "spec",
+  "run_id": "5827d691459a2ba18e3fcd1371dad4fe",
   "current_step": "finished",
   "completed_steps": [
     "new",
+    "interview",
     "overview",
-    "discovery",
-    "architecture",
-    "components",
-    "data_structures",
-    "implementation_detail",
-    "dependencies",
-    "testing_approach",
-    "milestones",
-    "tasks",
-    "open_questions",
-    "out_of_scope",
-    "assemble",
+    "requirements",
+    "acceptance_criteria",
+    "constraints",
+    "technical_approach",
+    "success_metrics",
+    "non_goals",
     "verification",
-    "write_plan",
-    "write_context",
-    "write_research",
-    "walkthrough",
+    "split",
     "finished"
   ],
-  "created_at": "2026-11-28T12:20:07.213344796Z",
-  "updated_at": "2026-11-28T14:18:40.143796778Z",
+  "created_at": "2026-12-06T12:56:26.54853993Z",
+  "updated_at": "2026-12-06T13:55:17.722561644Z",
   "data": {
-    "name": "20261128111900-f6bcdee8-saved-games-and-findings"
+    "name": "20261206125626-af9039a7-shadcn-board-and-duo-layouts"
   }
 }

@@ -1,0 +1,4 @@
+DONE summary for 20261206135504-7a3fb132-layouts-by-screen-shape — kept for Step 6. (Full text in conversation; key points.)
+User decisions: Q1 A timeline always a sheet on touch, move items mouse-only; Q2 A narrow mouse <640px gets new phone board.
+Rules: one What's new refresh:false entry "The board's new look fits every screen, including the iPhone Duo" (foundation/restyle entries untouched); header .dot.on stays (phones keep <header> in board); app.layout keeps meaning, new app.shape + .app[data-layout], app.wide = landscape mat, app.landscapePhone removed; touch timeline always sheet, panelAt mouse-only; phone Drawer top measured from board, edge marked per layout; viewport-fit=cover + env(safe-area-inset-*); relies on earlier plans' rules unchanged; no tokens.json shadcn change, no new npm packages; privacy unchanged.
+9 agent tasks / 4 milestones. Knowledge: repo tier, tcgreplay, gotchas/touch-layout-measures-window.md.

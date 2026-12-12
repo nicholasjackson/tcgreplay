@@ -1,0 +1,2171 @@
+{
+  "plan": "20261206135504-8c5d0aa4-interface-restyle",
+  "items": [
+    {
+      "item": "b8a3e305-801d-4076-b038-f9ca77d9c845",
+      "title": "Record mouse sizes and untouched parts before the restyle",
+      "checks": [
+        {
+          "at": "2026-12-06T21:06:44Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "b8a3e305-801d-4076-b038-f9ca77d9c845",
+            "title": "Record mouse sizes and untouched parts before the restyle",
+            "criteria": [
+              "A test holds the measured mouse width and height of each control kind the restyle touches, in the desktop and wide profiles, and passes on the unchanged board, failing if any moves by more than 4px.",
+              "Pictures of the cards, the Energy dots, the prize pips and the mat surface exist for every profile, recorded from the unchanged board, and pass twice in a row against it.",
+              "No existing test or baseline was changed."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/mouse-sizes.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/menus.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/target.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "Modal.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "pileactions.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "Timeline.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "Side.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "Strip.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "Stack.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/untouched.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "card-active.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "card-bench.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "card-hand.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "energy.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".dots"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "touch.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "prize-pips.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "mat-surface.png"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/e2e/mouse-sizes.spec.js:14-66 holds a BEFORE table of [width, height] for every control kind in measure() (lines 95-175), keyed by 'desktop:' and 'wide:' profile. The test at lines 177-186 skips touch profiles (line 178), and for each kind asserts Math.abs(w - want[0]) and Math.abs(h - want[1]) are \u003c= TOLERANCE = 4 (lines 68, 180-185), so it fails if any size moves by more than 4px. Verify run reports the mouse-sizes spec passing on desktop and wide across two runs."
+            },
+            {
+              "criterion": 2,
+              "verdict": "impossible",
+              "evidence": "Card, Energy dot and mat-surface pictures exist for all four profiles: the untracked status lists web/e2e/__screenshots__/{phone,tablet,desktop,wide}/{card-active,card-bench,card-hand,energy,mat-surface}.png (tcgreplay.status lines 1-23 as shown, 23 PNGs total). Prize-pip pictures exist for desktop, tablet and wide only. There is no phone prize-pips.png, and web/e2e/untouched.spec.js:75-76 skips the prize-pips test on the phone with the reason 'the phone shows prizes as a counter, not pips'. The phone has no pips to picture, so a prize-pip picture for every profile contradicts the code's behaviour and cannot be met as written. The two-run pass is recorded in the verify summary (17 passed, 3 skipped each run), which I could not re-run. The baselines are untracked files and I cannot confirm from the diff that they were recorded from the unchanged board."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "tcgreplay.status lists only '??' (untracked) entries: the two new specs web/e2e/mouse-sizes.spec.js and web/e2e/untouched.spec.js, and the 23 new PNGs under web/e2e/__screenshots__/. No ' M' or other modified-tracked entry appears for any existing test or baseline. tcgreplay.diff is empty, so the staged diff contains no edits to existing files either."
+            }
+          ],
+          "decision": "impossible",
+          "tree_unchanged": true
+        },
+        {
+          "at": "2026-12-07T08:14:35Z",
+          "round": 2,
+          "attempt": 1,
+          "goal": {
+            "item": "b8a3e305-801d-4076-b038-f9ca77d9c845",
+            "title": "Record mouse sizes and untouched parts before the restyle",
+            "criteria": [
+              "A test holds the measured mouse width and height of each control kind the restyle touches, in the desktop and wide profiles, and passes on the unchanged board, failing if any moves by more than 4px.",
+              "Pictures of the cards, the Energy dots, the prize pips (in every profile that shows pips; the phone shows prizes only as a counter) and the mat surface exist for every profile, recorded from the unchanged board, and pass twice in a row against it.",
+              "No existing test or baseline was changed."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/mouse-sizes.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/menus.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/target.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "Modal.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "pileactions.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "Timeline.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "Side.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "Strip.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "Stack.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/untouched.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "card-active.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "card-bench.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "card-hand.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "energy.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".dots"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "touch.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "prize-pips.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "mat-surface.png"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/e2e/mouse-sizes.spec.js:14-66 holds a BEFORE [width, height] entry for every control kind measured in measure() (lines 98-173) under 'desktop:' and 'wide:' keys. The 'counter' kind (line 165) is measured only off-wide, and the table has 'desktop:counter' but no 'wide:counter', which matches. Line 68 sets TOLERANCE = 4, and lines 183-184 assert Math.abs(diff) \u003c= TOLERANCE for both width and height, so a move above 4px fails. The verify summary reports the spec passing in the desktop and wide profiles on two runs. I did not re-run it."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "All 23 PNGs exist on disk under web/e2e/__screenshots__/: desktop, tablet and wide each have card-active, card-bench, card-hand, energy, mat-surface and prize-pips; phone has card-active, card-bench, card-hand, energy and mat-surface, with no prize-pips, as the phone shows a counter. web/e2e/untouched.spec.js:62-82 defines the four captures and skips prize pips on the phone at line 76. The verify summary reports the spec passing on two consecutive runs (17 passed, 3 skipped each time). I could not confirm from the files that the PNGs were recorded from the unchanged board beyond the spec's header comment (lines 1-7), and I did not re-run the captures."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "The staged status for the tcgreplay code root (tcgreplay.status, lines 1-25) lists only '??' untracked entries: the two new specs and the 23 PNGs. No tracked file shows as modified. tcgreplay.diff is empty, so no existing test, spec or baseline is changed. The existing baselines (e.g. web/e2e/__screenshots__/desktop/board.png) are present and untouched."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [
+        {
+          "at": "2026-12-07T08:13:23Z",
+          "round": 1,
+          "decision": "recheck",
+          "reason": "User corrected criterion 2: the phone shows prizes only as a counter, so prize pips are pictured in every profile that shows them."
+        }
+      ],
+      "attempts": 2,
+      "state": "accepted"
+    },
+    {
+      "item": "43d2483b-ae36-4d8e-a5e4-49bdf9738625",
+      "title": "Add the interface shadcn components with touch sizes",
+      "checks": [
+        {
+          "at": "2026-12-07T08:24:56Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "43d2483b-ae36-4d8e-a5e4-49bdf9738625",
+            "title": "Add the interface shadcn components with touch sizes",
+            "criteria": [
+              "Each new component exists in the board's ui folder as JavaScript, and the board builds with them.",
+              "Under a coarse pointer, menu items, toggles, inputs, the slider's thumb and the dialog, drawer and sidebar buttons are at least 44px in the dimension a finger needs; with a mouse they keep shadcn's sizes.",
+              "No component uses a Tailwind palette colour or a hand-written colour, the guard checks every board component, and the sidebar's colours come from the generated roles.",
+              "The toasts follow the board's light or dark interface without mode-watcher installed, and nothing in the components writes a cookie.",
+              "A drawer opened in a phone-sized touch window opens, closes with its close button and Escape, and closes by a swipe down, on the board's version of its primitives."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/package.json"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/package-lock.json"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui/sonner/sonner.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "app.theme"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui/sidebar/sidebar-provider.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/analytics.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui/drawer/drawer.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "bg-black/10"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "ActionSheet.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui/slider/slider.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui/progress/progress.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui/toggle/toggle.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "toggle-group/toggle-group-item.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui/input/input.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui/dialog/dialog-content.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "sheet/sheet-content.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui/button/button.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/tokens.json"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/shadcn.css"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/shadcn_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/ui_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".toasts"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/fixtures.js"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "Each named component folder under web/src/lib/components/ui has an index.js and no .ts/.tsx file exists under web/src (Glob for **/*.{ts,tsx} returned nothing); the diff's TestUIComponentsAreJS lists the new folders (dropdown-menu, dialog, drawer, sheet, toggle, toggle-group, button-group, input, item, alert, sonner, slider, scroll-area, sidebar, progress, skeleton). The build result is taken from the verify summary (npm run build passed); I did not rebuild."
+            },
+            {
+              "criterion": 2,
+              "verdict": "not_met",
+              "evidence": "Coarse-pointer touch sizing is missing on three named inputs and buttons. (a) web/src/lib/components/ui/input/input.svelte: pointer-coarse:h-(--touch-target) appears only in the type=\"file\" branch (line 19); the default text/number branch (lines 31-33) has h-8 and no coarse override, so a typed input stays 32px under a coarse pointer. (b) web/src/lib/components/ui/sidebar/sidebar-input.svelte:17 sets h-8 and passes it to Input with no coarse override. (c) web/src/lib/components/ui/drawer/drawer-close.svelte:7 renders DrawerPrimitive.Close with no size or touch class, and drawer-close is absent from the ui_test.go touch map, so the drawer's close button is not 44px. The harness claim 'input 44' cannot hold for the default input branch as written. Menu items (dropdown-menu-item.svelte:20), toggle (toggle.svelte:5), slider thumb (slider.svelte:56), dialog close (dialog-content.svelte:33) and sheet close (sheet-content.svelte:35) do carry the coarse touch sizes."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "A grep of web/src/lib/components/ui for hex, rgb(, hsl(, oklch( and palette classes (bg/text/border-\u003cpalette\u003e-\u003cn\u003e) returned no matches. The guard in internal/design/ui_test.go (diff lines 112-132) now walks webSrc, covering .svelte and .js, and adds arbitraryColour and the paletteClass checks. The sidebar's colours come from the generated roles: internal/design/shadcn.css diff adds --ui-sidebar* and --color-sidebar* (lines 9-16, 38-45), and sidebar-menu-button.svelte:5 and sidebar-menu-action.svelte:14 use sidebar-accent/sidebar-ring classes. TestShadcnMatchesDesign's eight sidebar roles are in shadcn_test.go diff lines 57-66."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "sonner/sonner.svelte:14 takes theme from its caller (default light), passes {theme} to Sonner (line 19), and sets --normal-bg/--normal-text/--normal-border from the generated --ui-popover, --ui-popover-foreground and --ui-border roles (line 21); it imports only svelte-sonner and lucide icons, not mode-watcher. App.svelte:600 renders \u003cToaster theme={app.theme} /\u003e, and app.theme is the board's own light/dark value (App.svelte:426, 484). web/package.json adds svelte-sonner and vaul-svelte and does not list mode-watcher. No file under web/src contains document.cookie, mode-watcher or a cookie write; the only 'cookie' hit is a comment at sidebar/sidebar-provider.svelte:21, and sidebar-provider.svelte has no cookie write."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "The drawer is built on vaul-svelte: drawer.svelte:4 imports Drawer from vaul-svelte and defaults shouldScaleBackground=false (line 7), so it does not scale the board. drawer-content.svelte:17 renders DrawerPrimitive.Content inside a portal with an overlay, and drawer-close.svelte:7 wraps DrawerPrimitive.Close, which provides the close-button path. The close-by-button, Escape and swipe-down results are the verify summary's Playwright run at 390x844 touch (0 drawers left after each close). I could not rerun the harness (its page was deleted), so the behavioural result rests on that recorded run plus the vaul-svelte wiring I read."
+            }
+          ],
+          "decision": "retry",
+          "tree_unchanged": true
+        },
+        {
+          "at": "2026-12-07T08:28:39Z",
+          "round": 1,
+          "attempt": 2,
+          "goal": {
+            "item": "43d2483b-ae36-4d8e-a5e4-49bdf9738625",
+            "title": "Add the interface shadcn components with touch sizes",
+            "criteria": [
+              "Each new component exists in the board's ui folder as JavaScript, and the board builds with them.",
+              "Under a coarse pointer, menu items, toggles, inputs, the slider's thumb and the dialog, drawer and sidebar buttons are at least 44px in the dimension a finger needs; with a mouse they keep shadcn's sizes.",
+              "No component uses a Tailwind palette colour or a hand-written colour, the guard checks every board component, and the sidebar's colours come from the generated roles.",
+              "The toasts follow the board's light or dark interface without mode-watcher installed, and nothing in the components writes a cookie.",
+              "A drawer opened in a phone-sized touch window opens, closes with its close button and Escape, and closes by a swipe down, on the board's version of its primitives."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/package.json"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/package-lock.json"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui/sonner/sonner.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "app.theme"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui/sidebar/sidebar-provider.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/analytics.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui/drawer/drawer.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "bg-black/10"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "ActionSheet.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui/slider/slider.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui/progress/progress.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui/toggle/toggle.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "toggle-group/toggle-group-item.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui/input/input.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui/dialog/dialog-content.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "sheet/sheet-content.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui/button/button.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/tokens.json"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/shadcn.css"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/shadcn_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/ui_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".toasts"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/fixtures.js"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "Every new folder listed in the status file (dropdown-menu, dialog, drawer, sheet, toggle, toggle-group, button-group, input, item, alert, sonner, slider, scroll-area, sidebar, progress, skeleton) holds .svelte and .js files only; Glob for **/*.ts under web/src/lib/components/ui returned no files. Each folder has an index.js (ui_test.go TestUIComponentsAreJS checks this). Build result: `npm run build` reported built with no errors (verify summary, not re-run by me)."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "Every touch class is prefixed pointer-coarse: so a mouse keeps shadcn's sizes. Coarse classes: dropdown-menu-item/checkbox-item/radio-item/sub-trigger min-h-(--touch-target); toggle/toggle.svelte and toggle-group-item.svelte min-h and min-w; input/input.svelte h-(--touch-target) on both branches (test counts 2); slider/slider.svelte pointer-coarse:size-(--touch-target) with pointer-coarse:before:bg-background; sidebar-input.svelte h-(--touch-target); sidebar-menu-button, sub-button and menu-action, sidebar-group-action min sizes; drawer-close.svelte min-h and min-w; dialog-content.svelte:33 and sheet-content.svelte:35 close button pointer-coarse:size-(--touch-target). Measured in the harness output task2-drawer-check.out: coarse menuitem 44 high, toggle 44, input 44, thumb 44x44, sbtn 44, sinput 44, drawerClose 390x44; mouse menuitem 28, toggle 32, input 32, thumb 12x12, sbtn 32."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "Grep of web/src/lib/components/ui for Tailwind palette classes (text/bg/border etc. with white, black or palette names) and for hex/rgb/hsl/oklch returned no matches except a comment in sidebar/sidebar-provider.svelte:21. ui_test.go TestUIComponentsUseRolesOnly walks all of web/src (.svelte and .js) with paletteClass and arbitraryColour regexes; TestArbitraryColourFinder and TestPaletteClassFinder cover the regexes. Sidebar colours come from roles: internal/design/shadcn.css:24-30 and 52-57 declare --ui-sidebar-* as var() references (e.g. var(--ink), var(--mat-chip)), mapped to --color-sidebar-* at lines 81-87. shadcn_test.go lists the eight sidebar roles in designRoles (lines 37-46) and TestShadcnMatchesDesign checks them. Test pass was reported in the verify summary; I did not re-run it."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "web/src/lib/components/ui/sonner/sonner.svelte:14-21 takes theme as a prop (default light), passes {theme} to svelte-sonner and sets --normal-bg/--normal-text/--normal-border to var(--ui-popover), var(--ui-popover-foreground), var(--ui-border). App.svelte:600 renders \u003cToaster theme={app.theme} /\u003e. mode-watcher is absent from web/src and web/package.json (grep found no match; ui_test.go TestUIComponentsFitTheBoard checks package.json). No document.cookie in web/src (only e2e specs assert it is empty). Harness output shows toastLight rgb(255,255,255) with light, toastDark rgb(29,34,43) with dark, and cookie \"\" in task2-drawer-check.out."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "web/src/lib/components/ui/drawer/drawer.svelte:7 defaults shouldScaleBackground = false and wraps vaul-svelte's Drawer.Root; drawer-nested.svelte does the same. Harness output task2-drawer-check.out (run on the dev server, 390x844 touch window, per the verify summary) shows box y 423 h 421, bodyTransform none, afterClose 0, afterEscape 0, afterSwipe 0 with the drawer count returning to 0 each time, and errors []. The drawer test itself was a scratch harness that was removed from the repo, so the behaviour was not re-run by me; the verdict relies on that recorded output."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 2,
+      "state": "accepted"
+    },
+    {
+      "item": "3bf50152-ba70-43f0-8071-d54ffb7e7fd1",
+      "title": "Rebuild the board menu with a Timeline submenu",
+      "checks": [
+        {
+          "at": "2026-12-07T08:50:57Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "3bf50152-ba70-43f0-8071-d54ffb7e7fd1",
+            "title": "Rebuild the board menu with a Timeline submenu",
+            "criteria": [
+              "The ☰ menu lists Prize reminders and Autoplay as checkable items and the interface and mat as radio choices, each working as today.",
+              "Hide timeline (or Show timeline) and Move timeline below (or beside) the board sit in a Timeline submenu and each works as today; on a phone, Show timeline opens the timeline sheet.",
+              "On a phone, the menu shows the game name and warnings, its Branch submenu checks out the chosen branch, and Review mode and Reveal all work as today.",
+              "Every menu item is at least 44px tall on a touch screen and keeps its recorded size with a mouse."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".more"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "snap.game"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".sep"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/themes.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/about.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/rules.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/desktop.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/no-scroll.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/wide.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/phone.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/timeline.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/fixtures.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/touch.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "label.branch"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/drag.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/account.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/analytics.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/menu.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/header.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "analytics.spec.js"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/src/App.svelte:1126-1127 make Prize reminders and Autoplay DropdownMenu.CheckboxItem with closeOnSelect={false}, checked bound to app.prizeReminders / app.autoplay and onCheckedChange calling setPrizeReminders / setAutoplay, the same setters as before. Interface and Mat are DropdownMenu.RadioGroup/RadioItem (App.svelte:1131-1146) bound to app.theme / app.mat with setTheme / setMat, and the item labels match the old ones (Light/Dark, Capitalised mat names). Old native checkbox/radio handlers were removed in the diff, so behaviour is carried over."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "Desktop/tablet: App.svelte:1110-1124 put Timeline in a DropdownMenu.Sub; its items are the Hide/Show toggle (1113-1115, onSelect toggles app.panelOpen) and, when panelOpen, Move timeline beside/below the board (1119-1121, setPanelAt(bottom ? 'side' : 'bottom')). Phone: App.svelte:1107-1108 keeps Show timeline as a plain item whose onSelect sets timelineOpen = true, which opens the timeline sheet (the sheet is rendered at App.svelte:554-559 when showTimeline and phone). Caveat: on a phone the Show timeline item is outside any Timeline submenu, since phones have no Move item and no submenu is built there. The criterion's phone clause is met as written, but a strict reading of 'sit in a Timeline submenu' would not cover the phone placement. header.spec.js:529-531 asserts this placement deliberately."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "Phone-only block at App.svelte:1051-1074: the account game name (1053) and each warning (1054-1056) are listed; the Branch DropdownMenu.Sub (1057-1074) is a RadioGroup with value={snap.branch} and onValueChange calling checkoutBranch(b) when b differs from snap.branch (1060). Review mode is a CheckboxItem calling pickMode('review'|'play') (1075), and Reveal all is a CheckboxItem calling revealAll, shown only when review (1076-1078). Deck list (1104-1106) is still present. The .app.phone .dropdown positioning rule was removed (diff hunk at line 1191), which is consistent with the portalled menu."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "Touch: App.svelte:898-899 sets `@media (pointer: coarse) { :global(.board-menu .menu-row) { min-height: var(--touch-target) } }`, and internal/design/tokens.css:207 defines --touch-target: 44px. Every item carries class menu-row: Branch and Timeline SubTriggers (1058, 1111), the radio/checkbox items, Deck list, Show/Hide and Move timeline, About, Sign out (1169), and the Branch radio items (1063). The shadcn checkbox/radio/sub-trigger/item classes also set pointer-coarse:min-h-(--touch-target). Mouse: App.svelte:896 sets min-height: 34px on the same rows, and 897 pads the checkbox/radio rows. The e2e test at header.spec.js:542-557 asserts every menuitem/menuitemcheckbox/menuitemradio is \u003e= 43.5px on touch (phone and tablet), and the mouse 34px size is held by mouse-sizes.spec.js per the verify summary. I did not run the tests; this verdict rests on the CSS and the test assertions."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": false
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "c24eda83-fa7f-4081-a555-2df82341fd36",
+      "title": "Rebuild the card menus in their three containers",
+      "checks": [
+        {
+          "at": "2026-12-07T09:35:36Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "c24eda83-fa7f-4081-a555-2df82341fd36",
+            "title": "Rebuild the card menus in their three containers",
+            "criteria": [
+              "Right-clicking a Pokémon, a card in the hand, an attached card or the deck opens a popover at the pointer with its sections.",
+              "On a touch tablet, tapping any of them opens a dialog over the board with the card, Card/Text tabs and the sections, closed by tapping outside or ✕.",
+              "On a phone, tapping any of them opens a drawer from the bottom with the top of the board still visible, closed by ✕, by a swipe down on its header and by the browser's back.",
+              "Every action in every menu does what it did before, and the existing gesture, drag, target-mode and menu tests check the same behaviour as before.",
+              "On a phone no row in the drawer scrolls sideways, and every control in every container is at least 44×44 on a touch screen and keeps its recorded size with a mouse."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/ActionSheet.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "app.sheet"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "s.hidden"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "t.set"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "item.danger"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/icons.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "actions.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".dot"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Stepper.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".app"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/sheet.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".side"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".main"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/menus.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".psum"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".facts"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".detail"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/panels.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/target.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/rules.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/attach.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/pileactions.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".sheet"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/fixtures.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/touch.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/analytics.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "ActionSheet.svelte"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/src/components/ActionSheet.svelte:26 sets mode to 'popover' for a mouse pointer; lines 41 and 283-301 render Popover.Content with customAnchor at (s.x, s.y), side=\"right\", align=\"start\", data-mode=\"popover\". The sheet is opened for Pokémon, hand, attached and deck targets by the callers; web/e2e/sheet.spec.js (right-click tests, x within 1px of the pointer) covers all four, and the verify run passed them."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "ActionSheet.svelte:26 selects 'tablet' on a touch pointer off phone layout; lines 311-344 render Dialog.Content with a [data-part=\"card\"] side holding the card (line 325-330) and Tabs.Root with Card/Text triggers (lines 331-336), plus the sections in [data-part=\"sections\"]. Closing: line 318 interactOutsideBehavior={outside} (close when not hidden/shown), line 319 escape, and the ✕ Button with aria-label Close at line 279 calling close(). sheet.spec.js covers tablet dialog, tabs and tap-outside close."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "ActionSheet.svelte:26 selects 'phone' on a phone layout; lines 345-363 render Drawer.Root direction=\"bottom\" with style top from drawerTop (lines 57-63, read from main .counters bottom, so the board's top stays visible). Close paths: ✕ at line 279 (close), swipe down via header onpointerdown/onpointerup at lines 251 and 125-128 (\u003e60px drag closes), and Back via the history entry pushed at lines 69-74 and popstate handler at lines 86-90. sheet.spec.js asserts drawer top equals the counters' bottom and bottom equals the screen bottom, and the header swipe test."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "Action handlers are unchanged in ActionSheet.svelte: choose() (lines 106-120) runs item.panel, item.menu, startTarget(item.target) or item.run(). The spec diffs in the staged diff (web/e2e/sheet.spec.js lines 1016-1161, touch.spec.js lines 1248-1294) change locators and roles (data-mode, role=tab, aria-selected, headings) while the behaviour assertions (menuOf groups and controls, Card/Text switch, close paths, geometry of the popover) remain. The phone geometry assertion was intentionally changed to the drawer's new position, which criterion 3 requires. Verify run: 598 passed, 1 flaky touch test that passed on rerun. Scope caveat (not a criterion): the diff also changes web/src/components/AttackPanel.svelte and CountPanel.svelte, which are not in the item's allowed file list, and carries other items' changes (internal/design, App.svelte, header/phone/no-scroll specs, mouse-sizes spec)."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "Phone CSS keeps drawer rows inside the width: ActionSheet.svelte:488-503 (rows wrap, items min-width calc(50% - 4px), 3-across conditions, 2-across other, stepper flex with width 0 input). sheet.spec.js phone test asserts no element with scrollWidth \u003e clientWidth and each control within the screen width. Touch sizes: ActionSheet.svelte:388 uses var(--touch-target) (44px) for items, conditions, close and back buttons; phone stepper buttons min-height 48px (line 500). touch.spec.js tooSmall scan (now including menuitem, tab, switch, option, slider, combobox roles) reports no control under 44×44 in the open card menu on phone and tablet. Mouse sizes: popover values in the verify summary (row 264x34, stepper 39x28 etc.) match the popover CSS at ActionSheet.svelte:542-623, and mouse-sizes.spec passed on desktop and wide. Verdict rests on the reported test runs plus CSS reading; I did not rerun the suites."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "616266dd-40eb-488e-adc9-d7b65e2b49fa",
+      "title": "Rebuild the attack and count panels and the target banner",
+      "checks": [
+        {
+          "at": "2026-12-07T09:51:53Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "616266dd-40eb-488e-adc9-d7b65e2b49fa",
+            "title": "Rebuild the attack and count panels and the target banner",
+            "criteria": [
+              "Choosing an attack opens the attack panel inside the menu in every container, and its button attacks for the shown damage, with Weakness, Resistance and Change working as today.",
+              "From the deck's menu, Draw N and Look at top N each open a panel with a number control and Go in every container, and Go draws or shows that many cards.",
+              "Starting a targeted action shows a banner announced as an alert that names the action and card, with Cancel; Cancel and Escape end target mode with nothing done.",
+              "The panels' and banner's controls are at least 44×44 on a touch screen and keep their recorded sizes with a mouse."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/AttackPanel.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".where"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "p.ko"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "ActionSheet.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/CountPanel.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/TargetBanner.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/target.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/menus.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/panels.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/target.spec.js"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/src/components/AttackPanel.svelte: the attack panel is opened from actions.js:367-369 (panel(attack) with component AttackPanel), and ActionSheet.svelte:110-113,196-201 shows it in place of the sections in all three containers (Popover :287, Dialog :315, Drawer :349). The button at AttackPanel.svelte:115-117 reads 'Attack {chosen} for {damage}' and calls act('attack', {damage, target}); damage is derived from base, Weakness (×2) and Resistance (−30) at lines 26-29, toggled through the ToggleGroup at lines 91-94; Change › at line 107 calls startTarget (lines 44-54). The e2e panels.spec and menus.spec cover these per the verify summary; the source supports them."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "web/src/lib/actions.js:524-526 adds 'Draw N…' and 'Look at top N…' items whose panel is CountPanel (verb draw/look). web/src/components/CountPanel.svelte:29 uses Stepper for the number with min 1 and max = deck_count, and :32-34 is a full-width Button 'Go' (labelled 'Draw N' / 'Look at the top N'). go() at lines 17-23 calls act('draw', {n}) or act('look_top', {n}) and shows the look modal. Panels render in every container through ActionSheet.svelte body() at line 196-201. panels.spec per verify summary checks Draw N and Look at top N in all four profiles."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "web/src/components/TargetBanner.svelte:16 renders Alert.Root with aria-label 'Choose a target'; web/src/lib/components/ui/alert/alert.svelte:32 sets role=\"alert\". The banner's content names the action and card: Card at line 17 (t.card), Alert.Title = t.prompt (line 19), which is set to e.g. 'Target for {attack}' (AttackPanel.svelte:47), 'Attach {card.name}' (actions.js:301), 'Move {card.name}' (actions.js:497), 'Retreat …' (actions.js:383). Note the accessible name is the fixed 'Choose a target' label, not the action and card; the action and card are in the alert's text. Cancel at line 22 calls endTarget. web/src/lib/target.js:59-64 makes Escape call endTarget and nothing else. target.spec.js:63-67 tests Cancel with nothing attached or added to the timeline."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "Touch sizes in source: AttackPanel.svelte:178-186 sets tablet stepper buttons and mods to min-height 52px and the phone stepper button to 52-56px min; the .change button (line 167) and the .target item use min-height var(--touch-target), which is 44px per the touch rules; CountPanel.svelte:44-51 sets the Go button min-height 56px on touch; TargetBanner.svelte:51 sets the Cancel button min-height var(--touch-target). Popover (mouse) sizes are the compact values at AttackPanel.svelte:198-203 and CountPanel.svelte:57-65 (28px toggles, 28px change, 32px go, 52px count field from ActionSheet.svelte:627), consistent with the recorded mouse-sizes numbers (count field 52x28, attack toggle 93x28, go 236x32). The verify summary reports touch.spec's new test and mouse-sizes.spec passing on all profiles. Scope note, not a verdict input: the touch.spec.js new test and ActionSheet.svelte's Escape fix are outside the listed files for this item only in part; touch.spec.js is not in the item's allowed file list."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "fcd34108-d89e-4d9c-bdef-c6543ba9534a",
+      "title": "Move notices to toasts with a Take prize action",
+      "checks": [
+        {
+          "at": "2026-12-07T10:02:08Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "fcd34108-d89e-4d9c-bdef-c6543ba9534a",
+            "title": "Move notices to toasts with a Take prize action",
+            "criteria": [
+              "A failed action shows an error toast, and an action that returns warnings shows a warning toast for each, in the danger and warning colours.",
+              "After a Knock Out with prize reminders on, the reminder toast offers Take prize, and choosing it moves a prize card into the hand of the player the reminder names.",
+              "With prize reminders off, no reminder shows.",
+              "A toast without an action lets a tap through to the board under it, and toasts follow the light and dark interface."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/store.svelte.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/ws.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/webui/actions.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/game/verbs.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".toasts"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".toast"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/app.css"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/rules.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "expect.poll"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "fixtures.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/analytics.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".toast.error"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/toasts.spec.js"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/src/lib/ws.js:98-99 shows a failed act() result as toast(r.error, 'error'), and ws.js:102-108 loops over every r.warnings entry and calls toast(w, 'warn', ...). web/src/lib/store.svelte.js:191-199 maps 'error' to sonner.error and 'warn' to sonner.warning. web/src/App.svelte:614-618 sets the Toaster to richColors with style vars --error-bg/--error-border/--error-text mapped to var(--danger-bg)/var(--danger-line)/var(--danger), and --warning-* mapped to var(--warn-bg)/var(--warn-line)/var(--warn-ink). web/e2e/toasts.spec.js:53-74 asserts data-type error/warning and that painted colours equal the danger/warn tokens (verification reports these passing; I did not re-run them)."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "web/src/lib/ws.js:103-107 matches the 'Knocked Out: pN takes N prize card' warning and attaches a 'Take prize' action that calls act('take_prize', {}) when the named seat is the human, or {seat: pN} otherwise. internal/webui/actions.go:399-400 routes take_prize to g.TakePrize(seat, human, slot) with seat from a.Seat or s.Human (actions.go:269-278), so the named player's prize goes to hand. internal/game/verbs.go:805 emits the reminder text. web/e2e/rules.spec.js:70-92 checks the toast, clicks/taps Take prize, and asserts hand +1 and prizes -1 (verification reports passing)."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "web/src/lib/ws.js:106 'if (!app.prizeReminders \u0026\u0026 w.startsWith(\"Knocked Out:\")) continue;' drops the reminder before any toast is made. app.prizeReminders is driven by localStorage and setPrizeReminders in web/src/lib/store.svelte.js:75,94,134-141. web/e2e/rules.spec.js:85-96 turns the setting off in the Menu and asserts no reminder toast for the second Knock Out."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "web/src/app.css:120-126 sets '[data-sonner-toast]:not(.has-action) { pointer-events: none !important; }', and web/src/lib/store.svelte.js:195 gives only toasts with an action the 'has-action' class, so a plain toast passes taps through. Light and dark: web/src/App.svelte:615 passes theme={app.theme} to the Toaster, and web/e2e/toasts.spec.js:76-105 asserts the toast's painted bg/text equal the --ui-popover/--ui-popover-foreground values in both themes, plus elementFromPoint at the toast centre is not inside it (verification reports passing; I did not re-run them)."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "7646e298-4990-4ebb-aee7-f4ddfeb9d8ab",
+      "title": "Rebuild the pile views and card view as dialogs without the key strip",
+      "checks": [
+        {
+          "at": "2026-12-07T10:37:33Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "7646e298-4990-4ebb-aee7-f4ddfeb9d8ab",
+            "title": "Rebuild the pile views and card view as dialogs without the key strip",
+            "criteria": [
+              "Every view opens as a dialog named by its heading and closes with its close button, Escape or a tap outside, and a deck search still shuffles when it closes after a card was taken.",
+              "The pile view has no key strip; with a mouse, hovering an action button shows its name, and on a touch screen each action button shows its name.",
+              "Every action in every view still moves the card where it says, and disabled actions still say why.",
+              "The board no longer stores the key setting, and the privacy page lists six remembered display settings.",
+              "Every control in a view is at least 44×44 on a touch screen and keeps its recorded size with a mouse."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Modal.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".modal"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".ptxt"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "k.word"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".hb"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".pab"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".x"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Zoom.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".zoom"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/store.svelte.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/actions.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "site/src/pages/privacy.astro"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/pileactions.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "touch.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "phone.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "menus.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "about.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "cards.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "images.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "wide.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "mat.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "panels.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/touch.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/about.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/analytics.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/drag.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "Modal.svelte"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/src/components/Modal.svelte:259-267 renders every view in Dialog.Root/Dialog.Content with onOpenChange closing on outside click; the X is the default close button (dialog-content.svelte:13 showCloseButton=true, not overridden in Modal). Escape is handled by svelte:window onkeydown at Modal.svelte:196. Card-list views get aria-label=title (264) and the others a Dialog.Title h2 (269, 281, 299, 313, 336, 347, 386, 389). The deck-search shuffle lives in the $effect at Modal.svelte:68-77 (took \u0026\u0026 !shuffled -\u003e act('shuffle')), and run() at 83-92 refreshes the search only if app.modal is still a search, so a closed view is not reopened. Test claims (pileactions shuffle-on-close, touch/phone/wide/mat/about close, sheet/images/target outside click) were not re-run by me; the code supports them."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "No key strip remains: grep for actionKey, 'Show the key', 'Hide key', key strip over the code root finds only pileactions.spec.js:149 and :167, which assert localStorage.actionKey is null. Modal.svelte:198-229 defines the cell snippet: with a mouse, an icon Button with aria-label and data-name inside a Tooltip.Root showing k.name (210-217); a disabled cell's wrapper span shows k.reason as its tooltip (218-227). On touch (207-208) each Button carries the visible word span class=\"w\" and its icon, so its name is its word."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "Modal.svelte:208, 213 and 223 wire every cell to run(k.run) and leave disabled cells with title/tooltip k.reason, so a disabled action says why. Each row's cells come from pileCells(c, m.seat, from) (Modal.svelte:246-248), the same actions that cardMenu and pileCardActions use. Lost Zone, discard, deck search and prize take paths all call act() through run(). Behaviour was not re-run by me; I judged it from the code and the reported pileactions, rules, mat, phone and drag passes."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "store.svelte.js has no actionKey (grep of the code root finds it only in pileactions.spec.js:149,167 as a null assertion). site/src/pages/privacy.astro:108-109 says 'The board also remembers six display settings in your browser (replay speed, autoplay, where the panel sits, prize reminders, the interface theme and the mat).'"
+            },
+            {
+              "criterion": 5,
+              "verdict": "not_met",
+              "evidence": "Touch sizes hold: Modal.svelte:520-522 sets .pab min-height to var(--touch-target) on touch, and Modal.svelte:458 sets the X to touch-target on touch. But the mouse size of the view close control was changed: web/e2e/mouse-sizes.spec.js:28 and :54 record 'view close' as [32, 32] (the handoff says it was 58x32, the old Close word button), and :159 now measures the X instead of the Close word button. The criterion requires every control to keep its recorded size with a mouse, so this recorded size was changed rather than kept. Pile cells stay 36x36 (mouse-sizes.spec.js:27, 53), which is kept. mouse-sizes.spec.js is untracked, so the original recorded value could not be confirmed from the staged diff."
+            }
+          ],
+          "decision": "retry",
+          "tree_unchanged": true
+        },
+        {
+          "at": "2026-12-07T10:41:33Z",
+          "round": 1,
+          "attempt": 2,
+          "goal": {
+            "item": "7646e298-4990-4ebb-aee7-f4ddfeb9d8ab",
+            "title": "Rebuild the pile views and card view as dialogs without the key strip",
+            "criteria": [
+              "Every view opens as a dialog named by its heading and closes with its close button, Escape or a tap outside, and a deck search still shuffles when it closes after a card was taken.",
+              "The pile view has no key strip; with a mouse, hovering an action button shows its name, and on a touch screen each action button shows its name.",
+              "Every action in every view still moves the card where it says, and disabled actions still say why.",
+              "The board no longer stores the key setting, and the privacy page lists six remembered display settings.",
+              "Every control in a view is at least 44×44 on a touch screen and keeps its recorded size with a mouse."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Modal.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".modal"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".ptxt"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "k.word"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".hb"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".pab"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".x"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Zoom.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".zoom"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/store.svelte.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/actions.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "site/src/pages/privacy.astro"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/pileactions.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "touch.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "phone.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "menus.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "about.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "cards.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "images.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "wide.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "mat.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "panels.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/touch.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/about.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/analytics.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/drag.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "Modal.svelte"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/src/components/Modal.svelte:259-267 renders every kind in one Dialog.Root/Dialog.Content, with the heading as Dialog.Title (e.g. line 269 h2.vt) and aria-label set to the title for list views (line 264). Close paths: the X from dialog-content.svelte:31, Escape via svelte:window at line 196, and onOpenChange at line 259. Modal.svelte:62-77 shuffles on close when took \u0026\u0026 !shuffled, and shuffleSearch (line 78-81) sets shuffled, so Shuffle does not add a second shuffle. The e2e results (pileactions, mouse-sizes) show the Dialog opening and closing on all four profiles."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "No key strip is in web/src: a case-insensitive grep for keystrip/key strip/actionKey finds nothing in web/src. Modal.svelte:206-229 defines the cell snippet. With a mouse (non-touch) each enabled cell is a Tooltip.Trigger with aria-label and Tooltip.Content = k.name (lines 210-217). On touch (lines 207-208) each cell renders the icon plus \u003cspan class=\"w\"\u003e{k.word}\u003c/span\u003e, so the word is visible and is the name."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "Modal.svelte:208, 213 and 223 send every cell through run(k.run), and the cell's run comes from pileCells in actions.js (line 633: a disabled cell gets reason: whyNot(...)). A disabled cell shows its reason as a title and in the tooltip (Modal.svelte:223 and 226 use k.reason). The e2e runs reported in the verify summary cover that every action moves the card. I did not re-run them."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "web/src/lib/store.svelte.js:90-93 loads only panelAt, prizeReminders, theme and mat at startup, and the setters at lines 130-170 write those four. actionKey appears nowhere in web/src. It appears only in web/e2e/pileactions.spec.js:149 and :167, which assert localStorage has no actionKey. site/src/pages/privacy.astro:108-109 says 'remembers six display settings in your browser (replay speed, autoplay, where the panel sits, prize reminders, the interface theme and the mat)', which is six entries."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "The recorded table is intact: web/e2e/mouse-sizes.spec.js:28 has 'desktop:view close': [58, 32] and :54 has 'wide:view close': [58, 32], and 'desktop:pile cell' / 'wide:pile cell' are [36, 36]. Modal.svelte:458 sets the view's X to width 58px; height 32px for a mouse, and line 459 (.view-dialog.touch \u003e [data-slot='dialog-close']) sets var(--touch-target) (44px) on touch. Modal.svelte:512 keeps .pab at var(--pa) (36px) with a mouse, and :522 sets min-height var(--touch-target) on touch. Caveat: Zoom.svelte:123 gives the zoom view's X var(--touch-target) even with a mouse, and its .zact buttons (line 124) use min-height touch-target. The zoom view has no entry in mouse-sizes.spec.js, so no recorded size is breached, but its controls are not at their pre-restyle mouse size. I did not run the tests; these verdicts rest on the code and the spec table."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 2,
+      "state": "accepted"
+    },
+    {
+      "item": "e06e3199-8b9d-4edd-bd20-5c8701fc917b",
+      "title": "Rebuild the timeline and playback controls",
+      "checks": [
+        {
+          "at": "2026-12-07T11:05:05Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "e06e3199-8b9d-4edd-bd20-5c8701fc917b",
+            "title": "Rebuild the timeline and playback controls",
+            "criteria": [
+              "The timeline offers previous, play and next as buttons, speed as a select and the scrubber as a slider, and each moves the board as it does today.",
+              "Every line offers ▶ and ↺ (shown on a tap where they were before), every turn heading has Rewind and Play, and each moves the board as it does today.",
+              "The timeline still scrolls to the newest line and keeps a replayed line in view, and nothing new is stored in the browser.",
+              "Every timeline control is at least 44×44 on a touch screen and keeps its recorded size with a mouse."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "aside.sheet"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/PlaybackBar.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".pos"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Timeline.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".acts"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".line"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".line.now"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".id"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".words"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".row"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/timeline.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "touch.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/desktop.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/touch.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/phone.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "PlaybackBar.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "Timeline.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "App.svelte"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/src/components/PlaybackBar.svelte:129-153 is a ButtonGroup with Previous step (SkipBack, stepBy(-1)), Play/Pause (playOrPause) and Next step (stepBy(1)) as Buttons; :105-115 is the speed Select.Root with Select.Trigger aria-label=\"Speed\" calling setSpeed; :84-103 is the scrubber as a Slider (thumbProps aria-label=\"Position\", onValueChange/onValueCommit calling seekEvent). The timeline spec (web/e2e/timeline.spec.js:325-355) asserts these by role and that choosing 2x stores replaySpeed 2. The board-moving behaviour itself is only shown by the test runs in the verify summary, which I did not re-run."
+            },
+            {
+              "criterion": 2,
+              "verdict": "not_met",
+              "evidence": "Lines: web/src/components/Timeline.svelte:161-164 (desktop/phone) and :143-157 (bare layout, tap to show Play and Rewind) give every line ▶ and ↺, so lines are met. Headings: Timeline.svelte:117-127 wraps the heading's Rewind and Play in {#if !bare}, and bare = rail || app.layout === 'tablet' (:25). So on the tablet layout and the docked timeline (rail) a turn heading has no Rewind or Play, even on tap. The criterion says every turn heading has Rewind and Play, with the tap exception applying only to lines. web/e2e/touch.spec.js:120-122 confirms the omission is deliberate (\"A tablet's timeline beside the board has no per-line or heading buttons\"). The criterion as written is not satisfied for those layouts."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "Timeline.svelte:61-63 scrolls the replayed line (.line.now) into view with scrollIntoView on each step; :65-75 scrolls the list to its scrollHeight when a new last event arrives. The list is the ScrollArea viewport: Timeline.svelte:105 viewportClass=\"timeline\" bind:viewportRef={list}, and web/src/lib/components/ui/scroll-area/scroll-area.svelte:8,15,28-32 binds and classes the viewport. Storage: every localStorage read or write in web/src (playback.svelte.js:19,28,35,45; store.svelte.js:90-93,133,145,157,167) uses only the existing keys replaySpeed, autoplay, panelAt, prizeReminders, theme, mat. No new key appears in the diff."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "Touch sizing (pointer: coarse) in PlaybackBar.svelte:252-265: step buttons 44x44 (var(--touch-target)), play 52px wide, go-live min-width and height 44, speed min-width and height 44, scrubber height 44 with the thumb at 44 (slider.svelte:60 pointer-coarse:size-(--touch-target)). Timeline.svelte:294-302: line acts 44 each, bare row min-height 44, heading and picked-line tl-btn min-height and min-width 44, turn-row buttons 44. App.svelte:1045 sets the dock-btn to 44 on coarse. Mouse sizes are kept by the non-coarse rules (PlaybackBar :203-206, Timeline :248-249 at 36/24/26px). The recorded-size spec (web/e2e/mouse-sizes.spec.js) is untracked and its pass is only shown in the verify summary; I did not run it."
+            }
+          ],
+          "decision": "retry",
+          "tree_unchanged": true
+        },
+        {
+          "at": "2026-12-07T11:11:37Z",
+          "round": 1,
+          "attempt": 2,
+          "goal": {
+            "item": "e06e3199-8b9d-4edd-bd20-5c8701fc917b",
+            "title": "Rebuild the timeline and playback controls",
+            "criteria": [
+              "The timeline offers previous, play and next as buttons, speed as a select and the scrubber as a slider, and each moves the board as it does today.",
+              "Every line offers ▶ and ↺ (shown on a tap where they were before), every turn heading has Rewind and Play, and each moves the board as it does today.",
+              "The timeline still scrolls to the newest line and keeps a replayed line in view, and nothing new is stored in the browser.",
+              "Every timeline control is at least 44×44 on a touch screen and keeps its recorded size with a mouse."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "aside.sheet"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/PlaybackBar.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".pos"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Timeline.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".acts"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".line"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".line.now"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".id"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".words"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".row"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/timeline.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "touch.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/desktop.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/touch.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/phone.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "PlaybackBar.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "Timeline.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "App.svelte"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/src/components/PlaybackBar.svelte:130-152 renders previous (SkipBack), play/pause and next (SkipForward) as shadcn Button elements with onclick to stepBy/playOrPause; :156-157 and :106-112 render speed as a Select.Root/Select.Trigger with setSpeed; :85-102 render the scrubber as a Slider (type single) with seekEvent on move and commit. web/src/App.svelte:308 dockButton and :406 panel-toggle keep their handlers. Not exercised by me; the reported Playwright runs (timeline/desktop) are not re-run here."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "Lines: non-bare layouts render per-line Play and Rewind buttons (web/src/components/Timeline.svelte:177-190, ▶ via playFrom and ↺ via jump, the rewind hidden on the last line at :181); bare layouts (rail or tablet, Timeline.svelte:25) show them on tapping the row (:161, :168-175, aria-expanded). Headings: non-bare layouts always render headButtons (:143-146, Rewind via rewindHalf and Play via playStart, snippets at :90-97); bare layouts make the heading words a role=button .hrow (:138-142, 243-247 with 44px min-height on coarse pointers) that reveals the same headButtons on tap. Judgement note: the criterion's 'shown on a tap' parenthetical is written for lines only, so the bare-layout heading reveal is a tap-to-show rather than always-visible; I read the fix as satisfying 'has Rewind and Play' because the buttons are reachable on that layout and do the same action, but this is the one point a stricter reader could mark not_met. e2e/timeline.spec.js:206, 252-260 tests the tap reveal and the tablet heading Rewind landing on the half's start (test run reported by the implementer; not re-run by me)."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "Scroll to newest: web/src/components/Timeline.svelte:68-75 scrolls the ScrollArea viewport (bound as list, viewportClass=\"timeline\" at :127) to scrollHeight when the last event id changes. Replayed line kept in view: :60-63 scrollIntoView the .line.now element with block 'nearest'. Nothing new stored: grep of web/src for localStorage in the diff's + lines finds only test assertions (diff: e2e tests at lines 692, 1412, 1445, 1960 read keys); the source keys (replaySpeed in playback.svelte.js:19,28; autoplay; prizeReminders; theme; mat; panelAt in store.svelte.js) are all pre-existing, and the change adds no new setItem calls."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "Touch (@media (pointer: coarse)) sizes: Timeline.svelte:246 .hrow min-height touch-target; :319 .acts buttons 44px; :322 .bare .row min-height 44px; :323 heading and line tl-btn min 44px; :324 turn-row buttons 44px. PlaybackBar.svelte:253-260 steps 44px (play 52px), go-live min 44px, speed min 44px height 44px, scrubber height 44px (touch-target). Mouse sizes kept by the base rules (Timeline.svelte:248-272 and PlaybackBar.svelte:200-229, e.g. 36px steps, 30px speed and go-live, 24px line icon buttons), which mouse-sizes.spec.js is reported to pin; I did not run it."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 2,
+      "state": "accepted"
+    },
+    {
+      "item": "6791d7eb-3fcb-49c2-868c-377879a3d782",
+      "title": "Restyle the controls on the mat",
+      "checks": [
+        {
+          "at": "2026-12-07T11:29:51Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "6791d7eb-3fcb-49c2-868c-377879a3d782",
+            "title": "Restyle the controls on the mat",
+            "criteria": [
+              "The Hand, Deck, Discard, Lost and Prizes counters are buttons that open what they open today and still take dropped cards; Coin, Draw and End turn are buttons that act as today.",
+              "The turn, damage and conditions show as tags with the same text as today, and counts, HP, damage and turn tags are in IBM Plex Mono.",
+              "The HP bar is a rounded bar, the panels have a hairline border, the Active panels keep their outline in the player's colour, and empty Bench spaces are dashed outlines, in every theme and on every mat.",
+              "The cards, Energy dots, prize pips and mat surface match the pictures taken before the change, and the board still never scrolls."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/CounterBar.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".chip"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Side.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".pile"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "fixtures.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".count"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "button.pips"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".pip"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".prize"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".zone"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Stack.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".slot.empty"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".slot.active"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".bar"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".tag"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".cond"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".dmg"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".hpleft"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".dots"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".card"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Strip.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/mat.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/phone.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/wide.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/drag.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/fixtures.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/untouched.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/mouse-sizes.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "mat.spec.js"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/src/components/CounterBar.svelte:27-42 renders Prizes, Hand, Deck, Discard and Lost as Button elements, and the pile counters keep {@attach pile(...)} (lines 40-42). Strip.svelte:141-163 renders Coin (Button with CoinsIcon, onclick=flip), Draw and End turn as Buttons with their original handlers (act('draw'), endTurn). Drop-zone attachments match the staged diff's removed lines: the Prizes and Hand counters never had a drop attachment (diff lines 4551, 4556 show the old plain buttons without @attach), so no drop behaviour was lost. drag.spec is reported passing for drops onto Hand/Deck/Discard/Lost/Prizes, but I did not re-run it."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "Tag text matches the removed lines in the diff: old Strip.svelte had '\u003cspan class=\"tag\"\u003eT{b.turn}\u003c/span\u003e' and 'Turn {b.turn}', and the new Strip.svelte:100,130,132 uses Badge with the same 'T{b.turn}' / 'Turn {b.turn}' text. Damage tags keep '−{damage}' (Stack.svelte:135) and damage_turn '+{stack.damage_turn}' (Stack.svelte:113), with conditions named as before (Stack.svelte:136). Mono: CounterBar.svelte:93 sets counts to var(--font-mono); Side.svelte:359, 387, 508, 547 for prize counts, pile counts, the wide labels and the '+n' hint; Stack.svelte:257 and 326 for bench HP left; Stack.svelte:360 for .hp, and the turn and damage tags carry font-mono. internal/design/tokens.css:105 defines --font-mono as IBM Plex Mono."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "HP bar: Stack.svelte:132 uses the Progress component, and Stack.svelte:366 sets border-radius: var(--radius-pill) (phone 5px bar, 3px radius at line 405). Hairline panels: Side.svelte:246 '.zone' and Strip.svelte:204/386 use box-shadow inset 0 0 0 1px var(--ui-border), and internal/design/shadcn.css:49 maps --ui-border to --mat-slot-line under [data-scope='mat']. Active outline: Stack.svelte:340 box-shadow inset 0 0 0 1.5px var(--seat-c), with --seat-c set per seat (Stack.svelte:161, 171). Dashed empty Bench: Stack.svelte:234 'border: 1px dashed var(--ui-border)' for .slot.empty:not(.active); the dashed Discard empty box is Side.svelte:415. Theme and mat coverage is reported by themes.spec and mat.spec passing, which I did not re-run."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "The recorded pictures exist untracked under web/e2e/__screenshots__/{desktop,phone,tablet,wide}/ (card-active, card-bench, card-hand, energy, mat-surface, prize-pips). The reported untouched.spec run compares cards, Energy dots, prize pips and mat surface to those pictures at 0.002 tolerance in all profiles, and no-scroll.spec passes in all profiles; I did not re-run either, so this rests on the reported results. Note outside the criteria: web/e2e/header.spec.js is in the diff but is not in this item's listed scope files, so that edit falls outside the scope rule."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "03a99b6c-bfba-4dac-8c0a-b90b46d56d25",
+      "title": "Check control consistency and theme colours across the board",
+      "checks": [
+        {
+          "at": "2026-12-07T12:05:23Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "03a99b6c-bfba-4dac-8c0a-b90b46d56d25",
+            "title": "Check control consistency and theme colours across the board",
+            "criteria": [
+              "Every button of a given kind shows the same height, corner radius, colours and focus ring wherever it appears, and so do selects, toggles, tabs and menu items.",
+              "For each interface and mat combination, every control's position and size are unchanged and its colours match that combination's tokens, with the ☰ menu, a card menu and a pile view open in turn.",
+              "In every touch layout every button, menu item, toggle, tab, select and slider measures at least 44×44, and with a mouse every control measures what it did before the change within 4px.",
+              "Outside the component library, the board draws no button, select, text field or checkbox of its own except cards, prize pips, the landscape mat's card piles and the timeline's resize handle, and the hand-drawn icons are gone."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/consistency.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "button.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/themes.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/touch.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/mouse-sizes.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/controls_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "Side.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".pip"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "Card.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Icon.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/icons.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "consistency.spec.js"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/e2e/consistency.spec.js:16-26 groups every control by kind (library Button via data-variant/data-size, select trigger, toggle, toggle-group item, tab, menu item, menu row) and lines 157-172 assert equal height, radius, colours and focus ring per kind across the board, ☰, card menu, pile view and phone timeline sheet. web/src/lib/components/ui/button/button.svelte:52-53 and 67-68 emit data-variant and data-size on both the \u003ca\u003e and \u003cbutton\u003e branches. The spec's exclusions (stateful controls, button-group radius, wrapped-text height) are documented in its header lines 1-13. Verification reports the spec passing 8/8 in all four profiles. The static code is consistent with this; I did not run the spec."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "web/e2e/themes.spec.js:166-187 is a test that, for each theme and mat pair with nothing, ☰, a card menu and a pile view opened in turn, compares every card's and control's box to light/slate and samples the --ui-* colours read at each element. The earlier test at themes.spec.js:95 covers the place-and-size invariant. Verification reports 24/24 passing. This is judged from the spec code and the reported run, not re-run."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "web/e2e/touch.spec.js:15-36 defines tooSmall and applies it to the board; lines 85-90 cover ☰, its Timeline submenu and the phone timeline sheet (the role-aware scan of buttons, menu items, tabs, switches, sliders, selects and checkbox labels). web/e2e/mouse-sizes.spec.js:68 sets TOLERANCE = 4 and lines 186-193 compare each mouse-size control's width and height against the recorded table within that tolerance. Verification reports both passing on the touch and mouse profiles. Judged from the spec code and the reported runs, not re-run."
+            },
+            {
+              "criterion": 4,
+              "verdict": "not_met",
+              "evidence": "The board's own controls are largely gone: a grep of web/src outside lib/components/ui finds raw or role-bearing controls only in the allowed places: Side.svelte:80, 92, 105, 221 (role=button on .pile and .discard-top), Side.svelte:133 (button.pip), Card.svelte:74 (role=button) and App.svelte:558 (role=separator, .grip). Icon.svelte is deleted and no references to it remain. But the hand-drawn icon is not gone: web/src/components/Timeline.svelte:194 still draws a raw \u003csvg viewBox=\"0 0 24 24\"\u003e\u003cpath d=\"M4 20h4L19 9l-4-4L4 16z\" /\u003e\u003c/svg\u003e (a pencil glyph on each timeline note). The staged diff shows this line kept, re-indented (tcgreplay.diff around line 6994 removed and 7052 added), so the hand-drawn icon survives. The Go guard in internal/design/controls_test.go matches only button, select, textarea, input and role attributes, so it does not catch this. Needed: replace the pencil svg with a lucide icon from lib/icons.js or the library, or remove it."
+            }
+          ],
+          "decision": "retry",
+          "tree_unchanged": true
+        },
+        {
+          "at": "2026-12-07T12:09:47Z",
+          "round": 1,
+          "attempt": 2,
+          "goal": {
+            "item": "03a99b6c-bfba-4dac-8c0a-b90b46d56d25",
+            "title": "Check control consistency and theme colours across the board",
+            "criteria": [
+              "Every button of a given kind shows the same height, corner radius, colours and focus ring wherever it appears, and so do selects, toggles, tabs and menu items.",
+              "For each interface and mat combination, every control's position and size are unchanged and its colours match that combination's tokens, with the ☰ menu, a card menu and a pile view open in turn.",
+              "In every touch layout every button, menu item, toggle, tab, select and slider measures at least 44×44, and with a mouse every control measures what it did before the change within 4px.",
+              "Outside the component library, the board draws no button, select, text field or checkbox of its own except cards, prize pips, the landscape mat's card piles and the timeline's resize handle, and the hand-drawn icons are gone."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/consistency.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "button.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/themes.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/touch.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/mouse-sizes.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/controls_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "Side.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".pip"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "Card.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Icon.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/icons.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "consistency.spec.js"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/e2e/consistency.spec.js:161 asserts no differences in height, radius or colours across each kind of control, and :164 asserts the same focus ring per kind wherever it appears (header comment lines 2-13 explain the kinds and the exempted nested radius). Button variants and data-variant/data-size hooks are in web/src/lib/components/ui/button/button.svelte:8-13 and :52-68. Not re-run here; judged from the spec content and the reported 8/8 and 24/24 passes."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "web/e2e/consistency.spec.js:2 states the check covers the board, ☰ and a card menu and pile view; the spec asserts the same height, radius and colours per kind across those surfaces (:161). Themes covered by web/e2e/themes.spec.js (reported 24/24). Not re-run here."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "web/e2e/touch.spec.js:34, :48, :56, :78, :85 assert at least 44px for board controls, action sheet, attack/count panels and banner, pile views and ☰/Timeline submenu/phone sheet; :246 checks the close control height is at least 44. web/e2e/mouse-sizes.spec.js:68 sets TOLERANCE = 4 against the before-table (:26, :52). Not re-run here; judged from the spec content and the reported passes."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "No \u003csvg in web/src/App.svelte or web/src/components/*.svelte (grep empty); no \u003cpath/\u003ccircle/\u003crect/viewBox anywhere under web/src; web/src/components/Icon.svelte no longer exists and nothing imports it. The timeline pencil is Lucide: web/src/components/Timeline.svelte:19 imports @lucide/svelte/icons/pencil and :195 renders \u003cPencilIcon aria-hidden=\"true\" /\u003e, coloured by Timeline.svelte:316 `.note :global(svg) { ... color: var(--ui-primary); }`. web/src/lib/icons.js:3-31 maps the menu icons to Lucide imports only. Remaining raw controls in the board's components are all on the allowlist in internal/design/controls_test.go:22-28: Card.svelte:74 role=\"button\" (card); Side.svelte:133 \u003cbutton class=\"pip\"\u003e (prize pips); Side.svelte:76-105 and :219-221 role=\"button\" on .pile/.discard-top (landscape piles); App.svelte:557-558 class=\"grip\" role=\"separator\" (timeline resize handle). ActionSheet.svelte:225 \u003cbutton {...props}\u003e is a library component's own element, which the guard exempts (controls_test.go:16, :55). Other hits are a comment in CounterBar.svelte:24 and Side.svelte:191 prose. The guard also fails on any \u003csvg (controls_test.go:32, :50-51) and checks every allowlist entry is still used (:72-76). Not re-run here; the reported go test pass is consistent with the file contents."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 2,
+      "state": "accepted"
+    },
+    {
+      "item": "b0a9e585-046c-4523-9ce7-f75a9bb31b83",
+      "title": "Announce the restyle to players",
+      "checks": [
+        {
+          "at": "2026-12-07T12:15:10Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "b0a9e585-046c-4523-9ce7-f75a9bb31b83",
+            "title": "Announce the restyle to players",
+            "criteria": [
+              "The What's new page's newest entry describes this restyle in player terms, dated the day it ships, and says no refresh is needed.",
+              "The website builds and its What's new checks pass."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "site/src/data/whats-new.yaml"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "site/e2e/whats-new.spec.js"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "site/src/data/whats-new.yaml:18-27 is a new first entry: date 2026-12-07 (today), title \"A cleaner look for the board's menus, panels and timeline\", refresh: false. Its lines describe the restyle in player terms: new look of menus, panels, pile views, timeline and mat controls in both interfaces and every mat (line 22); phone menus rising from the bottom and still closing with ✕, swipe or Back (line 23); the Timeline submenu in ☰ (line 24); the pile-view key removed (line 25); the Take prize button (line 26); and line 27 says \"Nothing changes for your assistant, so there is no need to refresh its connection to TCG Replay.\" No old playmat address or ChatGPT directory claim appears in the new entry. Diff shows the yaml change under +++ b/site/src/data/whats-new.yaml."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "Read-only review, so the build and suite were not re-run; judged from the files. site/e2e/whats-new.spec.js:142-153 adds the test \"the newest entry announces the restyled menus, panels and timeline, dated, needing no refresh\", which checks the title, data-date 2026-12-07, the rendered '7 December 2026', the 'No refresh needed' badge, no /docs/connect#refresh link, and the key phrases, matching the yaml. The header-redraw test at lines 155-166 finds its entry by title. The diff lists changes to site/e2e/whats-new.spec.js, site/e2e/privacy.spec.js and site/src/pages/privacy.astro, which the verification summary says were needed for the build and suite. The verification summary reports npm run build with 22 pages and no errors, and the 278-test suite passing twice; I could not confirm those results from the files alone. The yaml entry carries every required field (date, title, refresh, changes) in the format the header comment at lines 1-16 specifies."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "5f4db6ad-0380-4c65-9542-76f29648b5e9",
+      "title": "Re-record the board baselines and run every suite",
+      "checks": [
+        {
+          "at": "2026-12-07T12:32:57Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "5f4db6ad-0380-4c65-9542-76f29648b5e9",
+            "title": "Re-record the board baselines and run every suite",
+            "criteria": [
+              "The board, docked-board and menu baselines show the new look and pass twice in a row, and the pictures of the cards, Energy dots, prize pips and mat surface recorded before the restyle are unchanged.",
+              "The Go tests, the full board suite and the website suite all pass on the finished change."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/__screenshots__/desktop/board-docked.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/screenshots.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "below-header.png"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "Re-recorded baselines show as modified (M) in the staged status: web/e2e/__screenshots__/{desktop,phone,tablet,wide}/board.png, desktop/board-docked.png, {desktop,phone,tablet}/menu.png and {desktop,phone,tablet,wide}/below-header.png (tcgreplay.status lines 13-24). The names are produced only by web/e2e/screenshots.spec.js:13,23,38 (board.png, board-docked.png, menu.png, which waits for [data-mode] at line 35-36) and web/e2e/below-header.spec.js:15. The six protected pictures (card-active, card-bench, card-hand, energy, prize-pips, mat-surface) are produced only by web/e2e/untouched.spec.js:63-81, which was not in the --update-snapshots run, and all 23 of those PNGs are untracked (??) in tcgreplay.status lines 72-94, so git shows no change to them. Caveat: git cannot prove they match the pre-restyle recording; that rests on the sha256 before/after check reported in the verify summary, which I could not re-derive because the pre-restyle hashes are not in the repo or the staged diff. The 12-of-12 double pass is taken from the reported run output, not rerun by me."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "Verdict rests on the reported verification results, which I did not rerun (read-only review). The reported outcomes are: go test ./... exit 0 with no failing package; full board suite 785 passed, 0 failed, 0 flaky across phone, tablet, desktop and wide; website suite 290 of 290 passed, including analytics.spec run from a port-remapped copy. Supporting files exist: internal/design/controls_test.go, web/e2e/untouched.spec.js, consistency.spec.js, mouse-sizes.spec.js and toasts.spec.js are all present in the status list (tcgreplay.status lines 71, 98, 95-97)."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    }
+  ]
+}

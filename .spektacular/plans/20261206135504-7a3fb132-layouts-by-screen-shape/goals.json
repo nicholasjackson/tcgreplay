@@ -1,0 +1,1201 @@
+{
+  "plan": "20261206135504-7a3fb132-layouts-by-screen-shape",
+  "items": [
+    {
+      "item": "fd8f54ed-763f-4f15-b590-f0b14f68bf29",
+      "title": "Choose the layout from the screen shape and pointer",
+      "checks": [
+        {
+          "at": "2026-12-07T13:04:55Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "fd8f54ed-763f-4f15-b590-f0b14f68bf29",
+            "title": "Choose the layout from the screen shape and pointer",
+            "criteria": [
+              "In touch viewports of 951×669, 1024×768 and 1180×820 the board shows the landscape mat without scrolling, with Bench cards at least 78px wide at 951×669 and 98px at 1180×820.",
+              "A touch viewport of 852×340 shows the \"turn your phone upright\" notice.",
+              "With a mouse at 1440×900 the board shows today's desktop mat, and once the board area is 1600px wide or more it shows the landscape mat.",
+              "The layout changes without a reload when the touch viewport is resized or rotated, and the page names the chosen layout.",
+              "The tablet project's specs that checked today's mat now check the landscape mat and pass."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/layout.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/store.svelte.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "app.shape"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "app.layout"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "app.wide"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "layout.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".app"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/fixtures.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/layouts.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "expect.poll"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "no-scroll.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/phone.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/mat.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "button.pips"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/cards.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/rules.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/sheet.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/desktop.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/about.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".phone"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/no-scroll.spec.js"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/src/lib/layout.js shapeOf: touch and sideways with height \u003e= 640 returns 'landscape', so 951×669, 1024×768 and 1180×820 all get the landscape mat. web/e2e/layouts.spec.js:98-102 lists those three touch rows, with bench: 78 at 951×669 and bench: 98 at 1180×820. The table test (lines 164-220) calls expectNoScroll (page, main and hand checks, lines 135-142) and asserts the smallest Bench card width \u003e= row.bench (line 216). The verify run reports these passing, but I did not re-run it."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "layout.js shapeOf: touch, sideways, height \u003c 400 returns 'notice' (852×340 qualifies). App.svelte line 496 derives notice from rendered(app.shape), and line 546 shows the .upright role=status block with 'Turn your phone upright to see the board.' layouts.spec.js:104 and 172-177 assert the notice at 852×340."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "layout.js shapeOf: a mouse at width \u003e= 640 returns 'mat' unless boardW \u003e= 1600, which returns 'landscape'. store.svelte.js setScreen writes app.shape/app.layout/app.wide. App.svelte line 490 measureBoard feeds boardW from the \u003cmain\u003e ResizeObserver. layouts.spec.js:105-109 has 1440×900 as 'mat' (asserts main width \u003c 1600 at 187) and 2560×1440 as 'landscape' (asserts main width \u003e= 1600 at 200)."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "App.svelte line 514 puts data-layout={app.shape} on .app, so the page names the chosen layout. App.svelte measureScreen (around lines 479-493) attaches a ResizeObserver on the .app root and a probe, and store.svelte.js line 705 re-runs the rule on the coarse-pointer change, so no reload is needed. layouts.spec.js:222-258 is a live test that resizes and rotates through 951×669, 669×951, 852×340, 393×852, 678×466 and 1180×820 with window.__samePage set, checking data-layout at each step. The test is skipped outside the tablet project."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "The tablet-running specs that checked today's mat were updated to check the landscape mat through isLandscape (fixtures.js:266-268, which is ['wide','tablet'] by project name). Changed files: cards.spec.js:19, mat.spec.js:277/286/295/323-ish, phone.spec.js:328/337/358, rules.spec.js:408, sheet.spec.js:166-177 (now 1180×820 with a fill to reach data-layout 'landscape'), desktop.spec.js:43/56. The verify run reports the listed specs passing (225 passed, 0 failed). Caveat: web/e2e/pileactions.spec.js:50, 71, 96 and 217 still skip only isWide, so they run on the tablet's new landscape mat, and that file is not in the scope or the verify command. I could not confirm from the files that those tests pass on the landscape mat, so this is unverified rather than a failure of the named specs."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "404dd9cf-9b36-4b82-8b11-714d3ac81ea9",
+      "title": "Slide the timeline over the board on touch tablets",
+      "checks": [
+        {
+          "at": "2026-12-07T13:40:49Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "404dd9cf-9b36-4b82-8b11-714d3ac81ea9",
+            "title": "Slide the timeline over the board on touch tablets",
+            "criteria": [
+              "On a touch tablet the header's timeline button slides the timeline in from the right over the board, and the board's cards keep their places and sizes while it is open.",
+              "✕, a tap on the board, and the button again each close the timeline sheet.",
+              "On a touch screen ☰ offers no \"Move timeline\" item; with a mouse the timeline still moves below and beside the board and hides as today.",
+              "With a mouse, moving the timeline below the board at a size where the board area passes 1600px switches the board to the landscape mat, and moving it back returns today's mat.",
+              "Every timeline control in the sheet works as it does today, and the tablet project's timeline specs pass on the sheet."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".body.panel"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "Timeline.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "aside.sheet"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/header.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "page.touchscreen.tap"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/timeline.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/touch.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/desktop.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/phone.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/no-scroll.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/layouts.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "App.svelte"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/src/App.svelte:665-666 renders the tablet timeline as Sheet.Root with Sheet.Content side=\"right\" (class timeline-sheet, top: headH px), so it is an overlay in a portal, not a column. App.svelte:216-222 sets docked = showTimeline \u0026\u0026 mouse and tabletSheet = layout==='tablet' \u0026\u0026 showTimeline, so the .body/.app panel classes stay off on a touch tablet and the board is not resized. The header button is App.svelte:505 (aria-label Show/Hide timeline, onclick toggles timelineOpen). Web/e2e/layouts.spec.js:553-618 compares every card's box and --cw before and after opening (boardBoxes), and header.spec.js:289-347 checks the sheet's right-edge and under-header position. The tablet project run reports no failures in these specs."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "✕: App.svelte:~397 Button aria-label=\"Close the timeline\" onclick sets timelineOpen=false. Tap on the board: Sheet.Content onInteractOutside={keepToggle} (App.svelte:68-70) only prevents the close when the target is .panel-toggle, so any other outside tap closes the sheet via bind:open. The button again: App.svelte:505 onclick toggles timelineOpen, and keepToggle keeps it from being treated as an outside tap. header.spec.js:340-346 and layouts.spec.js:587-599 exercise all three paths; the tablet run reports no failures in them."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "web/src/App.svelte:561-590 in the ☰ menu: phone shows only Show timeline (line 562); {:else if !mouse} (lines 563-573) shows a Timeline submenu with only a Show/Hide item and no Move item; the {:else} branch (lines 574-589) is the only place with 'Move timeline {bottom ? beside : below} the board' (line 585), and it is reached only with a mouse. mouse is defined at App.svelte:52-54 as app.layout === 'desktop'. header.spec.js:214-279 and layouts.spec.js:605-608 assert the absence of Move on touch."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "web/src/lib/layout.js:1608-1614 (shapeOf): with a mouse at width\u003e=640 the shape is 'landscape' when boardW\u003e=1600, else 'mat'. App.svelte:1231-1233 (measureBoard) feeds the main element's clientWidth into setScreen({boardW}) through a ResizeObserver, and it re-runs when the timeline moves because main resizes. store.svelte.js setScreen (around line 1712) writes app.wide. web/e2e/layouts.spec.js:624-647 moves the timeline below at 1800×1000 (asserts the landscape mat and board width \u003e=1600), then back beside (asserts mat, no reload). The desktop project run reports 0 failures for layouts.spec."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "The tablet project run (191 passed, 10 failed) has failures only in analytics.spec.js (port 7789 in a temporary config) and in the screenshot baselines (below-header, screenshots, untouched). None are timeline, header, touch, or desktop specs. The timeline control code is the same beside-board PlaybackBar and Timeline (App.svelte:~386-420 timelinePanel, with rail={bottom} false on tablet), and the Play/Rewind/Go live/speed paths are exercised in web/e2e/timeline.spec.js:361-364 and :170-190 with openTimeline = showTimeline. This verdict relies on the verification summary's run results; I did not run the tests myself. Scope note, not a criterion: the diff also touches store.svelte.js, layout.js, fixtures.js, sheet-content.svelte, and several spec files outside this item's list, but those are part of the earlier accepted layout work and do not change any verdict."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "c3316af7-fd1d-4186-8f5b-d99ca2b041ab",
+      "title": "Build the phone upright layout with the menu in the counter bar",
+      "checks": [
+        {
+          "at": "2026-12-07T14:15:32Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "c3316af7-fd1d-4186-8f5b-d99ca2b041ab",
+            "title": "Build the phone upright layout with the menu in the counter bar",
+            "criteria": [
+              "In a touch viewport of 466×678 with five Pokémon on each Bench, the board shows phone upright without scrolling, with Bench cards at least 70px wide.",
+              "Both Active Pokémon share one row, yours first, and the connection dot and ☰ sit in the opponent's counter bar; there is no separate header row.",
+              "The turn, Coin and End turn sit in the strip between the Actives and your Bench, and warnings show as a count on ☰ and a list inside it.",
+              "A mouse window narrower than 640px shows the same phone board.",
+              "The phone project's specs pass on the new board, every control is at least 44×44px, and only the hand and a Bench past five scroll sideways."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/layout.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".app.phone"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Side.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Strip.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".dot"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".badge"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".whose"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".counters.inset"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/CounterBar.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".board"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "aside.sheet"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/phone.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/mat.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/header.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/account.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/drag.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/layouts.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/wide.spec.js"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/src/lib/layout.js:707 PHONE_A = {rest:268,k:5.784,wrest:72}; shapeOf (layout.js ~732-740) sends a touch screen under 640px wide with height \u003e= width to phoneShape, so 466×678 gets phone-upright. web/src/App.svelte (the .app.phone --cw clamp, ~line 2239 in the diff) sizes cards from (main-w - a-wrest)/5 and (main-h - a-rest)/a-k. web/e2e/layouts.spec.js:472 has the 466×678 touch row with bench:70, which fills five Pokémon per Bench, asserts no page or board scroll and checks the smallest Bench card \u003e= 70px. The layouts run in the tablet project reported 0 failures."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "web/src/App.svelte (diff ~2114-2117) puts \u003cheader class=\"phone-head\"\u003e (dot and ☰) inside \u003cmain\u003e, and the grid in .app.phone main (~2267-2284) places it in 'head oppc oppc', beside the opponent's counters. The whole-page header is only rendered when !phone || notice (~1971). Actives use grid areas actm (yours) and acto (opponent's) on one row, in web/src/components/Side.svelte ~2544-2549. layouts.spec.js:565-575 and phone.spec.js:1009-1031 assert the shared row, yours on the left, and ☰ and the dot inside the opponent's counter band."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "web/src/components/Strip.svelte (diff ~2611-2613) renders the phone turn tag and 'whose turn' inside the strip, and .phone-turn is display:flex (~2641). The strip's grid area is 'strip' between the Actives and your Bench (App.svelte grid ~2277). The warnings count is a badge on ☰ and the warning list is in the menu: App.svelte menu() snippet (diff ~1858 and ~1870) renders the badge when phone and warnings exist, and lists each warning inside the menu. phone.spec.js:1097-1134 checks this. Coin 44×44 is asserted in the strip at phone.spec.js:1089-1091."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "web/src/lib/layout.js shapeOf (~2729): a mouse window under 640px wide returns phoneShape(width,height), which is phone-upright unless the card would be under 44px. For 500×800 phoneCard = min(428/5, 532/5.784) ≈ 85.6, so phone-upright. chooseLayout sets layout 'phone', so App.svelte renders the same phone board. layouts.spec.js:481 has the 500×800 mouse row (layout phone-upright), run in the desktop project with 0 failures."
+            },
+            {
+              "criterion": 5,
+              "verdict": "not_met",
+              "evidence": "The phone project does not pass: the verify run reports 8 failed. Port-only failures are analytics.spec.js:155/165/197, which the goal attributes to the temp config. The rest are not port problems: below-header.spec.js:11 (its clip still starts at document.querySelector('header').bottom, and its own header says it is never re-recorded); screenshots.spec.js:11/30 and untouched.spec.js:62/71 (recorded on the previous phone board). None of those files is in the scope list, and the guard specs say their baselines must not be re-recorded, so the phone project's specs cannot pass on this board inside the scope as written. The per-spec assertions the criterion names do pass: phone.spec.js 'only the hand and a Bench past five scroll sideways, and every control is a fingertip wide' (phone.spec.js ~1153-1191, the 44px check) and the phone.spec overflow checks. Those alone do not satisfy 'the phone project's specs pass'."
+            }
+          ],
+          "decision": "retry",
+          "tree_unchanged": true
+        },
+        {
+          "at": "2026-12-08T16:19:16Z",
+          "round": 1,
+          "attempt": 2,
+          "goal": {
+            "item": "c3316af7-fd1d-4186-8f5b-d99ca2b041ab",
+            "title": "Build the phone upright layout with the menu in the counter bar",
+            "criteria": [
+              "In a touch viewport of 466×678 with five Pokémon on each Bench, the board shows phone upright without scrolling, with Bench cards at least 70px wide.",
+              "Both Active Pokémon share one row, yours first, and the connection dot and ☰ sit in the opponent's counter bar; there is no separate header row.",
+              "The turn, Coin and End turn sit in the strip between the Actives and your Bench, and warnings show as a count on ☰ and a list inside it.",
+              "A mouse window narrower than 640px shows the same phone board.",
+              "The phone project's specs pass on the new board, apart from the screenshot baselines the last task re-records; every control is at least 44×44px, and only the hand and a Bench past five scroll sideways."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/layout.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".app.phone"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Side.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Strip.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".dot"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".badge"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".whose"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".counters.inset"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/CounterBar.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".board"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "aside.sheet"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/phone.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/mat.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/header.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/account.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/drag.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/layouts.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/wide.spec.js"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/src/lib/layout.js:30 sets PHONE_A {rest:268,k:5.784,wrest:72}; phoneCard gives min((466-72)/5, (678-268)/5.784) = 70.9px at 466x678, and shapeOf (layout.js:55-59) sends touch upright under 640px wide to phone-upright. web/src/App.svelte:878-879 clamps --cw from the measured board size. web/e2e/layouts.spec.js:472 row {size:[466,678], touch:true, layout:'phone-upright', bench:70} fills five cards per Bench, checks no page, board or hand scroll (expectNoScroll), and asserts the smallest of ten Bench cards is at least 70px. Verify run: layouts/phone specs on tablet profile 188 passed, 0 failed."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "App.svelte:559 renders the \u003cheader\u003e only when !phone or notice, so a phone with a board has no header row. App.svelte:670-673 puts \u003cheader class='phone-head'\u003e (dot and menu) inside \u003cmain\u003e as grid-area 'head', and the grid at App.svelte:896-913 places it beside the opponent's counters (oppc) in the first row. Actives share row 'actm actm acto' with yours left. layouts.spec.js:556 asserts header:not(main header) count 0; lines 566-574 check the Actives share a row and ☰/dot lie within the 'p2 counters' group."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "App.svelte:664-667 and the grid: the strip row ('strip strip strip') lies between the Actives row and 'myb' (your Bench). Strip.svelte:99-100 renders the phone turn (T{turn} and whose turn) in .phone-mid, and the Coin and End turn buttons are in the strip's turn-button block (Strip.svelte:137-139). Warnings: App.svelte:450 puts a count badge (warnings aria-label) on ☰ when phone and warnings exist, and App.svelte:462-463 lists each warning inside the menu for phone. phone.spec.js:235 tests this, and header.spec.js:400-415 expects the count on ☰ and no separate warnings button."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "layout.js:52 sends a mouse window under 640px wide to phoneShape(width,height), so it gets phone-upright (or phone-compact). layouts.spec.js:481 row {size:[500,800], touch:false, layout:'phone-upright'} runs in the desktop profile and asserts the phone class, no header row, no scrolling. Verify run desktop/tablet/wide 188 passed, 0 failed."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "Every-control and sideways check: phone.spec.js:348-386 asserts only the hand and a Bench past five scroll sideways (sideways() at phone.spec.js:335-346, scrollers must be 'hand' or 'p1 bench'), and that every main button, role=button or .card is at least 43.5px on a busy board. Other phone.spec.js tests (lines 14-43, 111-200) cover page/board/hand fit and the 44px coin. Verify run: phone project 175 passed; of the 8 failures, 5 are screenshot baselines (below-header.spec.js:11, screenshots.spec.js:11,30, untouched.spec.js:62,71), which fits 'the baselines the last task re-records'. The other 3 (analytics.spec.js:155,165,197) are the hard-coded port 7789 under the temp config; their remapped run was 144 passed, 0 failed. Caveat: below-header.spec.js is not in the goal's file list and its header says it is never re-recorded for a header change; I could not run the suite and judge this from the verify results only."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 2,
+      "state": "accepted"
+    },
+    {
+      "item": "e7db3ef8-281c-4b95-b9d5-eeab0f0044cb",
+      "title": "Add the compact phone layout for short screens",
+      "checks": [
+        {
+          "at": "2026-12-08T17:07:27Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "e7db3ef8-281c-4b95-b9d5-eeab0f0044cb",
+            "title": "Add the compact phone layout for short screens",
+            "criteria": [
+              "In a touch viewport of 466×490 the board shows the compact form without scrolling, with Bench cards at least 44px wide.",
+              "In the compact form the Stadium sits between the Active Pokémon, the turn tag is in the opponent's counter bar, and Coin and End turn are on your counter bar.",
+              "Resizing from 466×678 to 466×490 and back switches between phone upright and the compact form without a reload, keeping the game, the position and an open timeline.",
+              "Every control in the compact form is at least 44×44px."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/layout.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "layout.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Strip.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "app.shape"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/CounterBar.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/layouts.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "wide.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/no-scroll.spec.js"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "At 466×490 touch the layout is phone-compact: web/src/lib/layout.js:49-51 picks phone-compact when phoneCard (layout A's Bench width, (466-72)/5 vs (490-268)/5.784 = 38.4) is under 44, and PHONE_COMPACT (layout.js:37) removes the strip row. The compact --cw in the diff's App.svelte (.app[data-layout='phone-compact'] block) gives about 49px cards at this height. web/e2e/layouts.spec.js:477 is the 466×490 row with bench: 44; lines 618-623 assert the ten Bench cards are at least 44px wide; lines 637-639 run expectNoScroll (page and board overflow, hand off screen). web/e2e/no-scroll.spec.js:966 adds 466×490 to the phone sizes. The reported run of layouts.spec.js, no-scroll.spec.js and phone.spec.js passed on all projects after the fix."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "App.svelte diff (around lines 2221-2242) puts the turn tag in the header cell \u003cheader class=\"phone-head\"\u003e for phone-compact, and that cell is grid-area head, in the same row as oppc (the opponent's counters). The compact grid in App.svelte (.app[data-layout='phone-compact'] main, grid rows 'actm actm stad acto acto') places the Stadium (grid-area stad, Strip.svelte .short .stadium) between the two Actives, in their row. Strip.svelte (.short .controls, grid-area ctrl) puts Coin and End turn in the myc row, beside your counters. layouts.spec.js:554-587 (expectCompact) asserts all three positions, and that spec passed."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "layouts.spec.js:724-755 is a test that resizes 466×490 to 466×678 and back to 466×490 with no reload (window.__samePage stays true). It checks the layout switches each time, the timeline sheet (aside.sheet) stays visible, and the board's cards and timeline lines are unchanged (the position() comparison). The layout is chosen from the screen size in layout.js (shapeOf/phoneShape), which is recomputed live. The reported run of layouts.spec.js across all projects passed (192 passed, 0 failed). This is verified by the test's code and the passing run, not by a manual resize."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "layouts.spec.js:540-548 (tooSmall) lists every visible main button, role=button and card under 43.5px, and expectCompact (layouts.spec.js:586) requires that list to be empty at 466×490 and 375×500 (table rows at lines 477 and 484). In the CSS, Strip.svelte's .short .buttons end-turn is var(--touch-target) wide under 420px, its Coin is touch-target via the coarse-pointer rule, and the header's .phone-head has min-height var(--touch-target). The reported layouts.spec.js run passed. The 44px sizes are checked by the test's measurement, not by a manual inspection of each control."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "69f9e81d-2326-4777-8e8c-ed80b1413c3c",
+      "title": "Build the phone sideways layout clear of the notch",
+      "checks": [
+        {
+          "at": "2026-12-08T17:27:30Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "69f9e81d-2326-4777-8e8c-ed80b1413c3c",
+            "title": "Build the phone sideways layout clear of the notch",
+            "criteria": [
+              "In a touch viewport of 678×466 the board shows phone sideways without scrolling, with Bench cards at least 70px wide, and at least 62px at 678×410.",
+              "The middle shows the four card rows in order, the counters are in the left column, and ☰, Coin, Draw (when it applies) and End turn are in the right column.",
+              "With a 50px safe-area inset on the left, and again on the right, no control or card sits within the inset.",
+              "Card menus open as the phone drawer, and the timeline opens from ☰ as a full-screen sheet clear of the inset.",
+              "Every control is at least 44×44px, and a touch viewport under 400px tall still shows the notice."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/index.html"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".app"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/layout.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "layout.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/CounterBar.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Side.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Hand.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Strip.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/ActionSheet.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Modal.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/layouts.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".card"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "aside.sheet"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/phone.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/touch.spec.js"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/src/lib/layout.js:56 sets PHONE_B = { rest: 60, k: 5.588, cols: 260 }; the sizing rule is App.svelte:1004-1007 (.app[data-layout='phone-sideways'] --cw from --b-rest, --b-k, --b-cols). By the constants, 466px gives (466-60)/5.588 = 72.6px and 410px gives 62.6px. web/e2e/layouts.spec.js:487-490 has the rows 678×466 (bench 70) and 678×410 (bench 62), and expectSideways (layouts.spec.js:609-666) asserts no page or board scroll via expectNoScroll. The tablet project run reports layouts.spec.js passing with no failures listed for it, so these rows ran and passed."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "App.svelte:1008-1018 lays out phone-sideways as four rows: 'oppc oppb oppb oppb head' / 'oppc stad actm acto ctrl' / 'myc myb myb myb ctrl' / 'myc hand hand hand ctrl', so the counters (oppc, myc) are in column 1 and the header (head: dot and ☰) and ctrl are in the last column. Strip.svelte:167-173 shows Draw only when it applies (actor === app.human), and Strip.svelte:443-448 places the .short controls in grid-area ctrl (turn tag, Coin, Draw, End turn). layouts.spec.js:609-664 (expectSideways) checks the row order, the counters left of the rows, and ☰, dot, Coin, Draw and End turn right of them; that run is in the tablet project, where it passed."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "App.svelte:808-811 gives .app padding from env(safe-area-inset-left/right), so every layout sits inside the safe area. layouts.spec.js:547-581 runs the 678×466 board with a 50px left inset and then a 50px right inset (via CDP Emulation.setSafeAreaInsetsOverride, and checks the probe reads 50px) and asserts no main button, main card or header lies within 50px of the edge. Modal.svelte:449-453 and ActionSheet.svelte:488-490 also pad the card menu's Drawer by the insets. The tablet run passed this test (layouts.spec.js is not among its failures)."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "The card menu: ActionSheet.svelte:348 uses Drawer.Root direction bottom, and the phone mode is set at ActionSheet.svelte:488-490 (.card-menu.phone). layouts.spec.js:599-607 taps a card and expects [data-mode=\"phone\"] visible with its buttons clear of a 50px notch. The timeline: App.svelte:726 gives the aside class:sheet on a phone, and App.svelte:1118-1121 styles aside.sheet with the safe-area padding. layouts.spec.js:583-597 opens it via ☰ 'Show timeline' and expects the box to equal {x:0,y:0,width:678,height:466} with its close button and buttons clear of the notch. The tablet run passed this."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "layouts.spec.js:544-552 (tooSmall) lists every main button, role=button and card under 43.5px and expectSideways asserts that list is empty (layouts.spec.js:664), which covers the 678×466 and 678×410 rows. The notice row is layouts.spec.js:469 (852×340, layout 'notice'), and the test at lines 684-689 expects the notice role=status text 'Turn your phone upright to see the board.' to be visible. The wrapping notice is in App.svelte around line 666. The tablet run passed these rows."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "4f814733-55c6-4b02-9187-98d9bbb3a3af",
+      "title": "Build the tablet upright layout",
+      "checks": [
+        {
+          "at": "2026-12-08T18:05:20Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "4f814733-55c6-4b02-9187-98d9bbb3a3af",
+            "title": "Build the tablet upright layout",
+            "criteria": [
+              "In a touch viewport of 669×951 the board shows tablet upright without scrolling, with Bench cards at least 93px wide (78px at 669×855, 118px at 744×1133).",
+              "Each side has a player bar with its name, prizes, Hand, Deck, Discard, Lost and the top of its discard, and each pile opens its view and takes dropped cards.",
+              "Both Active Pokémon share a row, each captioned with whose it is, the turn strip sits between them and your Bench, and each hand is partly visible along its edge.",
+              "The header is one row, and in review mode Reveal all is a checkable item in ☰ that turns the reveal view on and off.",
+              "Card menus open, cards drag from the hand to the Bench, and every control is at least 44×44px."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/layout.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/PlayerBar.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "Side.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "Prizes.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "CounterBar.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Side.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Strip.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/components/Hand.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".board"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "layout.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".conn"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "Strip.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/layouts.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/mat.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/about.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".phone"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/no-scroll.spec.js"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/e2e/layouts.spec.js:47-52 has the three tablet-upright rows (669×951 bench 93, 669×855 bench 78, 744×1133 bench 118). Each runs fillBenches, asserts the ten Bench cards are at least the bench width, and calls expectNoScroll (layouts.spec.js:300-305). web/src/lib/layout.js:77 TABLET_UP sets rest 264, k 6.31, wrest 24, across 5.6, and the sizing is in web/src/App.svelte:913-915 (.board.portrait --cw). The reported measurements (95.6, 80.3, 121.5px) clear the thresholds, and the tablet-project run of these tests passed."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "web/src/components/PlayerBar.svelte:32-72 renders, per seat, the name (who), prizes (.prizes Button opening open('prizes')), Hand chip (open('hand')), Deck chip (deck pile, {@attach pile('deck')}), Discard chip (pile('discard') and open('pile','discard')), Lost chip (pile('lost')) and the discard-top div (pile('discard'), onclick open('pile','discard'), showing the top card). Side.svelte:168-174 uses PlayerBar in the upright branch for both seats. Each pile takes drops through dropZone(zone, dropOnZone) (PlayerBar.svelte:20). One nuance: the Deck chip opens the deck's action sheet (actions.js deckMenu, which includes 'Deck list…') rather than a pile view, which is the design's stated behaviour (PlayerBar.svelte comment: 'the deck its actions'). The other piles open their views."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "Both Actives share a row: App.svelte:93 renders actives('upright') above the strip, and .actives.upright at App.svelte:475 centres them. Each figure's figcaption is spotName(seat), i.e. \"\u003cname\u003e's Active\" or \"Your Active\" (Strip.svelte:47, 86-88). The grid in App.svelte:922 is 'oppbar' 'oppb' 'act' 'strip' 'myb' 'mybar', so the turn strip (.strip.upright, App.svelte:478) sits between the Actives and your Bench. Hands: App.svelte:371 shows the opponent's Hand small along the top and App.svelte:375 shows yours at the bottom. Hand.svelte:69 sets edge for tablet-upright, and Hand.svelte:378-381 gives the strip --strip-h of about 0.67 of a card height, so about two thirds of each card shows along the edge."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "App.svelte:1386 sets .app[data-layout='tablet-upright'] header to flex-wrap nowrap in the coarse-pointer block, and App.svelte:1387 hides the brand text. The header's Reveal all switch is suppressed when upright (App.svelte:627, 'review \u0026\u0026 !upright'). In ☰, App.svelte:493-497 adds a DropdownMenu.CheckboxItem 'Reveal all' (checked={app.reveal}, onCheckedChange → revealAll) when snap \u0026\u0026 upright \u0026\u0026 review. layouts.spec.js:594-608 checks it is a menuitemcheckbox that toggles aria-checked and the reveal banner and the .reveal class on and off."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "layouts.spec.js:613-631 (tablet project, 669×951): tapping a Pokémon card in p1 Active opens the [data-mode=\"tablet\"] card menu; a Riolu is dragged from the p1 hand list (dragFromEdge) to 'p1 bench 3' and is asserted to appear there and leave the hand; then tooSmall(page) must return no main button/role=button/card under 43.5px. tooSmall is defined at layouts.spec.js:564-572. Header controls are covered separately by header.spec.js (a fingertip-size check on touch screens). Verification of this test passed in the tablet project."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "a47f3e84-6f35-4713-a457-9882361f191e",
+      "title": "Check every layout against the table and live",
+      "checks": [
+        {
+          "at": "2026-12-08T18:13:13Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "a47f3e84-6f35-4713-a457-9882361f191e",
+            "title": "Check every layout against the table and live",
+            "criteria": [
+              "Each example screen in the spec shows the layout its row names, with Bench cards at least the size the spec gives and nothing scrolling.",
+              "Resizing 466×678 → 669×951, resizing 466×678 → 466×490 and rotating 669×951 → 951×669 each switch the layout without a reload, keeping the game, the position shown and an open timeline; with a mouse, moving the timeline below the board switches to the landscape mat and back.",
+              "In every touch layout every button, menu item and control measures at least 44×44px.",
+              "No layout scrolls with Reveal all on or the game over."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/layouts.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/touch.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/no-scroll.spec.js"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/e2e/layouts.spec.js:15-60 holds the table: each row names a layout and, where the spec gives one, a `bench` minimum (e.g. 1180×820 landscape bench 98, 669×951 tablet-upright bench 93, 466×678 phone-upright bench 70, 466×490 phone-compact bench 44). The row loop at lines 238-351 asserts `data-layout` per row, fills both Benches with five Pokémon each (fillBenches, lines 96-104), checks the smallest Bench card against `row.bench` (lines 263-264, 303, 347), and calls expectNoScroll (lines 289, 305, 321, 335, 349). The verify run reports 74 passed, 0 failed across the four projects. Caveat: I did not open the spec document itself, only the table reproduced in the test file, so the match is against that reproduction."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "web/e2e/layouts.spec.js:353-389 resizes 951×669 → 669×951 → 852×340 → 393×852 → 678×466 → 1180×820 on one page with `window.__samePage` set and checks layoutOf each step, the game and six prizes kept. Lines 394-425 cover 466×678 ↔ 466×490 with the timeline open and the position compared before and after each switch (no reload). Lines 443-468 cover unfolding 466×678 → 669×951 with the timeline sheet staying open, the game name and boardPosition compared. Lines 473-494 cover rotating 669×951 → 951×669 with the sheet open and the position kept. Lines 800-823 cover the mouse case at 1800×1000: Menu → 'Move timeline below the board' gives data-layout 'landscape', and 'Move timeline beside the board' returns 'mat', with no reload. The verify run passed these tests."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "web/e2e/touch.spec.js:144-166 loops over phone-upright 466×678, phone-compact 466×490, phone-sideways 678×466, tablet-upright 669×951 and landscape 951×669, and for each checks every control and card on the board, in ☰, and in a card's menu with tooSmall (lines 15-32, which flags anything under 43.5px in width or height; the selector covers button, role=button/menuitem/tab/switch/option/slider/combobox, select, input, labelled checkbox and .card). Further tests cover the phone-sideways board, ☰ and the card menu (lines 118-137), the timeline (86-113), the action sheet, attack/count panels, pile views and the close X (289-308). web/e2e/layouts.spec.js tooSmall checks (lines 108-116, used at lines 154, 226, 652, 704) add the same 44px rule for the compact, sideways and full-Bench tablet cases. The verify run passed."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "web/e2e/no-scroll.spec.js:9-19 lists the phone sizes (390×844, 375×667, 466×678, 466×490, 678×466, 678×410), tablet sizes (1024×768, 1180×820, 669×951, 744×1133, 951×669), desktop (1440×900, 1920×1080, docked) and wide (2560×1440, 1920×1080 hidden). Lines 71-84 run expectNoScroll (page and board overflow, hand off screen, lines 23-41) with setReveal on and off at every size, and lines 86-100 do the same with the game-over banner alone and with Reveal all. Both tests passed in the verify run. Note: no-scroll.spec.js does not test 375×500 or 393×659 with Reveal all or game over; those sizes are checked for no scroll without the banners by layouts.spec.js expectNoScroll (rows at lines 38 and 28)."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "2e38ca33-32f5-40cb-96b0-2424afa2c871",
+      "title": "Announce the new look and the Duo layouts",
+      "checks": [
+        {
+          "at": "2026-12-08T18:19:06Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "2e38ca33-32f5-40cb-96b0-2424afa2c871",
+            "title": "Announce the new look and the Duo layouts",
+            "criteria": [
+              "The What's new page's newest entry describes the new look and the Duo layouts in player terms, dated the day it ships, and says no refresh is needed.",
+              "The website builds and its What's new checks pass."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "site/src/data/whats-new.yaml"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "site/e2e/whats-new.spec.js"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "site/src/data/whats-new.yaml:18-28 (diff hunk at tcgreplay.diff line 45-55) adds a new first entry: date 2026-12-08 (today, per the task), refresh: false, title \"The board's new look fits every screen, including the iPhone Duo\". Its changes describe the new layouts in player terms (phone upright with both Actives sharing a row, Stadium and Coin/End turn moving with Safari toolbars, sideways phones getting a board instead of the 'turn your phone upright' notice, tablets getting a bar per player and Reveal all in the menu, the timeline sliding in on tablets) and close with 'Nothing changes for your assistant, so there is no need to refresh its connection to TCG Replay.' The header comment's rules (YYYY-MM-DD date, boolean refresh) are followed. The playmat's old address and the ChatGPT directory claim are not mentioned. site/e2e/whats-new.spec.js (diff lines 15-28) asserts the same title, data-date 2026-12-08, the '8 December 2026' time text, the 'No refresh needed' marker and the key phrases."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "No command was re-run (read-only review). The verify summary reports `npm ci \u0026\u0026 npm run build` built 22 pages and `npx playwright test e2e/whats-new.spec.js` passed 46 of 46 on the laptop and phone projects. The new whats-new.spec.js tests are present in the diff (lines 15-35), so they are the ones that ran. Note for the caller: the full-suite run needed re-recorded baselines site/e2e/__screenshots__/laptop/docs-whats-new.png and site/e2e/__screenshots__/phone/docs-whats-new.png (diff lines 1-6). Those PNGs are not in this item's listed files, so they should be checked against the scope rule. The verdict does not depend on them, since the What's new checks pass with them in place. The analytics.spec port failures are a separate pre-existing hard-coded port issue, not part of this item's files."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "e5445ce1-1e30-4b32-ae29-0e8e058555f9",
+      "title": "Re-record the board baselines and run every suite",
+      "checks": [
+        {
+          "at": "2026-12-08T18:38:25Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "e5445ce1-1e30-4b32-ae29-0e8e058555f9",
+            "title": "Re-record the board baselines and run every suite",
+            "criteria": [
+              "The phone and tablet board and menu baselines, `below-header.png` and the `untouched` card and Energy captures show the new layouts and pass twice in a row, and the desktop and wide baselines are unchanged.",
+              "Captures of the compact form, phone sideways and tablet upright exist and pass twice in a row.",
+              "The Go tests, the full board suite and the website suite all pass on the finished change."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "board.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "board-docked.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "menu.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "untouched.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "card-active.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "card-bench.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "card-hand.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "energy.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "mat-surface.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/below-header.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/untouched.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/screenshots.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "compact.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "sideways.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "upright.png"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "Phone and tablet baselines in the diff are modified: web/e2e/__screenshots__/phone/{below-header,board,card-active,card-bench,card-hand,energy,menu}.png and tablet/{below-header,board,card-active,card-bench,card-hand,energy,mat-surface,menu}.png. Viewing tablet/upright.png shows the new tablet layout (a bar per player, larger cards, Stadium and End turn row). Viewing phone/below-header.png shows the new phone cell layout (Prizes/Deck/Discard/Lost/Hand counters, Active row, bench row). The `git status` output lists no desktop or wide baseline as modified, so those are unchanged. The verify step reports the three specs passing across all four projects in two consecutive runs (30 passed, 14 skipped, 0 failed each time). Caveat outside this verdict: tablet/prize-pips.png is also modified (diff line 117), it is captured by untouched.spec.js:82, and it is not in the goal's file list, so it sits outside the scope rule."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "Files exist as untracked: web/e2e/__screenshots__/tablet/compact.png, tablet/sideways.png and tablet/upright.png (status lines 52-54). web/e2e/screenshots.spec.js:43-57 captures them with the layouts phone-compact (466x490), phone-sideways (678x466) and tablet-upright (669x951). They run on the tablet profile only, with a resized touch viewport, so the 'phone sideways' capture is stored under tablet/ and tests the phone-sideways layout. The verify step reports these passing in two consecutive runs with 0 failures."
+            },
+            {
+              "criterion": 3,
+              "verdict": "not_met",
+              "evidence": "The Go suite passes only after internal/design/controls_test.go:27 gained a PlayerBar.svelte discard-top entry. That file is not in this goal's file list, so the fix sits outside the stated scope. The full board suite as run reports 12 failures, all in web/e2e/analytics.spec.js (3 per project). It hard-codes 127.0.0.1:7789, and the run used a temporary port. The website suite reports 8 failures, all in site/e2e/analytics.spec.js, which hard-codes 127.0.0.1:7792. The verifier's remapped copies passing are not the suites themselves. The board and website suites therefore do not pass as run. Nothing in the files shows impossibility: on the default port, the analytics tests may pass."
+            }
+          ],
+          "decision": "retry",
+          "tree_unchanged": true
+        },
+        {
+          "at": "2026-12-08T18:55:34Z",
+          "round": 1,
+          "attempt": 2,
+          "goal": {
+            "item": "e5445ce1-1e30-4b32-ae29-0e8e058555f9",
+            "title": "Re-record the board baselines and run every suite",
+            "criteria": [
+              "The phone and tablet board and menu baselines, `below-header.png` and the `untouched` card and Energy captures show the new layouts and pass twice in a row, and the desktop and wide baselines are unchanged.",
+              "Captures of the compact form, phone sideways and tablet upright exist and pass twice in a row.",
+              "The Go tests, the full board suite and the website suite all pass on the finished change."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "board.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "board-docked.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "menu.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "untouched.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "card-active.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "card-bench.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "card-hand.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "energy.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "mat-surface.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/below-header.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/untouched.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/screenshots.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "compact.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "sideways.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "upright.png"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "The staged diff (goal-check/tcgreplay.diff lines 72-119) shows phone and tablet below-header.png, card-active, card-bench, card-hand, energy, menu, board, mat-surface and prize-pips PNGs modified, and no desktop/ or wide/ PNG appears in the diff, so those baselines are unchanged. The new layout is visible: web/e2e/__screenshots__/phone/below-header.png shows the phone's header as a board cell with counter rows and the Stadium/End turn bar, and tablet/upright.png shows the landscape-style tablet board. untouched.spec.js (lines 7-12) and below-header.spec.js (lines 7-12) document the one-time deliberate re-record for phone and tablet. The two-consecutive-pass claim (run 1 and run 2: 30 passed / 14 skipped / 0 failed) is taken from the supplied verification results; I did not re-run Playwright because I am read-only."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "web/e2e/screenshots.spec.js lines 2170-2185 add three tests, compact (466x490, phone-compact), sideways (678x466, phone-sideways) and upright (669x951, tablet-upright), that run only on the tablet project and call toHaveScreenshot on compact.png, sideways.png and upright.png. All three PNGs exist under web/e2e/__screenshots__/tablet/ (untracked per the .status file, lines 52-54). Pass-twice is taken from the supplied verification results, which count these tests in the 30-passed totals; I did not re-run them."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "The supplied verification results report go test ./... all packages ok with exit 0, the full board suite 819 passed / 449 skipped / 0 failed on the repo's own config, and the website suite 290 passed / 2 skipped / 0 failed. I did not re-run any of them (read-only), so this verdict rests on those reported results. The diff also contains changes outside this item's file list (for example site/ files, layouts.spec.js, PlayerBar.svelte), which the status attributes to earlier tasks of the same plan; that is a scope question, not an acceptance criterion here."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 2,
+      "state": "accepted"
+    }
+  ]
+}

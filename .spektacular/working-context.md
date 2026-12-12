@@ -1,45 +1,84 @@
-# Working context: saved-games-and-findings
+# Working context: shadcn-board-and-duo-layouts
 
 ## Problem and motivation
-- A deep-research gap report (.spektacular/work/coaching-research/reports/Pokémon TCG coaching gap analysis.md, 2026-11-28) found TCG Replay matches a coach's single session but "forgets everything": findings, branches and annotations are in memory only (internal/store/store.go:1-4), hosted games drop after 60 idle minutes, and the game record deliberately excludes "branches, notes and findings" (internal/game/record.go:29). replay-drill.md says "Findings last only for the session". So no recurring-mistake tracking, no spaced drills, no ranked leaks. Persisting findings was the report's #2 addition (and prerequisite for #5 spaced drills).
+- The user started with "we need to look at the iphone duo display mode, it is not working so well", then "we should optimise for both landscape and portrait".
+- Today's board on the Duo:
+  - Open, the Duo is treated as a tablet: today's mat plus a 380px timeline column. It overflows by 64–199px and gives 44–53px cards.
+  - Folded and held sideways, it shows the "turn upright" notice.
+  - Folded and held upright, the phone layout caps cards at 56px.
+- The user then asked to "look at https://ui.shadcn.com/ and redesign the ui using these components", seeing before/after examples first. They approved the direction: "can we build the ui to use shadcn and add the duo interface".
 
-## What the user asked for (their words)
-- User proposed: "should we store findings in a file? We could put this into storage and then just load it into the guide prompt".
-- User: "ok, I like the idea of saving games and findings. When we save a game, let's make sure it saves the complete game and both hands in the same file."
-- User: "ok, create a spec and we can get to building it". Epic: none. Name: saved-games-and-findings.
+## Decisions (user-confirmed)
+- **Colours:** the Studio colours on shadcn components. The user said "I would go with the Studio colors". End turn stays sky blue on the mat, and navy stays primary.
+- **Design document:** "we need a design doc, spek or epic, your call". The design was written at design source `design`, path `shadcn-duo/design.md`, and the user said "yes just write" without changes. It is the binding design: reference it as a constraint.
+- **Shape of the work:** an epic of three specs, by my call:
+  1. foundation: Tailwind v4, shadcn-svelte, and theme variables generated from `internal/design/tokens.json`;
+  2. the interface restyle, part by part;
+  3. layouts by screen shape, covering the Duo open and folded, portrait and landscape, and the timeline sheet on tablets.
+- **Choices in the design the user accepted by writing it unchanged:**
+  - use the real libraries, not a CSS copy of the look;
+  - the timeline on touch tablets is a sheet from the right;
+  - the hand hangs off the bottom edge on tablets;
+  - the mouse layouts are unchanged apart from the restyle;
+  - phones under 400px tall held sideways keep the "turn upright" notice;
+  - layout B for the folded Duo held sideways.
+- **Dropped from consideration:** layout C (the hand as a drawer) and ordinary-iPhone landscape layouts. The user cut them from the mockups: "just show open, folded, portrait and landscape".
 
-## Design agreed in discussion (my proposals the user accepted)
-- Store structured findings, not prose: typed fields on `annotate` (optional `finding`: category, verdict, decision good/poor, outcome good/bad, better line, principle; turn/seat from the event) instead of parsing "Finding (...)" free text. Same data can later drive a board findings panel.
-- One file per saved game holding: the full event tree (store.Log: header, every event incl. the setup event whose SetupPayload.Cards places every card of both decks = both hands, decks in order, prizes), every branch + branch pointers, annotations and typed findings, and the import Record (log, decklists, seed) when the game was imported.
-- Opponent cards the log never showed are the assumed deal; the file keeps them marked as assumed so the coach view and "they had" vs "they likely had" still hold.
-- Restore by replaying saved events directly (state.Apply), not re-importing: immune to importer changes (e.g. the turnRe fix) and works for new_game games, which have no record today.
-- Drills: load a saved game, jump to a finding's event, start the player at that exact position.
-- Storage: hosted = private objects in the existing Spaces bucket keyed by the pseudonymous player ID (Recorder.ID(acct.PlayerKey()), same pattern as import reports internal/importreports); desktop = local file(s) in the user's config folder. One small store interface for both.
-- Guide loading: append a short computed per-account digest (few hundred tokens max: top recurring categories with counts and matchups, last 3-5 principles, drills due) to the review/drill guide text returned by the guide tool (internal/mcpserver/guides.go:38). Not the raw findings (unbounded growth). MCP prompts (guides.go:46-52) have no account context, so they stay static text. A `get_history` tool for detail/drill selection.
-- Tool to list, load and delete saved games.
-- Privacy: new personal data (today everything vanishes). Privacy page section, retention, player can see and delete history (tool + line in get_account), hide names as import reports do (findings mention opponents).
-- Defaults proposed and not objected to: auto-save when a review records findings; keep 12 months; both hosted and desktop.
+## Facts learned
+- The board is Svelte 5 with Vite and plain CSS. There is no Tailwind today.
+- `web/src/main.js` imports `internal/design/tokens.css`, which `go generate ./internal/design` builds from `tokens.json`. The design package has tests (scan, refs, legacy, contrast).
+- Toasts already exist: `toast()` in `web/src/lib/ws.js` shows errors and warnings. The prize reminder is a 'Knocked Out:' warning, filtered by the `prizeReminders` setting.
+- Playwright tests:
+  - They serve the built board, so run `make web` first.
+  - Touch tests run in Chromium only.
+  - Many find elements by class (`.sheet`); `menus.spec.js` checks Studio colours.
+- Layout flags today: `app.layout` (phone <640px, tablet = coarse pointer, desktop), `app.landscapePhone`, and `app.wide` (board area ≥1600px).
+- The Duo's sizes:
+  - folded: 466×678;
+  - open: 669×951, or 951×669 sideways.
+  
+  These come from simulator measurements, not Apple.
+- Mockups:
+  - `.spektacular/work/shadcn-redesign/before-after.html`
+  - `.spektacular/work/shadcn-redesign/iphone.html`
+  - `.spektacular/work/phone-layouts/mockups.html`
 
-## Alternatives rejected
-- Prose findings file loaded into the prompt: rejected for structured data + computed digest (unbounded growth, brittle parsing).
-- Saving findings alone: rejected because drills need the position and sessions expire.
-- Saving only the Record and re-importing: rejected; importer changes could alter restores and new_game games have no record.
+## Repo
+- The only repo is tcgreplay at /home/nicj/code/github.com/nicholasjackson/tcgreplay.
 
-## Codebase facts learned
-- store.Log has Header{Schema, Game, Created, Source(play|import|scenario)}, events []state.Event (ID, Parent, Action, Turn, Actor, Seat, Type, Payload), actions, branches map, current, annotations []Annotation{Event, Author, Text, Time}, reads []Read (hidden-info audit).
-- Game.record *Record is nil for new_game games. Record v1 has a SHA-256 check over field values.
-- Guides served via guide tool and as MCP prompts.
-- Hosted per-account managers in internal/usergames; Spaces client internal/spaces (private unless PutOptions.Public); import reports already use a 14-day sweep pattern and admin page.
+## Progress
+- Spec written with the reviewer fixes the user confirmed, including the Safari iOS/iPadOS constraint. Next: split into an epic of three (foundation, interface, layouts).
+- Split done: epic 20261206125626-af9039a7-shadcn-board-and-duo-layouts with specs: the original (foundation and header), 20261206135504-8c5d0aa4-interface-restyle (depends on the foundation), 20261206135504-7a3fb132-layouts-by-screen-shape (depends on both). All three reference shadcn-duo/design.md.
 
-## Interview answers (2026-11-28)
-- Save: auto when a review records a finding + on request for any game (incl. new_game). Re-save updates the file.
-- Spaced drills: later spec.
-- Visibility: assistant tools only; no web page.
-- Admin: no access to content.
-- User (after overview draft): "ok, just finish I will review the whole things" — draft all remaining sections without per-section confirmation; user reviews the assembled spec at the end.
-- Spec approved by user ("This looks good") and written to the store.
+## Epic planning run (spek-plan-epic, 2026-12-06)
+- Epic: 20261206125626-af9039a7-shadcn-board-and-duo-layouts. Specs are chained: foundation -> interface-restyle -> layouts-by-screen-shape, so they plan one after another.
+- Started child for 20261206125626-af9039a7-shadcn-board-and-duo-layouts (start).
+- Foundation DONE (summary kept at .spektacular/work/epic-plan/foundation-done.md). Started child for 20261206135504-8c5d0aa4-interface-restyle (start).
+- interface-restyle DONE (summary at .spektacular/work/epic-plan/interface-restyle-done.md). Started child for 20261206135504-7a3fb132-layouts-by-screen-shape (start).
+- layouts-by-screen-shape child handed back QUESTION at discovery: Q1 timeline below board on touch (A: never on touch, mouse-only menu item, criterion tested with mouse; B: tablets may dock below); Q2 mouse window <640px (A: new phone layout A; B: desktop/landscape mat always; C: keep old phone board). Child recommends A/A. Awaiting user.
+- User answered layouts questions: Q1 = A (timeline never docks on touch; move-timeline item mouse-only; criterion tested with mouse). Q2 = A (narrow mouse <640px gets new phone layout A / compact). Answer sent back to the same child.
+- layouts-by-screen-shape DONE (summary at .spektacular/work/epic-plan/layouts-done.md). All three planned; next Step 6 (cross-plan check, summary write, epic order).
+- Step 6 done: no cross-plan disagreements; three summary sections written; epic order added nothing. Next: end-of-planning review with user.
 
-## Plan workflow (started 2026-11-28)
-- get_account is ChatGPT's profile tool (output pinned to {id}); user chose: saved count + delete instructions go in the saved-games list result instead. Spec requirement and AC updated accordingly ("List shows the count and how to delete").
-- User chose to do the coaching-report guide edits (ask-first key moments, prize map both sides, walk back from swing turn, opening/setup review) NOW as a separate change without a spec; the saved-games plan builds on the new review flow.
-- Prior spec 20261017112555-30c99ab1-memory-store-record made the playmat memory-only; this spec reverses that for saved games by user decision.
+## Epic implement run (spek-implement-epic, 2026-12-06)
+- Epic: 20261206125626-af9039a7-shadcn-board-and-duo-layouts. Not dirty, no problems. Chain: foundation -> interface-restyle -> layouts-by-screen-shape (one at a time).
+- Started child for 20261206125626-af9039a7-shadcn-board-and-duo-layouts (start), worktree .spektacular/worktrees/20261206125626-af9039a7-shadcn-board-and-duo-layouts/tcgreplay.
+- Foundation child QUESTION at task 2 goal check (attempt 2/3): criterion 1 says shadcn.css must be 'committed'; child won't commit (auto_commit off + global no-commit rule). Options: 1 commit in worktree, 2 accept shortfall, 3 reword criterion to 'tracked, committed with branch' (child recommends 3). Asking user.
+- User answered: option 3, reword criterion 1 in the plan to 'tracked (not git-ignored), committed with the spec's branch'. Answer sent to the same child.
+- Foundation child QUESTION at task 5 (header rebuild) goal check, exhausted: criterion 6 'no colour by hand, all from shadcn roles' vs warn badge (--warn-*) and Live dot (--live), which have no shadcn role (plan's tech detail says warn stays Studio tokens). Options: recheck with reworded criterion (recommended), accept, keep_fixing (add roles, needs design amendment), skip. Asking user.
+- User answered: reword criterion 6 (except warnings badge and Live dot, keep Studio warn/live tokens) and recheck. Sent to same child.
+- Foundation child QUESTION at task 8 (baselines + every suite) goal check, exhausted. Tasks 1-7 done. Crit 1: baseline diffs below header = AA noise (<=94px, run-to-run same, tol 0.002). Crit 2: pileactions.spec.js:67 desktop flake (4/40 worktree, 1/40 base). Options: recheck with reworded criteria (recommended), accept, keep_fixing, skip. Knowledge written: repo/tcgreplay gotchas/shadcn-svelte-without-init.md. Stale boardtest pid 4118564 holds port 7791. Asking user.
+- User answered: reword task 8 criteria 1 and 2 as child proposed, recheck. Sent to same child.
+- Foundation child DONE with 8/8 tasks, but stopped before 'finished' (that step commits on the branch); status: in_progress at reconcile_spec, 44 paths uncommitted in worktree. Knowledge: repo/tcgreplay gotchas/shadcn-svelte-without-init.md. Asking user to authorise branch commits + merge to main for this epic run (global rule: no commits unless asked).
+- User authorised (2026-12-06): for this whole epic run, each spec's finished step commits on its spek/<spec> branch and the orchestrator merges each finished spec into main. Told foundation child to run finished (commit) and hand back DONE.
+- Foundation committed f229791 on branch, MERGED into main; worktree removed.
+- Started child for 20261206135504-8c5d0aa4-interface-restyle (start), worktree .spektacular/worktrees/20261206135504-8c5d0aa4-interface-restyle/tcgreplay.
+- Restyle child QUESTION at task 1 goal check: crit 2 'prize pips for every profile' impossible (phone has no pips, only Prizes counter that the mat task restyles). Options: reword+recheck (recommended), keep_fixing (capture chip), accept, skip. Asking user.
+- User answered: reword restyle task 1 crit 2 (prize pips only where shown) and recheck. Sent to same child.
+- Restyle DONE (12/12, a8f5405), MERGED into main. Knowledge: updated gotchas/shadcn-svelte-component-traps.md, new gotchas/board-test-harness-tricks.md, updated gotchas/shadcn-svelte-without-init.md (repo/tcgreplay).
+- Started child for 20261206135504-7a3fb132-layouts-by-screen-shape (start).
+- Layouts child QUESTION at task 3 goal check (retry): crit 5 'phone specs pass' fails on 5 screenshot guards (below-header, untouched, screenshots) changed by design; plan gap: task 9 re-records only screenshots board/menu. Options: 1 amend plan (crit 5 exception + task 9 re-records below-header/untouched for phone+tablet) recommended; 2 re-record now in task 3; 3 retire guards on phone/tablet. Asking user.
+- User answered (2026-12-08): option 1, amend layouts plan (crit 5 exception for baselines task 9 re-records; task 9 re-records phone+tablet below-header and untouched; guard headers updated; same exception on later matching criteria, listed in hand-back). Sent to same child.
+- Layouts task 3 accepted. Child QUESTION at task 4 (plan Open Q2): compact counter bar fits only >=420px wide (Coin covers Hand chip at 375). Options: 1 icon-only End turn <420px + tighter spacing (recommended), 2 spacing only, 3 icon-only always, 4 accept 420 limit. Deviations planned: iPhone SE 375x548 gets phone upright not compact; Draw left out of compact counter bar (design wins over plan text). Asking user.
+- User answered: option 1 (icon-only End turn + tighter spacing below 420px wide, 375x500 test row); both deviations approved (SE = phone upright; no Draw in compact bar). Sent to same child.
+- Layouts DONE (9/9, 957d351), MERGED into main. Epic complete.

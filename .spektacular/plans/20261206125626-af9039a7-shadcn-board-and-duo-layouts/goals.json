@@ -1,0 +1,1717 @@
+{
+  "plan": "20261206125626-af9039a7-shadcn-board-and-duo-layouts",
+  "items": [
+    {
+      "item": "71664004-6927-4401-9909-572c0c719775",
+      "title": "Guard the board below the header and pin the header heights",
+      "checks": [
+        {
+          "at": "2026-12-06T15:05:08Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "71664004-6927-4401-9909-572c0c719775",
+            "title": "Guard the board below the header and pin the header heights",
+            "criteria": [
+              "Baselines of the board below the header exist for the phone, tablet, desktop and wide profiles, recorded from the unchanged board, and pass twice in a row against it.",
+              "A test states today's header height for each profile (and a short phone and a narrow desktop window) and passes on the unchanged board, failing if a height moves by more than 4px.",
+              "No existing test or baseline was changed by this task."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/below-header.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "screenshots.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "fixtures.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/screenshots.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/fixtures.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/header-height.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "tokens.css"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "Four new untracked baselines exist: web/e2e/__screenshots__/{phone,tablet,desktop,wide}/below-header.png (tcgreplay.status lines 3-6; Glob of the code root lists all four). below-header.spec.js:11-16 captures the board below the header clip. No file under web/src appears in tcgreplay.diff or tcgreplay.status, so the baselines were recorded from the unchanged board. The verification summary records two consecutive passing runs (8 passed each) of below-header.spec.js with header-height.spec.js."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "web/e2e/header-height.spec.js:14-34 states today's heights per profile: phone 52 at the profile size and at 390x667 (short phone), tablet 60 and 107 at 768x1024, desktop 56 and 56 at 1000x800 (narrow desktop), wide 56. Line 10 sets SLACK = 4 and lines 40-44 assert Math.abs(actual - height) \u003c= SLACK, so a move of more than 4px fails. The verification summary records this spec passing on the unchanged board in two runs."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "No existing baseline changed: tcgreplay.status lists only the four new below-header.png files as untracked, and no existing __screenshots__ PNG appears as modified. Existing test bodies are unchanged: screenshots.spec.js:95-97 ('the board looks as recorded') is unmodified context in the diff. The only edit to an existing file is that screenshots.spec.js drops its local settle() helper and imports it from fixtures.js (tcgreplay.diff lines 48-93), a move the scope explicitly allows (fixtures.js and screenshots.spec.js are both listed as files this item may change). fixtures.js:47-82 defines the same settle() body that the removed helper had."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "1a39882d-5f14-4011-a493-9b2e84810557",
+      "title": "Generate the shadcn theme from the design tokens",
+      "checks": [
+        {
+          "at": "2026-12-06T15:10:35Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "1a39882d-5f14-4011-a493-9b2e84810557",
+            "title": "Generate the shadcn theme from the design tokens",
+            "criteria": [
+              "Running the design package's generate step writes both the unchanged token stylesheet and the new shadcn theme stylesheet, and both are committed.",
+              "Every role in the design's mapping table appears with the Studio token the table names, in the interface and inside the mat scope, and no role carries a colour value of its own.",
+              "Changing a colour in the token source and regenerating changes the matching shadcn role with no other edit, and a stale or hand-edited theme file fails the tests.",
+              "The token source refuses a repeated or unnamed role and a role naming an unknown token.",
+              "Studio's `--muted`, `--accent` and `--primary` keep their meaning on the board and the website."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/tokens.json"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/design.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "scan.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "design.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/cmd/gen/main.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "shadcn.css"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/gen.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/shadcn.css"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/design_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/shadcn_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/refs_test.go"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "not_met",
+              "evidence": "The generate step does write both files: internal/design/cmd/gen/main.go (diff lines 24-37) loops over tokens.css via design.Generate and shadcn.css via design.GenerateShadcn, and tokens.css is absent from the staged diff, so it is unchanged. But shadcn.css is not committed: tcgreplay.status line 9 lists internal/design/shadcn.css as untracked (??), and the diff has no hunk for it. Nothing shows a commit of either file."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "tokens.json:1044-1066 (diff lines 299-323) lists the 19 roles, and each interface value is the token the design's table names (background {bg}, foreground {ink}, card {panel}, popover {panel-raised}, primary {primary}, primary-foreground {on-primary}, secondary/muted {panel-sunk}, muted-foreground {muted}, accent {hover}, border {line}, input {control-line}, destructive {danger}, ring {brand-cyan}). shadcn.css:5-22 writes each as var(--token) in the root block. The mat scope (shadcn.css:25-42) follows the design's mat table where it names a token: card and popover to zone, secondary to chip, foreground and muted-foreground to mat-ink and mat-muted, primary to accent. For roles the design does not name on the mat (background, muted, accent, border, input, destructive, ring), the mat tokens are the plan's choices, documented in internal/design/shadcn_test.go:11-17 (designRoles comment) and tokens.json. No role has a colour value of its own: every value is a {token} reference or a calc over var(--radius-s)."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "TestShadcnFollowsTokens (internal/design/shadcn_test.go:188-212) changes panel to #123456 in a parsed copy, checks card resolves to the new colour in both themes, and checks shadcn.css is unchanged because it holds a reference. TestShadcnGeneratedCurrent (internal/design/design_test.go:212-224) fails when the committed shadcn.css differs from GenerateShadcn(), which covers stale files. TestShadcnCatchesEdits (design_test.go:229-256) plants a hand edit (--ui-card: #FFFFFF) and checks it no longer matches the generated output. The verification run reports these tests as PASS."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "design.go Shadcn.check (diff lines 98-135) refuses an empty or repeated role name (line 103), a role with no value (107), a {token} or var(--token) reference to an unknown token (114-127), and a value that is a hex or colour function rather than a reference (121). Parse calls check (diff lines 85-87). TestParseRejectsRoles (internal/design/shadcn_test.go:253-276) covers repeated, unnamed, unknown token, unknown mat token, unknown var, and colour-of-its-own cases, and PASSES per the verification summary."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "The generated theme only declares --ui-* roles and Tailwind's --color-* and --radius-* in @theme inline (internal/design/shadcn.css:4-69); it never declares --muted, --accent or --primary, so Studio's tokens.css values are untouched (tokens.css is not in the diff). Tailwind's palette is cleared with --color-*: initial (shadcn.css:46). TestShadcnReferencesOnly (internal/design/shadcn_test.go:126-181) enforces this and checks tokens.css still defines muted, accent and primary."
+            }
+          ],
+          "decision": "retry",
+          "tree_unchanged": true
+        },
+        {
+          "at": "2026-12-06T15:11:57Z",
+          "round": 1,
+          "attempt": 2,
+          "goal": {
+            "item": "1a39882d-5f14-4011-a493-9b2e84810557",
+            "title": "Generate the shadcn theme from the design tokens",
+            "criteria": [
+              "Running the design package's generate step writes both the unchanged token stylesheet and the new shadcn theme stylesheet, and both are committed.",
+              "Every role in the design's mapping table appears with the Studio token the table names, in the interface and inside the mat scope, and no role carries a colour value of its own.",
+              "Changing a colour in the token source and regenerating changes the matching shadcn role with no other edit, and a stale or hand-edited theme file fails the tests.",
+              "The token source refuses a repeated or unnamed role and a role naming an unknown token.",
+              "Studio's `--muted`, `--accent` and `--primary` keep their meaning on the board and the website."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/tokens.json"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/design.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "scan.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "design.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/cmd/gen/main.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "shadcn.css"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/gen.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/shadcn.css"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/design_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/shadcn_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/refs_test.go"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "not_met",
+              "evidence": "The generate half holds: internal/design/cmd/gen/main.go now loops over tokens.css (design.Generate) and shadcn.css (design.GenerateShadcn), and the diff leaves tokens.css unchanged. The commit half does not: internal/design/shadcn.css is staged as a new file (status 'A ') and internal/design/shadcn_test.go too, but nothing is in HEAD. The verification summary says no per-task commit is made and the epic orchestrator commits at the end of the run, so this is pending rather than impossible."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "internal/design/shadcn_test.go:389-409 lists the design's table roles, and TestShadcnMatchesDesign checks each against tokens.json. tokens.json:1041-1071 sets the tokens the table names: background bg, card panel, popover panel-raised, foreground ink, muted-foreground muted, primary primary, primary-foreground on-primary, secondary and muted panel-sunk, accent hover, border line, input control-line, destructive danger, ring brand-cyan, radius radius-s+2. The mat column uses zone, chip, mat text, muted and accent (#38BDF8 at tokens.json:258), matching the design's mat table and its End turn primary. shadcn.css:300-339 writes each as var() references in the interface and mat blocks, with no hex or colour function. shadcn_test.go:300-308 (TestShadcnReferencesOnly) enforces this."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "Roles are var() references only (shadcn.css:300-319, e.g. --ui-card: var(--panel)), so a change to the panel token in tokens.json reaches the role through tokens.css with no edit to the theme file; shadcn_test.go TestShadcnFollowsTokens checks this by changing panel to #123456 in a parsed copy. A stale file fails TestShadcnGeneratedCurrent (bytes.Equal against GenerateShadcn), and a hand edit or a changed role fails TestShadcnCatchesEdits (the planted edit and the hand edit 'card: var(--panel)' to '#FFFFFF' are both caught)."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "design.go:101-135 (Shadcn.check, called from Parse at design.go:177) refuses an empty or repeated role name (line 103), an empty value, a {token} reference or var(--name) not in the token list (lines 114-127), and a literal colour or colour function (line 121). Load calls Parse (design.go:133-134). TestParseRejectsRoles in shadcn_test.go:621-647 covers repeated, unnamed, unknown token, unknown mat token, unknown var and colour cases."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "The diff does not touch tokens.css, and tokens.css still defines --muted, --accent and --primary (TestShadcnReferencesOnly checks this). shadcn.css uses the names --ui-\u003crole\u003e, and the file's own comment (shadcn.css:1-3 and design.go:164-165) says that is because Studio owns --muted, --accent and --primary. Tailwind names are only --color-*, and '--color-*: initial' clears the palette (shadcn.css:341-342). The only declarations outside the @theme block are --ui-*, enforced by TestShadcnReferencesOnly. Nothing in the diff changes site/ or the Studio variables."
+            }
+          ],
+          "decision": "retry",
+          "tree_unchanged": true
+        },
+        {
+          "at": "2026-12-06T15:14:37Z",
+          "round": 1,
+          "attempt": 3,
+          "goal": {
+            "item": "1a39882d-5f14-4011-a493-9b2e84810557",
+            "title": "Generate the shadcn theme from the design tokens",
+            "criteria": [
+              "Running the design package's generate step writes both the unchanged token stylesheet and the new shadcn theme stylesheet, and both are tracked in the repository (not git-ignored), to be committed with the spec's branch.",
+              "Every role in the design's mapping table appears with the Studio token the table names, in the interface and inside the mat scope, and no role carries a colour value of its own.",
+              "Changing a colour in the token source and regenerating changes the matching shadcn role with no other edit, and a stale or hand-edited theme file fails the tests.",
+              "The token source refuses a repeated or unnamed role and a role naming an unknown token.",
+              "Studio's `--muted`, `--accent` and `--primary` keep their meaning on the board and the website."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/tokens.json"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/design.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "scan.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "design.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/cmd/gen/main.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "shadcn.css"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/gen.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/shadcn.css"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/design_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/shadcn_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/refs_test.go"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "The staged diff adds internal/design/cmd/gen/main.go, which writes both tokens.css (design.Generate) and shadcn.css (design.GenerateShadcn) in one run. internal/design/shadcn.css is a new file (diff hunk at line 291, '@@ -0,0 +1,69 @@'), and tcgreplay.status lists it as 'A ' (added to the index). Neither tokens.css nor tokens.json is among the untracked files. tokens.css is not in the diff, so it is unchanged. The verification summary reports that git check-ignore does not ignore shadcn.css, and the tracked status is in the status file."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "tokens.json lines 1043-1067 hold the shadcn section. Each role's value is a {token} reference and each mat is a {token} reference, with no hex or colour function. Against the design's table (scratchpad design.md lines 36-47), background=bg, card/popover=panel/panel-raised, foreground=ink, muted-foreground=muted, primary/primary-foreground=primary/on-primary, secondary/muted=panel-sunk, accent=hover, border/input=line/control-line, destructive=danger, ring=brand-cyan and radius=radius-s+2 all match. The mat table (design.md lines 54-60) is matched: card=mat-zone, secondary=mat-chip, foreground=mat-ink, muted-foreground=mat-muted, and primary=accent (End turn #38BDF8, tokens.json line 258). shadcn.css lines 4-24 (interface) and 25-43 (mat scope, [data-scope='mat']) write these as var() references. The roles the design leaves out on the mat (ring, radius) keep their interface token there, as the generator documents in design.go. This is a reasonable reading of the criterion, though the mat values for background, popover, muted, accent, border and input are plan choices the design does not name. TestShadcnMatchesDesign checks the table, and the referenced tokens all exist in tokens.json (lines 90, 98, 247, 257, 262, 297, 442-482)."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "design.go ShadcnCSS renders each role as a var() reference to its token, so changing a token value in tokens.json flows through with no other edit. TestShadcnFollowsTokens (shadcn_test.go) changes the panel value in a parsed copy, checks that card resolves to the new colour in both themes and in the mat scope, and checks that shadcn.css is unchanged. TestShadcnGeneratedCurrent (design_test.go) fails when the committed shadcn.css differs from GenerateShadcn output, which covers stale files. TestShadcnCatchesEdits plants a token edit and a hand edit ('--ui-card: #FFFFFF;') and checks that both differ from the committed file."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "design.go Shadcn.check (diff lines 98-135) rejects an empty or repeated role name (lines 103-104), a role with no value (107-108), a {token} reference or var(--name) that is not in the token names (115-127), and a value that is neither a reference nor a var expression (121-123). It is called from Parse (line 177). shadcn_test.go TestParseRejectsRoles covers repeated, unnamed, unknown token, unknown mat token and unknown var cases, and the verification run reports PASS for it."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "shadcn.css defines only --ui-* variables and the Tailwind --color-*/--radius-* theme steps. It never declares --muted, --accent or --primary (checked the full file, lines 1-69). Studio's tokens.css definitions are untouched, since tokens.css is not in the diff. TestShadcnReferencesOnly checks that tokens.css still defines muted, accent and primary, and that no declaration outside @theme is non-ui. The primary role references the Studio primary token (shadcn.css line 11), and the mat primary references accent, which is the Studio token with its End turn meaning (tokens.json lines 257-259)."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 3,
+      "state": "accepted"
+    },
+    {
+      "item": "3b9948d3-f460-4b2d-b4c7-5da50e1ccc5f",
+      "title": "Add Tailwind CSS v4 and shadcn-svelte to the board",
+      "checks": [
+        {
+          "at": "2026-12-06T15:25:32Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "3b9948d3-f460-4b2d-b4c7-5da50e1ccc5f",
+            "title": "Add Tailwind CSS v4 and shadcn-svelte to the board",
+            "criteria": [
+              "The board builds with Tailwind v4 and the shadcn-svelte configuration (JavaScript components, the board's stylesheet, the ui folder), and the shadcn CLI can add a component into the ui folder.",
+              "The below-the-header captures and the header-height test still pass in every profile, and the existing browser suite passes unchanged.",
+              "The board's fonts are still IBM Plex Sans and Mono, and switching the interface and mat still changes colours only.",
+              "A Tailwind palette class such as a plain white text colour produces no style in the built board.",
+              "The design package's stray-value, legacy-name and var-resolution checks pass."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/package.json"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/package-lock.json"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/vite.config.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "fs.allow"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "../internal/design"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/jsconfig.json"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/components.json"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/utils.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/app.css"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".card"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/main.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/scan.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "scan_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/shadcn.css"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/design_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "main.js"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/vite.config.js (diff @@ -12,7 +14,10 @@) adds tailwindcss() to plugins and an $lib alias to src/lib. web/components.json sets tailwind.css to src/app.css, typescript: false, and ui to $lib/components/ui. web/jsconfig.json maps $lib. web/src/lib/utils.js exports cn(). web/src/app.css lines 1-14 import tailwindcss, tw-animate-css and the generated shadcn.css. The shadcn CLI add into the ui folder is shown only by the scratch-copy run in the verification summary, which I did not re-run; the ui folder itself is not in the worktree, which is expected because nothing was added to it."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "The verification summary reports e2e/below-header.spec.js, e2e/header-height.spec.js and e2e/themes.spec.js passing (28 tests) and the full board suite at 689 passed, 0 failed. The 4 failing-looking lines are test.fail() expected failures in harness.spec.js. The below-header and header-height specs are untracked files from the other task (present in the status file), and web/e2e/fixtures.js and screenshots.spec.js were touched only to share settle(). I did not re-run the suite."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "internal/design/tokens.css:105-106 defines --font-mono as \"IBM Plex Mono\" and --font-sans as \"IBM Plex Sans\"; neither file is in the diff, so the fonts are unchanged. web/e2e/tailwind.spec.js:59-67 asserts --font-sans and --font-mono resolve to IBM Plex, and the Tailwind theme in internal/design/shadcn.css maps only --color-* and --radius-* (no font variables). Colour-only switching is covered by the themes.spec.js run that passed (28 passed)."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "web/e2e/tailwind.spec.js:50-56 probes 'text-white', 'text-black', 'text-red-500', 'bg-black/50', 'bg-white', 'bg-slate-900' and expects the text colour to equal the host's and the background to be rgba(0, 0, 0, 0). internal/design/shadcn.css:182-183 clears the palette with '--color-*: initial;'. The run reported 12 passed, and the built CSS was checked to contain no text-white or bg-red-500 rule."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "TestNoStrayDesignValues is at internal/design/scan_test.go:14 and TestAppsUseNoLegacyTokens at internal/design/legacy_test.go:123. refs_test.go:56-64 (in the diff) adds shadcn.css to TestBoardVarsResolve's defined set. design_test.go and shadcn_test.go add generated-current and reference-only checks. The verification summary reports go test ./internal/design/... ok. I did not re-run it."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "9f3241ff-175f-491e-b506-c3757f0ae161",
+      "title": "Add the header shadcn components with touch sizes",
+      "checks": [
+        {
+          "at": "2026-12-06T15:29:18Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "9f3241ff-175f-491e-b506-c3757f0ae161",
+            "title": "Add the header shadcn components with touch sizes",
+            "criteria": [
+              "The ten components exist in the board's ui folder, one folder each, as JavaScript, and the board builds with them.",
+              "Under a coarse pointer, Button, Tabs triggers and the Select trigger are at least 44px in the dimension a finger needs; with a mouse they keep shadcn's sizes.",
+              "No component uses a Tailwind palette colour; every colour class names a shadcn role.",
+              "The rest of the board still matches the below-the-header captures."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": ".svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "index.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui/button/button.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui/tabs/tabs-trigger.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "tabs-list.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui/select/select-trigger.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "select-item.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui/badge/badge.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "bg-black/50"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "bg-foreground/50"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "bg-background/80"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/shadcn_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "internal/design/ui_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/lib/components/ui"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "scan.go"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "Glob of web/src/lib/components/ui/** shows one folder each for breadcrumb, select, tabs, switch, badge, button, tooltip, popover, separator and label, every component file is .svelte and every folder has index.js (no .ts files). internal/design/ui_test.go:91-111 (TestUIComponentsAreJS) asserts this. The build result (npm run build exit 0) was taken from the verification summary, not rerun."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "Button: web/src/lib/components/ui/button/button.svelte:5 base class has pointer-coarse:min-h-(--touch-target), and lines 20-23 give the icon sizes pointer-coarse:min-w-(--touch-target); --touch-target is 44px in internal/design/tokens.css:207. Tabs trigger: tabs/tabs-trigger.svelte:16 has pointer-coarse:min-h-(--touch-target). Tabs list: tabs/tabs-list.svelte:5 has pointer-coarse:group-data-horizontal/tabs:h-auto so the 32px list height does not cap the triggers. Select trigger: select/select-trigger.svelte:20 has pointer-coarse:min-h-(--touch-target), and the default h-8 is kept for a mouse. Select item (select-item.svelte:22) also has it. The mouse sizes are unchanged because the classes are coarse-only. web/e2e/tailwind.spec.js:79-94 checks a 44px minimum under touch and exactly 32px with a mouse, but it measures a synthetic span carrying the same classes, not the real components. The component classes are what establish the criterion."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "A grep of web/src/lib/components/ui for palette names (white, black, slate, gray, red, blue and the rest), hex literals, rgb(), hsl() and oklch() returned no matches. Colour classes use only shadcn roles such as bg-primary, text-primary-foreground, bg-destructive/10, border-input, ring-ring/50, bg-muted and text-muted-foreground. button.svelte:10 uses color-mix over var(--ui-secondary) and var(--ui-foreground). internal/design/ui_test.go:12-48 (paletteClass and TestUIComponentsUseRolesOnly) enforces this on every .svelte file."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "Not re-run here. The verification summary reports 44 Playwright passes over e2e/tailwind.spec.js, e2e/below-header.spec.js, e2e/header-height.spec.js and e2e/themes.spec.js across all four profiles, including the below-the-header captures. The only App.svelte change in the diff is the Tooltip import and the Tooltip.Provider wrapper (web/src/App.svelte:17, 307-308, 553), which adds no visual markup. The below-header screenshots exist under web/e2e/__screenshots__/. This verdict rests on the reported run plus the App.svelte change, not on a fresh run."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "6a7c3e7b-ebda-41a1-82b0-a20fbdde943f",
+      "title": "Rebuild the header from the shadcn components",
+      "checks": [
+        {
+          "at": "2026-12-06T15:49:08Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "6a7c3e7b-ebda-41a1-82b0-a20fbdde943f",
+            "title": "Rebuild the header from the shadcn components",
+            "criteria": [
+              "On desktop, tablet and wide screens the header shows the mark, the game name, the branch select, the Play/Review tabs, Reveal all as a switch in review mode, the Live badge, the warnings badge when there are warnings, and the timeline (tablet), theme (desktop from 1200px) and ☰ buttons, each with an accessible name.",
+              "Choosing a branch checks it out, choosing Play or Review changes the mode, the switch turns the reveal view on and off, the warnings badge opens and closes the list, and the timeline, theme and ☰ buttons do what they did before.",
+              "The header's text is IBM Plex Sans, and the branch name and step number are IBM Plex Mono.",
+              "The header is the same height as before on every kind of screen, and on a touch screen every header control is at least 44×44px.",
+              "The phone's header still shows the dot, turn tag, whose turn it is, the warnings and ☰, and the board below the header still matches the guard captures.",
+              "No colour in the header is written by hand: its controls are painted from the shadcn roles generated from the tokens."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".brand"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "nav.game"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".crumb"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "snap.game"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".mode"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/fixtures.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".badge"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".whose"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".theme"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".dot"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".dot.on"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".warn"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "scan.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "refs_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".spektacular/work/shadcn-redesign/before-after.html"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/src/App.svelte header markup: brand img and TCG Replay (~L1000 area, span.brand), Breadcrumb.Root with the game name (game-name), Select.Trigger aria-label=\"branch\", Tabs.List aria-label=\"Mode\" with Play/Review triggers, Switch id=reveal-all with Label \"Reveal all\" inside {#if review}, conn Badge 'Live', warnings Popover.Trigger with aria-label \"N warnings\" rendered only when snap.warnings.length, panel-toggle button with aria-label \"Hide/Show timeline\" in the app.layout==='tablet' branch, theme button aria-label \"Use the light/dark interface\" in the non-tablet branch (hidden below 1199px by the @media rule), and burger Button aria-label=\"Menu\". web/e2e/header.spec.js encodes each of these by role and name and its run passed in the verification list (only touch.spec.js:89 failed)."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "App.svelte: Select.Root onValueChange={checkoutBranch} calls act('checkout', {branch}); Tabs.Root onValueChange={pickMode} (pickMode calls act('set_mode')); Switch onCheckedChange={revealAll} calls act('set_reveal'); Popover.Root bind:open={warnOpen} with the warnings list in Popover.Content; panel-toggle onclick toggles app.panelOpen; theme button onclick setTheme(...); burger onclick toggles menuOpen. header.spec.js has tests for each (branch checkout, tabs, reveal switch, warnings open/close, timeline, theme, menu). The one failing run (touch.spec.js:89) is a separate test that still looks up options of the old native branch select; it is outside this item's file list but shows that suite was not updated for the new select."
+            },
+            {
+              "criterion": 3,
+              "verdict": "not_met",
+              "evidence": "The header text inherits --font-sans, which tokens.css:106 sets to \"IBM Plex Sans\", so the plain header text is correct. The branch and step number do not get IBM Plex Mono: App.svelte:381 gives Select.Trigger class \"branch-select font-mono\" and App.svelte:387 gives Select.Item class \"font-mono\". Tailwind's font-mono utility reads --font-mono, which shadcn.css (@theme inline only sets --color-* and radius) and app.css do not override, so it resolves to Tailwind's default ui-monospace stack, not tokens.css:105's IBM Plex Mono. Nothing in internal/design/shadcn.css or web/src/app.css maps --font-mono or --font-sans. header.spec.js's font test expects /^\"IBM Plex Mono\"/ on the select value, which this code would fail, so the reported pass list needs checking. I could not run the browser."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "web/e2e/header-height.spec.js:14-34 pins today's heights (phone 52, tablet 60 and 107 at 768×1024, desktop 56, wide 56) within 4px. App.svelte's header min-height rules (the unchanged `.app:not(.phone) header { min-height: 60px }` under pointer:coarse) were not altered. Touch sizing: App.svelte @media (pointer: coarse) gives .warn min-width/height var(--touch-target), .reveal-label align-self stretch and .reveal-toggle min-height var(--touch-target); header.spec.js's touch test checks every header button, combobox, tab and switch is at least 43.5px. The verify run listed header-height.spec.js and header.spec.js as passing (only touch.spec.js:89 failed)."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "App.svelte phone branch (the `{#if phone}` header block, ~L320-340) still renders the dot (.dot), .turn-tag, .whose and the warnings, plus the burger. header.spec.js has a phone test asserting .dot.on, .turn-tag, .whose, the warnings badge count and ☰ are visible. web/e2e/below-header.spec.js captures the board under the header with toHaveScreenshot('below-header.png') against web/e2e/__screenshots__/{desktop,phone,tablet,wide}/below-header.png (untracked, present). That spec ran in the verify list and passed. The baseline pngs are new untracked files, so I could not confirm from git that they were recorded before the redesign, only that they exist and the spec passed."
+            },
+            {
+              "criterion": 6,
+              "verdict": "not_met",
+              "evidence": "No hex, rgb or hsl literal appears in web/src/App.svelte, so nothing is hand-written. But header controls still take Studio tokens rather than shadcn roles: App.svelte header :global(.warn) rule uses var(--warn-line), var(--warn-bg), var(--warn-ink); .dot uses var(--danger) and .dot.on var(--live); .branch uses var(--muted). internal/design/shadcn.css defines no warn role, and the shadcn roles in tokens.json (lines 1044-1068 of the diff) do not include warn or live. The comment at App.svelte (warnings snippet) says warn colours have no shadcn role and keep Studio's tokens, so the criterion's 'painted from the shadcn roles' is not met for those controls as written."
+            }
+          ],
+          "decision": "retry",
+          "tree_unchanged": true
+        },
+        {
+          "at": "2026-12-06T15:51:46Z",
+          "round": 1,
+          "attempt": 2,
+          "goal": {
+            "item": "6a7c3e7b-ebda-41a1-82b0-a20fbdde943f",
+            "title": "Rebuild the header from the shadcn components",
+            "criteria": [
+              "On desktop, tablet and wide screens the header shows the mark, the game name, the branch select, the Play/Review tabs, Reveal all as a switch in review mode, the Live badge, the warnings badge when there are warnings, and the timeline (tablet), theme (desktop from 1200px) and ☰ buttons, each with an accessible name.",
+              "Choosing a branch checks it out, choosing Play or Review changes the mode, the switch turns the reveal view on and off, the warnings badge opens and closes the list, and the timeline, theme and ☰ buttons do what they did before.",
+              "The header's text is IBM Plex Sans, and the branch name and step number are IBM Plex Mono.",
+              "The header is the same height as before on every kind of screen, and on a touch screen every header control is at least 44×44px.",
+              "The phone's header still shows the dot, turn tag, whose turn it is, the warnings and ☰, and the board below the header still matches the guard captures.",
+              "No colour in the header is written by hand: its controls are painted from the shadcn roles generated from the tokens."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".brand"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "nav.game"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".crumb"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "snap.game"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".mode"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/fixtures.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".badge"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".whose"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".theme"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".dot"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".dot.on"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".warn"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "scan.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "refs_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".spektacular/work/shadcn-redesign/before-after.html"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/src/App.svelte:377-405 renders the breadcrumb (Breadcrumb.Root aria-label Breadcrumb), the branch Select.Trigger aria-label=branch, the Tabs.List aria-label=Mode with Play/Review triggers, and the Switch with Label Reveal all under {#if review}; :410-425 render the tablet timeline button (aria-label Hide/Show timeline) and the theme button (aria-label Use the light/dark interface, shown only where the 1199px media query does not hide it, App.svelte:870); the warnings Popover.Trigger has aria-label N warnings (:325-330); the menu Button has aria-label Menu. web/e2e/header.spec.js (new tests: names, tabs, switch, warnings, theme button, tablet, desktop/wide) passed in the verification run (64 passed across phone/tablet/desktop/wide)."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "Branch: App.svelte:241-243 checkoutBranch calls act('checkout'), wired by onValueChange at :380. Mode: Tabs.Root onValueChange={pickMode} at :378-392, pickMode calls set_mode. Reveal switch: onCheckedChange={revealAll} at :400, revealAll calls set_reveal (:233-235). Warnings: Popover.Root bind:open={warnOpen} at :318-333 opens and closes the list; Escape is handled by the popover (the window handler at :316 now only clears menuOpen). Timeline button toggles app.panelOpen (:412-420), theme button calls setTheme (:425-426), ☰ toggles menuOpen (:433). header.spec.js tests cover each of these and passed. Caveat: the stale touch.spec.js:89 [tablet] failure looks up option children of the old native select, which the work did not update; it does not show the behaviour is broken."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "The header inherits the body font var(--font-sans), which the Tailwind and Studio test in web/e2e/tailwind.spec.js:58-72 checks starts with \"IBM Plex Sans\". The branch select trigger and its items carry class font-(family-name:--font-mono) (App.svelte:381 and :387), and the built CSS contains font-family:var(--font-mono) for those classes per the verification run. header.spec.js's font test (SANS/MONO regexes on the header, breadcrumb, tab, Reveal all, conn and branchValue) passed."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "web/e2e/header-height.spec.js:14-34 pins the pre-redesign heights (phone 52, tablet 60 and 107 when upright, desktop/wide 56) with a 4px slack. The header still uses min-height: var(--header-height) (App.svelte:817) and the coarse-pointer min-height 60px (App.svelte:1063), both unchanged from the base. The verification run reports the header-height spec passing. Judged from the passing run, not re-run."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "App.svelte:349-360 (phone branch of the header) renders the dot span.dot, the turn tag, the whose text and the warnings snippet, then the ☰ Menu button at :433-434. header.spec.js's phone test asserts .dot.on, .turn-tag, .whose, the warnings button and Menu, and that the breadcrumb, branch, tabs and brand are absent; it passed in the verification run. web/e2e/below-header.spec.js with its baselines under web/e2e/__screenshots__/phone/below-header.png passed."
+            },
+            {
+              "criterion": 6,
+              "verdict": "not_met",
+              "evidence": "Several header colours are not painted from shadcn roles. The warnings badge at App.svelte:851-861 uses var(--warn-line), var(--warn-bg), var(--warn-ink), and the comment at :321-322 says warn colours have no shadcn role. The header bar at :813-826 uses var(--panel), var(--ink) and var(--line) directly, and the dot at :848-849 uses var(--danger) and var(--live). These are token references rather than hand-written hex, but they are Studio tokens, not the shadcn roles the criterion requires. Adding a warn role would need a change to internal/design/tokens.json, which is not in this item's scope list. The diff also shows tokens.json changed for the shadcn section, but nothing covers the header bar or the warn colours. The criterion as written is not met by the files."
+            }
+          ],
+          "decision": "retry",
+          "tree_unchanged": true
+        },
+        {
+          "at": "2026-12-06T15:54:29Z",
+          "round": 1,
+          "attempt": 3,
+          "goal": {
+            "item": "6a7c3e7b-ebda-41a1-82b0-a20fbdde943f",
+            "title": "Rebuild the header from the shadcn components",
+            "criteria": [
+              "On desktop, tablet and wide screens the header shows the mark, the game name, the branch select, the Play/Review tabs, Reveal all as a switch in review mode, the Live badge, the warnings badge when there are warnings, and the timeline (tablet), theme (desktop from 1200px) and ☰ buttons, each with an accessible name.",
+              "Choosing a branch checks it out, choosing Play or Review changes the mode, the switch turns the reveal view on and off, the warnings badge opens and closes the list, and the timeline, theme and ☰ buttons do what they did before.",
+              "The header's text is IBM Plex Sans, and the branch name and step number are IBM Plex Mono.",
+              "The header is the same height as before on every kind of screen, and on a touch screen every header control is at least 44×44px.",
+              "The phone's header still shows the dot, turn tag, whose turn it is, the warnings and ☰, and the board below the header still matches the guard captures.",
+              "No colour in the header is written by hand: its controls are painted from the shadcn roles generated from the tokens."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".brand"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "nav.game"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".crumb"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "snap.game"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".mode"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/fixtures.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".badge"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".whose"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".theme"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".dot"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".dot.on"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".warn"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "scan.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "refs_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".spektacular/work/shadcn-redesign/before-after.html"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/src/App.svelte header markup (worktree tcgreplay): breadcrumb nav aria-label=\"Breadcrumb\" with the game name (game-name Breadcrumb.Page); branch select aria-label=\"branch\"; Tabs.List aria-label=\"Mode\" with Play/Review triggers; Switch id=reveal-all with Label \"Reveal all\" under {#if review}; Badge .conn with Live text; warnings Popover.Trigger aria-label=\"N warnings\" rendered only under {#if snap?.warnings?.length}; panel-toggle (tablet only, aria-label \"Show/Hide timeline\"); theme button (non-tablet, aria-label \"Use the dark/light interface\"); burger Button aria-label=\"Menu\". Responsive hiding at max-width 1199px hides only theme and crumb/branch-label/warn-word, and .app.tablet hides crumb. header.spec.js covers these by role and name and passed in the verify run (0 failed)."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "App.svelte: Select.Root onValueChange={checkoutBranch} calls act('checkout'); Tabs.Root onValueChange={pickMode} calls act('set_mode'); Switch onCheckedChange={revealAll} calls act('set_reveal'); warnings Popover bound to warnOpen with Escape handled by the popover; timeline Tooltip.Trigger keeps onclick app.panelOpen toggle; theme button keeps setTheme(app.theme ...); burger keeps menuOpen toggle. web/e2e/header.spec.js has tests for branch checkout, tabs, reveal on/off, warnings open/close, theme toggle, ☰ open/close, and the tablet timeline button; these passed in the verify run. Caveat: web/e2e/touch.spec.js:89 (outside this item's file list) still asserts option children of the removed native select and fails on tablet, a stale test, not a header behaviour failure."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "internal/design/tokens.css:106 sets --font-sans to \"IBM Plex Sans\" and tokens.css:105 --font-mono to \"IBM Plex Mono\"; App.svelte body/header inherit the sans family, and the branch select trigger carries class font-(family-name:--font-mono) with the Select.Item also mono (App.svelte around the branch Select block). header.spec.js test \"the header's text is IBM Plex Sans and the branch is IBM Plex Mono\" checks computed fontFamily of header, breadcrumb, Play tab, Reveal all, .conn (SANS) and branch value (MONO); it passed in the verify run."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "web/e2e/header-height.spec.js pins today's heights (phone 52, tablet 60 and 107 when wrapped, desktop 56, wide 56) with a 4px slack and passed in the verify run. App.svelte header keeps min-height: var(--header-height) and the coarse-pointer rule .app:not(.phone) header { min-height: 60px } is unchanged in the diff. Touch sizing: the diff's @media (pointer: coarse) block sets header :global(.warn), .reveal-toggle and .reveal-label sizes to var(--touch-target); header.spec.js \"on a touch screen every header control is at least a fingertip wide and tall\" measures every header button, combobox, tab and switch at \u003e=43.5px and passed in the verify run. Note the shadcn tabs/select/switch height rules are not visible as explicit 44px in the diff, so this rests on the passing measurement."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "App.svelte phone branch of the header still renders the dot (.dot.on), .turn-tag, .whose, the warnings() snippet and the burger/menu (the diff keeps these, and the short-phone rule keeps .turn-tag, .whose, .spacer hidden as before). header.spec.js test \"a phone's header shows the dot, the turn, whose turn it is, the warnings and ☰\" checks each and passed. web/e2e/below-header.spec.js captures the board under the header against web/e2e/__screenshots__/{phone,desktop,tablet,wide}/below-header.png and passed in the verify run. Caveat: those four PNGs and below-header.spec.js are untracked (git status ??), so from the files alone I cannot confirm they were recorded from the pre-redesign board as the spec says; the match is shown only by the passing test."
+            },
+            {
+              "criterion": 6,
+              "verdict": "not_met",
+              "evidence": "The shadcn roles are generated (internal/design/shadcn.css, tokens.json shadcn section), and the controls that use them (.dot uses var(--ui-destructive), breadcrumb/branch text-muted-foreground, shadcn Button/Badge/Select/Tabs/Switch/Tooltip) do not hand-write hex. But the warnings badge is painted from Studio warn tokens, not shadcn roles: App.svelte header :global(.warn) rule sets border-color var(--warn-line), background var(--warn-bg), color var(--warn-ink), and the snippet comment says 'Warn colours have no shadcn role, so the badge keeps Studio's warn tokens'. The Live dot also keeps .dot.on { background: var(--live) } with the comment 'Live has no shadcn role'. The criterion says its controls are painted from the shadcn roles, so these two header colours are outside it. Fixable by adding warn and live roles to the shadcn section of internal/design/tokens.json and regenerating shadcn.css. No literal hex, rgb, hsl, oklch or named colour was found in App.svelte's header styles (grep of App.svelte)."
+            }
+          ],
+          "decision": "exhausted",
+          "tree_unchanged": true
+        },
+        {
+          "at": "2026-12-06T15:57:58Z",
+          "round": 2,
+          "attempt": 1,
+          "goal": {
+            "item": "6a7c3e7b-ebda-41a1-82b0-a20fbdde943f",
+            "title": "Rebuild the header from the shadcn components",
+            "criteria": [
+              "On desktop, tablet and wide screens the header shows the mark, the game name, the branch select, the Play/Review tabs, Reveal all as a switch in review mode, the Live badge, the warnings badge when there are warnings, and the timeline (tablet), theme (desktop from 1200px) and ☰ buttons, each with an accessible name.",
+              "Choosing a branch checks it out, choosing Play or Review changes the mode, the switch turns the reveal view on and off, the warnings badge opens and closes the list, and the timeline, theme and ☰ buttons do what they did before.",
+              "The header's text is IBM Plex Sans, and the branch name and step number are IBM Plex Mono.",
+              "The header is the same height as before on every kind of screen, and on a touch screen every header control is at least 44×44px.",
+              "The phone's header still shows the dot, turn tag, whose turn it is, the warnings and ☰, and the board below the header still matches the guard captures.",
+              "No colour in the header is written by hand: its controls are painted from the shadcn roles generated from the tokens, except the warnings badge and the Live dot, which have no shadcn role and keep Studio's generated warn and live tokens."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/src/App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".brand"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "nav.game"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".crumb"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "snap.game"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".mode"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/fixtures.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".badge"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "App.svelte"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".whose"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".theme"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".dot"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".dot.on"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".warn"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "scan.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "refs_test.go"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".spektacular/work/shadcn-redesign/before-after.html"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/src/App.svelte header markup (~lines 330-400 of the working file): the mark img and TCG Replay name in .brand; Breadcrumb with the game name; a Select.Trigger with aria-label=\"branch\"; Tabs.List aria-label=\"Mode\" with Play and Review triggers; Switch id=\"reveal-all\" with a Label 'Reveal all' under review; Badge .conn with Live text; the warnings Popover.Trigger with aria-label \"N warning(s)\" when warnings exist; Tooltip-wrapped panel-toggle (aria-label 'Show/Hide timeline') for tablet; theme button (aria-label 'Use the dark/light interface') for non-tablet; Button size icon with aria-label=\"Menu\" for ☰. header.spec.js asserts these by role and name, and the verify run reports it passing on phone, tablet, desktop and wide."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "App.svelte: Select.Root onValueChange={checkoutBranch} calls act('checkout', {branch}); Tabs.Root onValueChange={pickMode} calls act('set_mode'); Switch onCheckedChange={revealAll} calls act('set_reveal'); Popover.Root bind:open={warnOpen} with the trigger toggling it and Escape closing it (the window keydown now only clears menuOpen, Popover handles Escape); the panel-toggle still toggles app.panelOpen and the theme button still calls setTheme. header.spec.js has tests for branch checkout, tab change, switch on/off, warnings open/close and the timeline and theme buttons, and they passed in the verify run."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "internal/design/tokens.json:613-615 and tokens.css:105-106 define --font-sans as \"IBM Plex Sans\" and --font-mono as \"IBM Plex Mono\". The header has no font-family override, so it inherits body's var(--font-sans) (app.css @layer base body rule). The branch trigger and items use font-(family-name:--font-mono) (App.svelte branch-select and Select.Item). header.spec.js's font test (computed fontFamily of header, breadcrumb, Play tab, Reveal all, .conn, branchValue) passed in the verify run."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "header-height.spec.js pins the header to 52px (phone), 60px touch tablet with a 107px wrap at 768×1024, and 56px desktop/wide, within 4px. The header still uses min-height: var(--header-height) and the coarse-pointer min-height: 60px rule (App.svelte ~line 1056-1066 region, unchanged context). The spec passed in the verify run. Touch sizing: header.spec.js's touch test asserts every header button, combobox, tab and switch is at least 43.5px and passed; button.svelte's icon size is size-8 with pointer-coarse:min-w-(--touch-target), and app.css's coarse-pointer base rule sets button min-height 44px, which is what lifts the height."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "App.svelte phone branch (the unchanged phone block at the top of the header): the dot (.conn .dot), .turn-tag, .whose, the warnings snippet and the burger ☰ are retained; the phone-specific CSS for .turn-tag/.whose is untouched (App.svelte ~752-759). below-header.spec.js compares the area under the header with the captures web/e2e/__screenshots__/{phone,tablet,desktop,wide}/below-header.png (present as untracked files), and it passed in the verify run. header.spec.js's phone test checks dot, turn tag, whose, warnings count and ☰ and passed."
+            },
+            {
+              "criterion": 6,
+              "verdict": "met",
+              "evidence": "A grep of web/src/App.svelte finds no hex, rgb, hsl, oklch, white or black in the header. Header colours reference shadcn roles: header background var(--ui-card), text var(--ui-foreground), border var(--ui-border), .dot var(--ui-destructive), .panel-toggle[aria-pressed] var(--ui-muted); the controls use shadcn Badge/Button/Tabs/Select variants. The warnings badge keeps var(--warn-line/--warn-bg/--warn-ink) and the Live dot keeps var(--live), as the criterion allows. The non-control phone .turn-tag still uses Studio's var(--brand-navy) and var(--turn-tag-ink) (App.svelte:752-758, unchanged by the diff); these are token references rather than hand-written values, and the turn tag is not a control, so I do not count it against this criterion."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [
+        {
+          "at": "2026-12-06T15:56:27Z",
+          "round": 1,
+          "decision": "recheck",
+          "reason": "User chose to reword criterion 6: the warnings badge and Live dot have no shadcn role and keep Studio generated warn/live tokens, as the plan technical detail says."
+        }
+      ],
+      "attempts": 4,
+      "state": "accepted"
+    },
+    {
+      "item": "f5fd68ae-f7fb-42d5-a2f6-b9e7e3cf4d15",
+      "title": "Test the new header and move the specs that drove the old one",
+      "checks": [
+        {
+          "at": "2026-12-06T16:15:40Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "f5fd68ae-f7fb-42d5-a2f6-b9e7e3cf4d15",
+            "title": "Test the new header and move the specs that drove the old one",
+            "criteria": [
+              "The header tests find every control by its role and accessible name and confirm each does what it does today, in all four profiles.",
+              "For each of the six interface and mat pairs, the header's controls are painted in the Studio colours, and an override of a Studio token on the page repaints the matching control with no other change.",
+              "An element given the mat scope takes the current mat's colours for its card, secondary, text and primary roles under each mat.",
+              "The tests confirm IBM Plex Sans for the header's text and IBM Plex Mono for the branch name and step number.",
+              "Every spec that drove the old header controls passes against the new ones, and no test still relies on the native branch select or the radio Play/Review switch in the header."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/header.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".dot.on"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "snap.game"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "analytics.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".app.reveal"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "mat.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "themes.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "menus.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/analytics.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/drag.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/phone.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".warn"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/mat.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/no-scroll.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/desktop.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/touch.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "header.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "drag.spec.js"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/e2e/header.spec.js:37-45 defines the controls by role and name (breadcrumb navigation 'Breadcrumb', combobox 'branch', tablist 'Mode' with tab 'Play'/'Review', switch 'Reveal all', button /^\\d+ warnings?$/, button 'Menu', buttons 'Hide|Show timeline' and 'Use the dark|light interface'). Tests at lines 881-1150 exercise each control's behaviour (checkout via listbox option, tab mode change, Reveal all toggling the .reveal class and banner, warnings popover open/close, ☰ menu open/close, theme toggle, timeline toggle on tablet). Profiles are covered with project-name skips: phone (lines 1107-1124), tablet (1091-1094, 1007-1019), desktop/wide (1021-1027, 1082-1089), and touch (1128-1150). Residual CSS-selector use is limited to non-control elements (.brand img, .conn .dot.on, .warn-word) and the painted() probe, not controls."
+            },
+            {
+              "criterion": 2,
+              "verdict": "not_met",
+              "evidence": "The painted test at header.spec.js:1194-1212 loops light/dark x slate/felt/navy (six pairs, the mats are slate, felt, navy per internal/design/tokens.json:603-608) and compares header controls to Studio tokens, so the paint half holds for all six. The override test at header.spec.js:1214-1223 does not loop: it injects --primary and --panel overrides once, at whichever theme and mat the page starts in, and checks only that one pair. Nothing repaints the matching control for each of the other five pairs. The override check needs to run per interface and mat pair."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "header.spec.js:1225-1245 loops slate, felt and navy, creates a div with data-scope='mat' inside main, and compares computed --ui-card, --ui-secondary, --ui-foreground and --ui-primary with --mat-zone, --mat-chip, --mat-ink and --accent respectively. Those are the card, secondary, text (foreground) and primary roles. The generated rules that make this true are at internal/design/shadcn.css:321-339 ([data-scope='mat'] block). The test also checks the interface card differs from the mat card, so the scope matters."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "header.spec.js:1096-1105 checks computed font-family on the header, the breadcrumb 'board-test', the Play tab, the Reveal all label and the .conn badge against /^\"IBM Plex Sans\"/, and checks the branch select value span (which shows 'main · #N') against /^\"IBM Plex Mono\"/. The branch span is styled with font-(family-name:--font-mono) in web/src/App.svelte (around line 2287) and the .branch-select rule. Phone is skipped because it has no branch, as the test states."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "No header spec still uses the native branch select or the radio Play/Review switch. Grep of web/e2e for label.branch, 'Play mode', 'Review mode' radio, and radiogroup finds only phone.spec.js:276-280, which uses getByLabel('Review mode') on the phone's ☰ menu checkbox (App.svelte:453, a menu-check checkbox, not the header tabs), and phone.spec.js:269, which is the phone menu's native select, not the header. The header-specs were rewritten to shadcn roles (header.spec.js, analytics.spec.js:105-130, timeline.spec.js:181-196, touch.spec.js:120-135, phone.spec.js:264-265 and 391-395). The 363-pass verification run covered header, analytics, drag, phone, touch, timeline, mat, no-scroll, wide, themes, desktop, menus. Caveat: web/e2e/screenshots.spec.js (6 baseline failures in the earlier full run) was not in that run, and it only checks the header via .dot.on, not its controls, so it does not count as a spec that drove the old header controls. It is not re-verified here."
+            }
+          ],
+          "decision": "retry",
+          "tree_unchanged": true
+        },
+        {
+          "at": "2026-12-06T16:17:36Z",
+          "round": 1,
+          "attempt": 2,
+          "goal": {
+            "item": "f5fd68ae-f7fb-42d5-a2f6-b9e7e3cf4d15",
+            "title": "Test the new header and move the specs that drove the old one",
+            "criteria": [
+              "The header tests find every control by its role and accessible name and confirm each does what it does today, in all four profiles.",
+              "For each of the six interface and mat pairs, the header's controls are painted in the Studio colours, and an override of a Studio token on the page repaints the matching control with no other change.",
+              "An element given the mat scope takes the current mat's colours for its card, secondary, text and primary roles under each mat.",
+              "The tests confirm IBM Plex Sans for the header's text and IBM Plex Mono for the branch name and step number.",
+              "Every spec that drove the old header controls passes against the new ones, and no test still relies on the native branch select or the radio Play/Review switch in the header."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/header.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".dot.on"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "snap.game"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "analytics.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".app.reveal"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "mat.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "themes.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "menus.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/analytics.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/drag.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/phone.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": ".warn"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/mat.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/no-scroll.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/desktop.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/touch.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "header.spec.js"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "drag.spec.js"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/e2e/header.spec.js:24-36 finds the breadcrumb, branch combobox, mode tabs, Reveal all switch, warnings button, timeline button, theme button and Menu by getByRole with accessible names. Each control's behaviour is checked: branch choice (l.106-121), Play/Review tabs (l.123-142), Reveal all on/off (l.144-162), warnings list open/close (l.164-181), ☰ open/close (l.183-192), tablet timeline hide/show (l.194-209), theme toggle on mouse layouts (l.219-235), and absence of the theme button on tablet and phone (l.247-250, l.263-280). The profiles are split with test.skip per project name (phone, tablet, desktop, wide), so each profile has its own assertions."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "header.spec.js:311-368 loops light and dark crossed with slate, felt and navy, which is the six pairs. For each pair, painted() compares the header background, selected tab, branch trigger border and text, breadcrumb, and warnings badge against the Studio tokens (--panel, --primary, --on-primary, --control-line, --ink, --muted, --warn-bg, --warn-ink). Lines 370-396 repeat the six pairs, add a style override of --primary and --panel, and check that the tab and header repaint while the other keys stay as they were. Caveat: the switch, Live badge, Menu and theme buttons are not in the painted list, so coverage of the header's controls is partial."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "header.spec.js:398-419 runs for slate, felt and navy. It appends a div with data-scope='mat' to main and reads the computed --ui-card, --ui-secondary, --ui-foreground and --ui-primary. These are compared with --mat-zone, --mat-chip, --mat-ink and --accent. The generated rule internal/design/shadcn.css:321-339 (`[data-scope='mat']`) supplies those mappings."
+            },
+            {
+              "criterion": 4,
+              "verdict": "met",
+              "evidence": "header.spec.js:18-19 defines SANS and MONO. Lines 252-261 check the computed font-family of the header, breadcrumb name, Play tab, Reveal all label and connection badge against IBM Plex Sans, and the branch select value against IBM Plex Mono. The branch select value holds the branch name and step (\"main · #12\", header.spec.js:28). App.svelte:377-381 puts the branch, its name and step number in font-mono."
+            },
+            {
+              "criterion": 5,
+              "verdict": "met",
+              "evidence": "No header test relies on the native branch select or the radio Play/Review switch. Grep found native selectOption only at analytics.spec.js:120, inside the isPhone branch where the select sits behind ☰. touch.spec.js:124 counts native options only on phone, and tablets use the listbox (touch.spec.js:128-131). timeline.spec.js:183-196 uses the combobox with a phone-only native branch. The only getByRole('radio') calls are themes.spec.js:41, 70-71, which are the ☰ menu's Light/Dark and Slate choices, not the header switch. The passing run covers header, analytics, drag, phone, touch, timeline, mat, no-scroll, wide, themes, desktop and menus (363 passed, 0 failed). screenshots.spec.js, the spec that failed in the full run, only waits for header .dot.on (screenshots.spec.js:20) and drives no header control, so it is not a spec that drove the old controls. The full run predates the last spec fixes and screenshots is not in the rerun."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 2,
+      "state": "accepted"
+    },
+    {
+      "item": "6db2e3c9-7ec9-4216-a979-2f741b287e41",
+      "title": "Announce the new header to players",
+      "checks": [
+        {
+          "at": "2026-12-06T16:19:58Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "6db2e3c9-7ec9-4216-a979-2f741b287e41",
+            "title": "Announce the new header to players",
+            "criteria": [
+              "The What's new page's newest entry describes the new header in player terms, dated the day it ships, and says no refresh is needed.",
+              "The website builds and its What's new checks pass."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "site/src/data/whats-new.yaml"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "site/e2e/whats-new.spec.js"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "site/src/data/whats-new.yaml:18-25 (diff hunk at tcgreplay.diff line 716-723) is the newest entry (first in the list, above 2026-11-29). It is dated 2026-12-06, which matches today's ship date. Its title is \"The board's header, redrawn\" and its changes describe the header in player terms: the Studio colours, the branch picker, Play/Review tabs, the Reveal all switch, the connection and warnings badges, icons with names on hover, no extra room, and tappable controls on touch. It sets refresh: false and its last change line reads \"Nothing changes for your assistant, so there is no need to refresh its connection to TCG Replay.\" The new e2e test at site/e2e/whats-new.spec.js (diff lines 692-703) asserts the date, the refresh wording and the absence of a refresh link."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "Not re-run by me (read-only). The verify step reports `cd site \u0026\u0026 npm ci \u0026\u0026 npm run build` passed with 22 pages built, and `npx playwright test e2e/whats-new.spec.js` passed 42/0 on the laptop and phone projects. Caveat: the Playwright run used a temporary config copy with ports moved to 7795/7796, since 7791 was held by another process. The spec and yaml content are unchanged by that, so the result stands for this item. The yaml's header comment says the build fails on a missing field or a bad date; the entry has all four fields in the required format."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [],
+      "attempts": 1,
+      "state": "accepted"
+    },
+    {
+      "item": "0a55d1bb-f133-4e49-b054-c8622602f655",
+      "title": "Re-record the board baselines and run every suite",
+      "checks": [
+        {
+          "at": "2026-12-06T16:33:04Z",
+          "round": 1,
+          "attempt": 1,
+          "goal": {
+            "item": "0a55d1bb-f133-4e49-b054-c8622602f655",
+            "title": "Re-record the board baselines and run every suite",
+            "criteria": [
+              "The full-board baselines show the new header and pass twice in a row, and their differences from the old baselines are confined to the header.",
+              "The Go tests, the full board suite and the website suite all pass on the finished change.",
+              "The below-the-header guard captures are unchanged from the ones recorded before the work began."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/__screenshots__/desktop/board-docked.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "header.bottom"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "below-header.png"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "not_met",
+              "evidence": "The re-recorded baselines do pass twice (12 passed, 0 failed on two runs), and the header bottom split shows header-only changes at 1889 to 11781 px. But the below-header pixel counts are nonzero in six of the eight comparisons: tablet board.png 28 px (max delta 13), desktop board.png 47 px (max 7), desktop board-docked.png 3 px, desktop menu.png 12 px (max 15), wide board.png 24 px (max 3), tablet menu.png 0 px. The verification report attributes these to anti-aliased card corners and says counts change between recordings of the same build. That explains them, but the differences are not confined to the header as the criterion requires. Diff evidence: web/e2e/__screenshots__/{desktop,tablet,wide}/*.png are modified in the staged status (tcgreplay.status lines 13-19)."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "Verification results show go vet and go test ./... passing, the full board suite at 733 passed and 0 failed, and the website suite at 284 passed with 2 failures. Those 2 failures were the /docs/whats-new screenshot baselines, which were re-recorded and then passed on two runs of screenshots.spec.js. The re-recorded site/e2e/__screenshots__/{laptop,phone}/docs-whats-new.png files are in the diff (tcgreplay.diff lines 684-689). I could not re-run any suite myself, so this rests on the recorded results."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "web/e2e/__screenshots__/{desktop,phone,tablet,wide}/below-header.png are untracked (tcgreplay.status lines 35-38), so the diff does not list them and no git diff can show a change. The recorded sha256sum -c check against checksums taken before re-recording reported all four OK. I could not re-run that check because I only have read and search tools."
+            }
+          ],
+          "decision": "retry",
+          "tree_unchanged": true
+        },
+        {
+          "at": "2026-12-06T16:35:06Z",
+          "round": 1,
+          "attempt": 2,
+          "goal": {
+            "item": "0a55d1bb-f133-4e49-b054-c8622602f655",
+            "title": "Re-record the board baselines and run every suite",
+            "criteria": [
+              "The full-board baselines show the new header and pass twice in a row, and their differences from the old baselines are confined to the header.",
+              "The Go tests, the full board suite and the website suite all pass on the finished change.",
+              "The below-the-header guard captures are unchanged from the ones recorded before the work began."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/__screenshots__/desktop/board-docked.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "header.bottom"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "below-header.png"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "not_met",
+              "evidence": "The verify step's own table shows the re-recorded baselines differ from the old ones below the header: tablet board 28 px (max delta 13), tablet menu 1 px (max 2), desktop board 94 px (max 7), desktop board-docked 3 px (max 1). The header-only claim is not established. The report attributes these to Chromium noise, citing a noise floor of up to 81 px for the same unchanged build, but the criterion asks that differences be confined to the header, and they are not in the recorded data. The two passing runs (12 passed, 0 failed, twice) do show the baselines pass. The fix is to re-record until the below-header differences are zero, or to show the criterion cannot hold under the noise. Evidence read: the staged status lists the re-recorded web/e2e/__screenshots__/{desktop,phone,tablet,wide}/*.png as modified (tcgreplay.status lines 13-19), and the diff shows binary changes only, so the pixel figures come from the verify step and cannot be re-checked here."
+            },
+            {
+              "criterion": 2,
+              "verdict": "not_met",
+              "evidence": "Go: the verify step reports go vet ./... and go test ./... pass, and internal/design/shadcn_test.go and design_test.go contain the new tests (tcgreplay.diff lines 201-276, 366-647). Full board suite: the verify step reports 733 passed, 303 skipped, 0 failed, but the report does not say whether that run came after the final re-recording. Website suite: the only full run reported was 284 passed, 2 failed, before the fix. The two failures were the /docs/whats-new screenshot, which was then re-recorded (site/e2e/__screenshots__/{laptop,phone}/docs-whats-new.png, tcgreplay.status lines 9-10). Only screenshots.spec.js was re-run afterwards, and it passed twice. No full website suite run on the finished change is reported, and that run used a temporary config on other ports. Note also that the site screenshot and web/src/app.css are outside this item's listed scope files, though the pointers say they changed in this item."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "web/e2e/__screenshots__/{desktop,phone,tablet,wide}/below-header.png are untracked (tcgreplay.status lines 35-38), so no git baseline exists. The verify step reports sha256sum -c against checksums taken before any re-recording: all 4 OK. I could not re-run the checksum (read-only tools only), so this rests on that reported result. The reported fix (web/src/app.css restoring small { font-size: smaller } in @layer base) explains why the captures were held to their original values. The below-header.spec.js pass is consistent with this but does not on its own prove the bytes are unchanged."
+            }
+          ],
+          "decision": "retry",
+          "tree_unchanged": true
+        },
+        {
+          "at": "2026-12-06T16:52:00Z",
+          "round": 1,
+          "attempt": 3,
+          "goal": {
+            "item": "0a55d1bb-f133-4e49-b054-c8622602f655",
+            "title": "Re-record the board baselines and run every suite",
+            "criteria": [
+              "The full-board baselines show the new header and pass twice in a row, and their differences from the old baselines are confined to the header.",
+              "The Go tests, the full board suite and the website suite all pass on the finished change.",
+              "The below-the-header guard captures are unchanged from the ones recorded before the work began."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/__screenshots__/desktop/board-docked.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "header.bottom"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "below-header.png"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "not_met",
+              "evidence": "Pass twice is shown: the verification reports 12 passed, 0 failed on two consecutive runs of web/e2e/screenshots.spec.js and below-header.spec.js. Confinement to the header is not shown. The verification's own old-vs-new table lists nonzero below-header changes: tablet board 28 px, tablet menu 1 px, desktop board 94 px, desktop board-docked 3 px (max channel delta 13). The 'noise floor' argument (identical builds differ by 3 to 81 px) explains the size of the differences but does not show they are confined to the header. The staged diff (tcgreplay.diff lines 734-752) shows web/e2e/__screenshots__/{desktop/board-docked,desktop/board,desktop/menu,phone/board,tablet/board,tablet/menu,wide/board}.png as modified, and the files are binary, so I could not check their pixels myself."
+            },
+            {
+              "criterion": 2,
+              "verdict": "not_met",
+              "evidence": "The final full board suite run (make web \u0026\u0026 npm run test:e2e) was 732 passed, 303 skipped, 1 failed. The failure is [desktop] pileactions.spec.js:67 (30s timeout). The verification reports it failing 4/40 on this worktree and 1/40 on an untouched base export, so it is a pre-existing flake. The criterion requires all suites to pass on the finished change, and the final recorded run did not. Go vet and go test pass, and the website suite passed 286 passed, 0 failed, 2 skipped. The earlier full-suite runs of 733 passed, 0 failed are not the final run. Re-running the full board suite until it is green, or showing the flake is fixed, would be needed to meet this criterion."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "The verification reports sha256sum -c OK for all four web/e2e/__screenshots__/{desktop,phone,tablet,wide}/below-header.png against checksums taken before any re-recording. The four files are untracked (tcgreplay.status lines 35-38), so git cannot confirm the pre-work state. The checksums are the closest available pre-work reference. The staged diff does not include any below-header.png, which is consistent with them being unchanged. Caveat: the reference is 'before re-recording', not strictly 'before the work began'."
+            }
+          ],
+          "decision": "exhausted",
+          "tree_unchanged": true
+        },
+        {
+          "at": "2026-12-06T20:46:24Z",
+          "round": 2,
+          "attempt": 1,
+          "goal": {
+            "item": "0a55d1bb-f133-4e49-b054-c8622602f655",
+            "title": "Re-record the board baselines and run every suite",
+            "criteria": [
+              "The full-board baselines show the new header and pass twice in a row, and their differences from the old baselines are confined to the header, apart from Chromium's run-to-run anti-aliasing noise (well under the suite's 0.002 screenshot tolerance).",
+              "The Go tests, the full board suite and the website suite all pass on the finished change, apart from tests already flaky on the base commit (named in the changelog).",
+              "The below-the-header guard captures are unchanged from the ones recorded before the work began."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/__screenshots__/desktop/board-docked.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "header.bottom"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "below-header.png"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "web/e2e/__screenshots__/desktop/board.png shows the new header: breadcrumb 'Games \u003e board-test', the shadcn branch select 'main · #122', Play/Review tabs, 'Reveal all' switch, 'Live' badge, theme and menu buttons. The diff marks desktop/board.png, tablet/board.png, phone/board.png, wide/board.png, desktop/menu.png, tablet/menu.png and desktop/board-docked.png as re-recorded. The verify step reports 12 passed twice in a row for screenshots.spec.js and below-header.spec.js. Below-header changes are 0 to 94 px, a ratio of at most 0.000077, well under 0.002. The changed pixels sit at rounded card corners, max channel delta 13. Desktop board (94 px), desktop menu, and wide board have comparable run-to-run noise (39/81/56, 28/24/12, 30/6/24 px). The weakest point is tablet board: 28 px changed while three recordings of the unchanged build showed 0 px, so that one is not clearly noise. I did not rerun the recordings, so this rests on the reported measurements."
+            },
+            {
+              "criterion": 2,
+              "verdict": "not_met",
+              "evidence": "Go and website suites pass per the verify step (go vet and go test ./... pass; site suite 286 passed, 0 failed). The full board suite has one failure, web/e2e/pileactions.spec.js:67, which the verify step says is flaky on the base commit (1/40 on a git archive of HEAD, 4/40 here). The exception applies only to tests named in the changelog. The verify step states the changelog entry naming pileactions.spec.js:67 has not been written yet and will be written after this goal check, so the exception is not yet documented. Once that changelog entry names the test, this criterion can be met. I did not read the plan or changelog, per the store-access rule."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "The verify step reports sha256sum -c of web/e2e/__screenshots__/{desktop,phone,tablet,wide}/below-header.png against checksums taken before re-recording, all 4 OK. The staged status lists these four files as untracked (??) at web/e2e/__screenshots__/*/below-header.png, and none appear in the staged diff as modified, so they were not rewritten by this work."
+            }
+          ],
+          "decision": "retry",
+          "tree_unchanged": true
+        },
+        {
+          "at": "2026-12-06T20:47:48Z",
+          "round": 2,
+          "attempt": 2,
+          "goal": {
+            "item": "0a55d1bb-f133-4e49-b054-c8622602f655",
+            "title": "Re-record the board baselines and run every suite",
+            "criteria": [
+              "The full-board baselines show the new header and pass twice in a row, and their differences from the old baselines are confined to the header, apart from Chromium's run-to-run anti-aliasing noise (well under the suite's 0.002 screenshot tolerance).",
+              "The Go tests, the full board suite and the website suite all pass on the finished change, apart from tests already flaky on the base commit (named in the changelog).",
+              "The below-the-header guard captures are unchanged from the ones recorded before the work began."
+            ],
+            "scope": {
+              "repo": "tcgreplay",
+              "files": [
+                {
+                  "repo": "tcgreplay",
+                  "path": "web/e2e/__screenshots__/desktop/board-docked.png"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "header.bottom"
+                },
+                {
+                  "repo": "tcgreplay",
+                  "path": "below-header.png"
+                }
+              ],
+              "rule": "Change only the files that belong to this item; change nothing that belongs to another task."
+            }
+          },
+          "verdicts": [
+            {
+              "criterion": 1,
+              "verdict": "met",
+              "evidence": "Staged diff (tcgreplay.diff) lines 734-752 show the four full-board baselines and board-docked.png as modified binaries, so the new header is recorded. The verify step reports two consecutive passing runs of e2e/screenshots.spec.js and e2e/below-header.spec.js (12 passed each time, threshold 0, maxDiffPixelRatio 0.002 per web/playwright.config.js). Old-vs-new below-header pixel differences are at most 94 px (desktop board, ratio 0.000077), and the header-only changes are the rounded card corners. Every ratio is well under 0.002. I could not re-run the image comparison myself (no shell), so this rests on the reported measurements."
+            },
+            {
+              "criterion": 2,
+              "verdict": "met",
+              "evidence": "The verify step reports go vet and go test ./... passing, the website suite at 286 passed / 0 failed, and the board suite at 732 passed / 303 skipped / 1 failed. The one failure is web/e2e/pileactions.spec.js:67, which the report says is flaky on the base commit (1/40 on an untouched git archive HEAD export, 4/40 in this worktree). The report says a changelog entry naming that test was written through the spektacular CLI. I could not read the changelog to confirm it: it is a store file, and I have no shell to run the CLI. The rate gap (4/40 vs 1/40) is small-sample, so the base-flakiness claim is supported only by the reported measurements."
+            },
+            {
+              "criterion": 3,
+              "verdict": "met",
+              "evidence": "The four web/e2e/__screenshots__/{desktop,phone,tablet,wide}/below-header.png files and web/e2e/below-header.spec.js appear only as untracked new files in tcgreplay.status (lines 35-39). None is in the staged diff, so the committed diff does not change them. The verify step reports sha256sum -c OK for all four against checksums taken before any re-recording. I could not recompute the hashes myself (no shell, and the checksum file was not among the pointers), so this rests on the reported check."
+            }
+          ],
+          "decision": "accept",
+          "tree_unchanged": true
+        }
+      ],
+      "decisions": [
+        {
+          "at": "2026-12-06T20:45:18Z",
+          "round": 1,
+          "decision": "recheck",
+          "reason": "User reworded criteria 1 and 2: allow Chromium run-to-run anti-aliasing noise under the suite tolerance, and tests already flaky on the base commit (pileactions.spec.js:67)."
+        }
+      ],
+      "attempts": 5,
+      "state": "accepted"
+    }
+  ]
+}

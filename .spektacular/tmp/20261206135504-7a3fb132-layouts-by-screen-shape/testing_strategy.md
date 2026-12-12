@@ -1,0 +1,36 @@
+- **Choose the layout from the screen shape and pointer:**
+  - `layouts.spec.js` (new) checks the rows this task can render: landscape at 951×669, 1024×768 and 1180×820 with Bench sizes; the notice at 852×340; the mouse mat at 1440×900; the mouse landscape mat from 1600px. Each row checks `data-layout` and no scroll.
+  - The tablet project's today's-mat specs move to `isLandscape` (phone, mat, cards, rules, sheet, desktop).
+- **Slide the timeline over the board on touch tablets:**
+  - header.spec's tablet button opens and closes the sheet. timeline, touch, desktop and no-scroll open the sheet on the tablet. The dock and grip tests skip on touch.
+  - `layouts.spec.js` adds two checks:
+    - the sheet keeps every card box, `--cw` and the layout, and ✕, a board tap and the button close it, with no Move item on touch;
+    - the mouse move below the board flips mat ↔ landscape (the user's decision).
+- **Build the phone upright layout with the menu in the counter bar:**
+  - phone.spec's PhoneBoard, fit, warnings and header tests are rewritten to layout A. mat.spec reads the turn from the strip. header and account specs keep "Menu" inside `header`. wide.spec's mouse 390×844 check passes unchanged.
+  - `layouts.spec.js` checks 466×678 (≥70, Actives in one row, ☰ in the counters) and 393×659.
+  - Success metric: Duo folded upright ≥70px (behavioural).
+- **Add the compact phone layout for short screens:**
+  - `layouts.spec.js` checks 466×490 (≥44, Stadium between the Actives, Coin and End turn on your counters), 375×548, and the live switch 466×678 ↔ 466×490 keeping the page, the position and an open timeline.
+  - no-scroll gains 466×490.
+- **Build the phone sideways layout clear of the notch:**
+  - `layouts.spec.js` checks 678×466 (≥70, rows and columns) and 678×410 (≥62).
+  - A CDP safe-area override of 50px left, then right: no control or card within the inset.
+  - The phone Drawer opens, the full-screen timeline clears the inset, 852×340 shows the notice, and touch-size checks run.
+  - Success metric: Duo folded sideways from a notice to a board ≥70px (behavioural).
+- **Build the tablet upright layout:**
+  - `layouts.spec.js` checks 669×951 (≥93), 669×855 (≥78) and 744×1133 (≥118).
+  - It checks the player bars' contents, the captioned Actives row, the turn strip's place, both hands partly on screen, a one-row header, Reveal all in ☰, a card menu, a drag from hand to Bench, a pile view and touch sizes.
+  - mat.spec's touch prizes button moves to tablet upright.
+  - Success metric: Duo open upright ≥93px and fitting (behavioural).
+- **Check every layout against the table and live:**
+  - `layouts.spec.js` becomes one data-driven table of every example screen, plus the live switches (fold open, toolbars, rotate, mouse timeline move), each keeping the page, the game, the position and an open timeline.
+  - touch.spec's `tooSmall` runs in every touch layout with ☰ and a card menu open. no-scroll gains every new size with Reveal all on and the game over.
+  - Success metric: Duo open sideways ≥78px and fitting (behavioural, in the table).
+- **Announce the new look and the Duo layouts:** the site's What's new checks.
+- **Re-record the board baselines and run every suite:** phone and tablet board and menu baselines re-recorded, plus new compact, sideways and upright captures. `go test ./...` and `make test` run once.
+- **Manual — captured in the implementation test plan:**
+  - a design review of every layout against `shadcn-duo/design.md` and the mockups;
+  - Safari on an iPhone and an iPad (and the Duo where available): live switching, the notch, the home indicator, the tablet sheet;
+  - a review of the re-recorded and new baselines.
+- **Iterate with targeted specs per round** (convention `fast-design-iteration`). Build first every time (`cd web && npm run build`).

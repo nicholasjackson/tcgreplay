@@ -13,11 +13,12 @@ The board's browser suite (`web/e2e`, run by `make test`) has three sharp edges.
 **Pointer capture on an element keeps it `:hover`.** If `lib/pointer.svelte.js` captured the dragged card, its desktop hover enlargement would stay applied for the whole drag. `elementFromPoint` would then hit the enlarged card, and a drop meant for the bench would land on the hand. So the document captures the pointer, the drag source has `pointer-events: none`, and hover enlargement is gated by `body:not(.dragging)`. Keep any new hover effect behind the same gate.
 
 
-**The phone profile has a different board.** At 390×844 the board is the compact phone layout (`app.layout === 'phone'`):
-- Piles and prizes are counter chips, so use `pile()` and `pileLabel()` from `fixtures.js`, not the side piles.
+**The phone profile has a different board.** At 390×844 the board is phone upright (layout A, `data-layout="phone-upright"`, `app.layout === 'phone'`):
+- Piles and prizes are counter chips (group "pN counters"), so use `pile()` and `pileLabel()` from `fixtures.js`, not the side piles.
 - The timeline is a closed sheet behind ☰, so `timelineLines` reads the board's log from its state when no `.line` is rendered.
-- The board is about 966px tall, so scroll a target into view before reading its position.
+- The board fits the screen and never scrolls; only the hand and a Bench past five scroll sideways inside themselves.
 - A no-sideways-scroll check must look at `main` as well as the document.
+- Other layouts are reached by resizing the tablet profile's touch screen (`page.setViewportSize`), never the phone profile. Examples are the compact form at 466×490, phone sideways at 678×466 and tablet upright at 669×951 (`web/e2e/layouts.spec.js`).
 
 
 **Real iPhones behave differently from emulated touch.** Three bugs passed every Chromium test and only showed on a phone (`lib/pointer.svelte.js`):
@@ -26,7 +27,4 @@ The board's browser suite (`web/e2e`, run by `make test`) has three sharp edges.
 - **Finger drags run on Touch Events, not Pointer Events.** iOS Safari cancels a touch's pointer events part way through a drag (it takes the gesture for a scroll, or the touched card fades), so the card dropped straight away. `touchmove`/`touchend` are not cancelled once the page claims them with `preventDefault()`, after about 4px: always on the mat, upward in the hand, sideways in a pile view. Mouse and pen stay on Pointer Events, with capture on the document.
 
 
-**The tablet profile has no height to spare and no small targets.** At the tablet's 1024×768 the hand sits right at the fold:
-- Anything that makes a seat row taller (a taller player block, a readout or attachment hanging below a card) pushes the hand off screen, and drag.spec's "discard → hand" drop fails on the tablet. Take the room from the width, or let the block reach into the empty corner beside the Active panel, as the Studio player block does.
-- touch.spec's `tooSmall` requires every button, anything acting as one, and every card to be at least 44×44 on a touch screen. Don't loosen it for a control that won't fit: make the group one fingertip-sized button that opens a view with full-size targets. The Studio prize pips do this. A row of six ~18px pips is too narrow to tap one reliably, and once prizes are revealed, which one you take matters.
-
+**The tablet profile's 1024×768 is the landscape mat**, with the timeline as a sheet over it. Tests that once assumed today's mat on the tablet use `isLandscape` from `fixtures.js`. touch.spec's `tooSmall` requires every button, anything acting as one, and every card to be at least 44×44 on a touch screen, and it runs in every touch layout with ☰ and a card's menu open. Don't loosen it for a control that won't fit. Make the group one fingertip-sized button that opens a view with full-size targets instead, as the prize pips (a single "Open the prizes: N left" button) do. A row of six ~18px pips is too narrow to tap one reliably, and once prizes are revealed, which one you take matters.
